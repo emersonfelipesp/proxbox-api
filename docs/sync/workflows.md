@@ -161,6 +161,13 @@ interface and try to move it, which NetBox refuses with
 `Components cannot be moved to a different device.` When a node's interface
 does not exist yet, the stage creates it on that node.
 
+VLAN writes are create-only. Proxmox only knows a VLAN by its VID, so when a
+node or VM interface carries a VID that is missing from NetBox, the sync creates
+`VLAN <vid>`; when a VLAN with that VID already exists, the interface is linked
+to it and the VLAN itself is left untouched (name, status and tags are never
+patched). Every VLAN reconcile passes `NETBOX_VLAN_PATCHABLE_FIELDS` (an empty
+set), and `tests/test_vlan_reconcile_create_only.py` guards new call sites.
+
 ## Virtual Machine Sync Flow
 
 Primary endpoint:

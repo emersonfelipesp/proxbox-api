@@ -165,6 +165,14 @@ selecionaria a interface de outro node e tentaria move-la, o que o NetBox recusa
 com `Components cannot be moved to a different device.` Quando a interface de um
 node ainda nao existe, o estagio a cria nesse node.
 
+As escritas de VLAN sao somente de criacao. O Proxmox so conhece uma VLAN pelo
+seu VID; quando uma interface de no ou de VM carrega um VID ausente no NetBox, o
+sync cria `VLAN <vid>`; quando uma VLAN com esse VID ja existe, a interface e
+ligada a ela e a VLAN em si nao e alterada (nome, status e tags nunca recebem
+patch). Toda reconciliacao de VLAN passa `NETBOX_VLAN_PATCHABLE_FIELDS` (um
+conjunto vazio), e `tests/test_vlan_reconcile_create_only.py` protege novos
+pontos de chamada.
+
 ## Fluxo de Sync de VM
 
 Endpoint principal:
