@@ -10,6 +10,7 @@ from proxbox_api.routes.cloud.provision import router as provision_router
 from proxbox_api.routes.cloud.provision_stream import stream_router as provision_stream_router
 from proxbox_api.routes.cloud.pve_template import router as pve_template_router
 from proxbox_api.routes.cloud.qemu_templates import router as qemu_templates_router
+from proxbox_api.routes.cloud.storage_downloads import router as storage_downloads_router
 from proxbox_api.routes.cloud.template_images import router as template_images_router
 from proxbox_api.routes.cloud.templates import router as templates_router
 
@@ -23,6 +24,7 @@ __all__ = (
     "pve_template_router",
     "network_router",
     "qemu_templates_router",
+    "storage_downloads_router",
     "template_images_router",
     "templates_router",
     "versions_router",

@@ -19,6 +19,12 @@ from proxbox_api.routes.cloud.cloud_init_templates import (
     generate_firecracker_userdata,
 )
 from proxbox_api.routes.cloud.display import qemu_display_create_kwargs
+from proxbox_api.routes.cloud.endpoint_authority import (
+    endpoint_writes_gate as _endpoint_writes_gate,
+)
+from proxbox_api.routes.cloud.endpoint_authority import (
+    refresh_endpoint_snapshot as _refresh_endpoint_snapshot,
+)
 from proxbox_api.routes.cloud.pipeline_scripts import (
     PipelineExecutionAuthorizationDenied,
     PipelineExecutionCancelled,
@@ -256,39 +262,6 @@ async def _wait_for_task(
     return upid
 
 
-async def _refresh_endpoint_snapshot(
-    session: SessionDep,
-    endpoint_id: int,
-) -> ProxmoxEndpoint:
-    """Force an authoritative read and return detached endpoint authority."""
-
-    endpoint = await _maybe_await(session.get(ProxmoxEndpoint, endpoint_id))
-    if not isinstance(endpoint, ProxmoxEndpoint):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={
-                "code": "endpoint_not_found",
-                "endpoint_id": endpoint_id,
-                "message": "The persisted Proxmox endpoint does not exist.",
-            },
-        )
-    # ``session.get`` may return an identity-map object populated before a
-    # concurrent endpoint edit. Force a database round trip, then detach the
-    # authority used by both the Proxmox API and SSH execution paths.
-    await _maybe_await(session.refresh(endpoint))
-    endpoint_snapshot = ProxmoxEndpoint.model_validate(endpoint.model_dump())
-    if not endpoint_snapshot.enabled:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={
-                "code": "endpoint_disabled",
-                "endpoint_id": endpoint_id,
-                "message": "The persisted Proxmox endpoint is disabled.",
-            },
-        )
-    return endpoint_snapshot
-
-
 async def _authorize_direct_mutation(
     session: SessionDep,
     endpoint_id: int,
@@ -416,25 +389,6 @@ def _packer_template_builds_gate(endpoint: ProxmoxEndpoint) -> JSONResponse | No
                 "The persisted Proxmox endpoint does not explicitly allow "
                 "netbox-packer template-image builds."
             ),
-        },
-    )
-
-
-def _endpoint_writes_gate(endpoint: ProxmoxEndpoint) -> JSONResponse | None:
-    """Reapply the broad write gate to one authoritative endpoint snapshot."""
-
-    if endpoint.allow_writes:
-        return None
-    return JSONResponse(
-        status_code=status.HTTP_403_FORBIDDEN,
-        content={
-            "reason": "endpoint_writes_disabled",
-            "detail": (
-                "Operational verbs are disabled on this endpoint. Enable "
-                "ProxmoxEndpoint.allow_writes on the NetBox side after "
-                "granting core.run_proxmox_action to the operator group."
-            ),
-            "endpoint_id": endpoint.id,
         },
     )
 

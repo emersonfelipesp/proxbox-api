@@ -57,6 +57,29 @@ duravel de escrita.
 Consulte
 [Aprovacao e Recuperacao de Escritas Ceph v2](../operations/ceph-write-approvals.md)
 para contratos, erros, recuperacao, rollout e rollback.
+
+## Download de ISO do Proxmox (`/cloud/storage/download-url`)
+
+`POST /cloud/storage/download-url` inicia o download HTTPS de uma ISO pelo
+endpoint Proxmox persistido selecionado. A requisicao exige endpoint, node,
+storage, nome de arquivo `.iso` e checksum SHA-256 ou SHA-512 explicitos. A rota
+aplica `ProxmoxEndpoint.allow_writes`, a politica de seguranca de URLs e sempre
+rejeita portas explicitas diferentes de 443 e sempre envia
+`verify-certificates=1`. O hostname da URL deve corresponder exatamente a uma
+entrada da configuracao `storage_download_allowed_hosts` do netbox-proxbox; uma
+lista vazia desabilita os downloads. O proxbox-api armazena as configuracoes do
+plugin em cache por ate cinco minutos, portanto a revogacao de uma entrada pode
+demorar nesse limite. Um chamador upstream pode fazer uma verificacao adicional sem cache para
+as requisicoes que passam por ele.
+
+A lista de hostnames reduz o risco de alteracoes de DNS entre a validacao e o
+download posterior feito pelo host Proxmox, mas nao elimina essa janela de DNS
+TOCTOU. Os operadores devem permitir somente hosts de download de fornecedores
+confiaveis que nao oferecam redirecionamentos abertos. A resposta `201` retorna o UPID da tarefa Proxmox
+e o volume `storage:iso/filename` sem aguardar a conclusao. O proxy Proxmox
+gerado em runtime permanece somente leitura; os clientes devem usar esta rota
+tipada para downloads de ISO.
+
 ## Pipeline de imagens Cloud (`/cloud/templates/images`)
 
 ### Preflight somente leitura

@@ -5,6 +5,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import math
+import re
 import ssl
 import threading
 import time
@@ -36,6 +37,11 @@ _SETTINGS_LAST_RESULT: ProxboxSettingsDict | None = None
 _SETTINGS_AUTHORIZATION_DENIED_WITHOUT_POLICY = False
 _SETTINGS_THREAD_LOCAL = threading.local()
 _VALID_RECONCILIATION_ENGINES = {"python", "compare", "rust"}
+_STORAGE_DOWNLOAD_HOST_PATTERN = re.compile(
+    r"^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+    r"(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"
+)
+_STORAGE_DOWNLOAD_HOST_LIMIT = 64
 _DEFAULT_SETTINGS_REQUEST_TIMEOUT_SECONDS = 10.0
 _SETTINGS_RESPONSE_MAX_BYTES = 4 * 1024 * 1024
 _SETTINGS_AUTHORIZATION_READINESS_REASON = (
@@ -132,6 +138,7 @@ def get_default_settings() -> ProxboxSettingsDict:
         "allow_private_ips": True,  # Permissive for on-premises
         "allowed_ip_ranges": [],
         "blocked_ip_ranges": [],
+        "storage_download_allowed_hosts": [],
         "encryption_key": "",  # Empty string means no key in settings, use env var
         "use_guest_agent_interface_name": True,
         "node_device_name_template": "{node}",
@@ -199,6 +206,27 @@ def _normalize_reconciliation_engine(value: object) -> str:
         return "python"
     engine = value.strip().lower()
     return engine if engine in _VALID_RECONCILIATION_ENGINES else "python"
+
+
+def _normalize_storage_download_allowed_hosts(value: object) -> list[str]:
+    """Return at most 64 valid, lowercase DNS hostnames from plugin settings."""
+    if not isinstance(value, list):
+        return []
+    return [
+        host
+        for host in value
+        if isinstance(host, str)
+        and _STORAGE_DOWNLOAD_HOST_PATTERN.fullmatch(host)
+        and not _is_ip_address(host)
+    ][:_STORAGE_DOWNLOAD_HOST_LIMIT]
+
+
+def _is_ip_address(value: str) -> bool:
+    try:
+        ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _coerce_bool(value: object, *, default: bool = False) -> bool:
@@ -355,6 +383,9 @@ def _normalize_settings_payload(settings: dict[str, Any]) -> ProxboxSettingsDict
         "allow_private_ips": _coerce_bool(settings.get("allow_private_ips"), default=True),
         "allowed_ip_ranges": parse_cidr_list(settings.get("additional_allowed_ip_ranges", "")),
         "blocked_ip_ranges": parse_cidr_list(settings.get("explicitly_blocked_ip_ranges", "")),
+        "storage_download_allowed_hosts": _normalize_storage_download_allowed_hosts(
+            settings.get("storage_download_allowed_hosts")
+        ),
         "encryption_key": "",  # Private root acquisition has a separate fresh authority boundary.
         "use_guest_agent_interface_name": _coerce_bool(
             settings.get("use_guest_agent_interface_name"), default=True

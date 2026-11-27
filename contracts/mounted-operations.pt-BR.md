@@ -2,7 +2,7 @@
 
 | Modo | Principal | Componentes opcionais | Registros |
 |---|---|---|---|
-| default-all | True | pbs, ceph, pdm | 4057 |
+| default-all | True | pbs, ceph, pdm | 4058 |
 | pbs | False | pbs | 3767 |
 | ceph | False | ceph | 3789 |
 | pdm | False | pdm | 3767 |
@@ -10,20 +10,20 @@
 | pbs-pdm | False | pbs, pdm | 3778 |
 | ceph-pdm | False | ceph, pdm | 3800 |
 | all-sidecars | False | pbs, ceph, pdm | 3811 |
-| unknown-core | True |  | 4002 |
-| core-pbs | True | pbs | 4013 |
-| core-ceph | True | ceph | 4035 |
-| core-pdm | True | pdm | 4013 |
-| core-pbs-ceph | True | pbs, ceph | 4046 |
-| core-pbs-pdm | True | pbs, pdm | 4024 |
-| core-ceph-pdm | True | ceph, pdm | 4046 |
-| core-all | True | pbs, ceph, pdm | 4057 |
-| blank-tokens | True | pbs, ceph, pdm | 4057 |
+| unknown-core | True |  | 4003 |
+| core-pbs | True | pbs | 4014 |
+| core-ceph | True | ceph | 4036 |
+| core-pdm | True | pdm | 4014 |
+| core-pbs-ceph | True | pbs, ceph | 4047 |
+| core-pbs-pdm | True | pbs, pdm | 4025 |
+| core-ceph-pdm | True | ceph, pdm | 4047 |
+| core-all | True | pbs, ceph, pdm | 4058 |
+| blank-tokens | True | pbs, ceph, pdm | 4058 |
 | normalized-sidecar | False | pbs | 3767 |
 | normalized-subset | False | pbs, ceph | 3800 |
 | normalized-all | False | pbs, ceph, pdm | 3811 |
-| normalized-unknown | True |  | 4002 |
-| normalized-core | True | pbs | 4013 |
+| normalized-unknown | True |  | 4003 |
+| normalized-core | True | pbs | 4014 |
 
 ### Detalhes dos registros padrao (`PROXBOX_RUNTIME_CODEGEN_ENABLED=false`)
 
@@ -3772,8 +3772,8 @@
 | 3740 | http | GET | /proxmox/api2/9.1/version | proxbox&#95;api/routes/proxmox/runtime&#95;generated.py:743 generated&#95;proxmox&#95;route&#95;&#95;get&#95;version | 9.1:get&#95;version:alias=False |
 | 3741 | http | GET,HEAD | /openapi.json | fastapi/applications.py:1145 FastAPI.setup.&lt;locals&gt;.openapi | - |
 | 3742 | mount |  | /static | starlette/staticfiles.py:87 StaticFiles.&#95;&#95;call&#95;&#95; | - |
-| 3743 | http | GET | /docs | proxbox&#95;api/app/factory.py:631 create&#95;app.&lt;locals&gt;.custom&#95;swagger&#95;ui | - |
-| 3744 | http | GET | /redoc | proxbox&#95;api/app/factory.py:641 create&#95;app.&lt;locals&gt;.custom&#95;redoc | - |
+| 3743 | http | GET | /docs | proxbox&#95;api/app/factory.py:633 create&#95;app.&lt;locals&gt;.custom&#95;swagger&#95;ui | - |
+| 3744 | http | GET | /redoc | proxbox&#95;api/app/factory.py:643 create&#95;app.&lt;locals&gt;.custom&#95;redoc | - |
 | 3745 | http | GET | /execution-policy | proxbox&#95;api/app/root&#95;meta.py:21 execution&#95;policy | - |
 | 3746 | http | GET | / | proxbox&#95;api/app/root&#95;meta.py:27 standalone&#95;info | - |
 | 3747 | http | GET | /version | proxbox&#95;api/app/root&#95;meta.py:43 backend&#95;version | - |
@@ -4006,90 +4006,91 @@
 | 3974 | http | GET | /cloud/image-factory/builds/{build&#95;id}/stream | proxbox&#95;api/routes/cloud/image&#95;factory.py:433 stream&#95;image&#95;factory&#95;build | - |
 | 3975 | http | POST | /cloud/image-factory/builds/{build&#95;id}/cancel | proxbox&#95;api/routes/cloud/image&#95;factory.py:464 cancel&#95;image&#95;factory&#95;build | - |
 | 3976 | http | POST | /cloud/image-factory/validate | proxbox&#95;api/routes/cloud/image&#95;factory.py:488 validate&#95;image&#95;factory&#95;build | - |
-| 3977 | http | POST | /cloud/templates/images/preflight | proxbox&#95;api/routes/cloud/template&#95;images.py:442 preflight&#95;cloud&#95;image&#95;template | - |
-| 3978 | http | GET | /cloud/templates/images/operations/{operation&#95;id} | proxbox&#95;api/routes/cloud/template&#95;images.py:480 get&#95;cloud&#95;image&#95;build&#95;operation | - |
-| 3979 | http | POST | /cloud/templates/images/operations/{operation&#95;id}/cancel | proxbox&#95;api/routes/cloud/template&#95;images.py:503 cancel&#95;cloud&#95;image&#95;build&#95;operation | - |
-| 3980 | http | POST | /cloud/templates/images | proxbox&#95;api/routes/cloud/template&#95;images.py:890 build&#95;cloud&#95;image&#95;template | - |
-| 3981 | http | POST | /cloud/templates/pve | proxbox&#95;api/routes/cloud/pve&#95;template.py:144 build&#95;pve&#95;template | - |
-| 3982 | http | GET | /cloud/vm/templates | proxbox&#95;api/routes/cloud/qemu&#95;templates.py:204 qemu&#95;cloud&#95;init&#95;templates | - |
-| 3983 | http | GET | /cloud/templates | proxbox&#95;api/routes/cloud/templates.py:91 list&#95;cloud&#95;templates | - |
-| 3984 | http | GET | /cloud/templates/versions | proxbox&#95;api/routes/cloud/catalog.py:252 list&#95;product&#95;versions | - |
-| 3985 | http | GET | /ssh/host-key-fingerprint | proxbox&#95;api/routes/ssh&#95;terminal.py:43 get&#95;host&#95;key&#95;fingerprint | - |
-| 3986 | http | POST | /ssh/sessions | proxbox&#95;api/routes/ssh&#95;terminal.py:137 create&#95;terminal&#95;session | - |
-| 3987 | websocket |  | /ssh/sessions/{session&#95;id}/ws | proxbox&#95;api/routes/ssh&#95;terminal.py:204 ssh&#95;terminal&#95;websocket | - |
-| 3988 | http | GET,POST | /sync/individual/backup | proxbox&#95;api/routes/sync/individual/backup.py:13 sync&#95;backup | - |
-| 3989 | http | GET,POST | /sync/individual/backup-routines | proxbox&#95;api/routes/sync/individual/backup&#95;routine.py:15 sync&#95;backup&#95;routine | - |
-| 3990 | http | GET | /sync/individual/cluster | proxbox&#95;api/routes/sync/individual/cluster.py:20 sync&#95;cluster | - |
-| 3991 | http | GET | /sync/individual/node | proxbox&#95;api/routes/sync/individual/device.py:13 sync&#95;node | - |
-| 3992 | http | GET | /sync/individual/vm | proxbox&#95;api/routes/sync/individual/vm.py:20 sync&#95;vm | - |
-| 3993 | http | GET | /sync/individual/vm/{cluster&#95;name}/{node}/{type}/{vmid} | proxbox&#95;api/routes/sync/individual/vm.py:43 sync&#95;vm&#95;by&#95;path | - |
-| 3994 | http | GET,POST | /sync/individual/interface | proxbox&#95;api/routes/sync/individual/interface.py:15 sync&#95;interface | - |
-| 3995 | http | GET,POST | /sync/individual/ip | proxbox&#95;api/routes/sync/individual/ip.py:20 sync&#95;ip | - |
-| 3996 | http | GET,POST | /sync/individual/disk | proxbox&#95;api/routes/sync/individual/disk.py:15 sync&#95;disk | - |
-| 3997 | http | GET | /sync/individual/storage | proxbox&#95;api/routes/sync/individual/storage.py:13 sync&#95;storage | - |
-| 3998 | http | GET,POST | /sync/individual/snapshot | proxbox&#95;api/routes/sync/individual/snapshot.py:15 sync&#95;snapshot | - |
-| 3999 | http | GET | /sync/individual/task-history | proxbox&#95;api/routes/sync/individual/task&#95;history.py:15 sync&#95;task&#95;history | - |
-| 4000 | http | GET,POST | /sync/individual/replication | proxbox&#95;api/routes/sync/individual/replication.py:13 sync&#95;replication | - |
-| 4001 | http | GET | /sync/active | proxbox&#95;api/routes/sync/active.py:13 sync&#95;active | - |
-| 4002 | http | POST | /pbs/endpoints | proxbox&#95;api/pbs/admin.py:64 create&#95;pbs&#95;endpoint | - |
-| 4003 | http | GET | /pbs/endpoints | proxbox&#95;api/pbs/admin.py:87 list&#95;pbs&#95;endpoints | - |
-| 4004 | http | GET | /pbs/endpoints/{endpoint&#95;id} | proxbox&#95;api/pbs/admin.py:97 get&#95;pbs&#95;endpoint | - |
-| 4005 | http | PUT | /pbs/endpoints/{endpoint&#95;id} | proxbox&#95;api/pbs/admin.py:105 update&#95;pbs&#95;endpoint | - |
-| 4006 | http | DELETE | /pbs/endpoints/{endpoint&#95;id} | proxbox&#95;api/pbs/admin.py:142 delete&#95;pbs&#95;endpoint | - |
-| 4007 | http | GET | /pbs/status | proxbox&#95;api/pbs/routes.py:63 pbs&#95;status | - |
-| 4008 | http | GET | /pbs/sync/full | proxbox&#95;api/pbs/routes.py:159 pbs&#95;sync&#95;full | - |
-| 4009 | http | GET | /pbs/sync/datastores | proxbox&#95;api/pbs/routes.py:167 pbs&#95;sync&#95;datastores | - |
-| 4010 | http | GET | /pbs/sync/snapshots | proxbox&#95;api/pbs/routes.py:175 pbs&#95;sync&#95;snapshots | - |
-| 4011 | http | GET | /pbs/sync/jobs | proxbox&#95;api/pbs/routes.py:183 pbs&#95;sync&#95;jobs | - |
-| 4012 | http | GET | /pbs/sync/node | proxbox&#95;api/pbs/routes.py:191 pbs&#95;sync&#95;node | - |
-| 4013 | http | GET | /ceph/status | proxbox&#95;api/ceph/routes.py:134 ceph&#95;status | - |
-| 4014 | http | GET | /ceph/sync/full | proxbox&#95;api/ceph/routes.py:386 ceph&#95;sync&#95;full | - |
-| 4015 | http | GET | /ceph/sync/status | proxbox&#95;api/ceph/routes.py:394 ceph&#95;sync&#95;status | - |
-| 4016 | http | GET | /ceph/sync/daemons | proxbox&#95;api/ceph/routes.py:402 ceph&#95;sync&#95;daemons | - |
-| 4017 | http | GET | /ceph/sync/osds | proxbox&#95;api/ceph/routes.py:410 ceph&#95;sync&#95;osds | - |
-| 4018 | http | GET | /ceph/sync/pools | proxbox&#95;api/ceph/routes.py:418 ceph&#95;sync&#95;pools | - |
-| 4019 | http | GET | /ceph/sync/filesystems | proxbox&#95;api/ceph/routes.py:426 ceph&#95;sync&#95;filesystems | - |
-| 4020 | http | GET | /ceph/sync/crush | proxbox&#95;api/ceph/routes.py:434 ceph&#95;sync&#95;crush | - |
-| 4021 | http | GET | /ceph/sync/flags | proxbox&#95;api/ceph/routes.py:442 ceph&#95;sync&#95;flags | - |
-| 4022 | http | GET | /ceph/sync/rgw | proxbox&#95;api/ceph/routes.py:450 ceph&#95;sync&#95;rgw | - |
-| 4023 | http | GET | /ceph/sync/rbd | proxbox&#95;api/ceph/routes.py:458 ceph&#95;sync&#95;rbd | - |
-| 4024 | http | GET | /ceph/v2/capabilities | proxbox&#95;api/ceph/v2&#95;routes.py:411 ceph&#95;v2&#95;capabilities | - |
-| 4025 | http | POST | /ceph/v2/validate | proxbox&#95;api/ceph/v2&#95;routes.py:469 ceph&#95;v2&#95;validate | - |
-| 4026 | http | POST | /ceph/v2/plans | proxbox&#95;api/ceph/v2&#95;routes.py:603 ceph&#95;v2&#95;create&#95;plan | - |
-| 4027 | http | GET | /ceph/v2/plans/{plan&#95;id} | proxbox&#95;api/ceph/v2&#95;routes.py:617 ceph&#95;v2&#95;get&#95;plan | - |
-| 4028 | http | POST | /ceph/v2/plans/{plan&#95;id}/apply | proxbox&#95;api/ceph/v2&#95;routes.py:627 ceph&#95;v2&#95;apply&#95;plan | - |
-| 4029 | http | POST | /ceph/v2/plans/{plan&#95;id}/approvals | proxbox&#95;api/ceph/v2&#95;routes.py:731 ceph&#95;v2&#95;approve&#95;plan | - |
-| 4030 | http | GET | /ceph/v2/approvals/{approval&#95;id} | proxbox&#95;api/ceph/v2&#95;routes.py:839 ceph&#95;v2&#95;approval&#95;status | - |
-| 4031 | http | POST | /ceph/v2/plan | proxbox&#95;api/ceph/v2&#95;routes.py:881 ceph&#95;v2&#95;plan&#95;compat | - |
-| 4032 | http | POST | /ceph/v2/apply | proxbox&#95;api/ceph/v2&#95;routes.py:895 ceph&#95;v2&#95;apply&#95;compat | - |
-| 4033 | http | GET | /ceph/v2/operations/{operation&#95;id} | proxbox&#95;api/ceph/v2&#95;routes.py:934 ceph&#95;v2&#95;operation | - |
-| 4034 | http | GET | /ceph/v2/operations/{operation&#95;id}/events | proxbox&#95;api/ceph/v2&#95;routes.py:944 ceph&#95;v2&#95;operation&#95;events | - |
-| 4035 | http | POST | /ceph/v2/reconcile | proxbox&#95;api/ceph/v2&#95;routes.py:988 ceph&#95;v2&#95;reconcile | - |
-| 4036 | http | GET | /ceph/v2/metrics | proxbox&#95;api/ceph/v2&#95;routes.py:1016 ceph&#95;v2&#95;metrics | - |
-| 4037 | http | GET | /ceph/v2/metrics/sources | proxbox&#95;api/ceph/v2&#95;routes.py:1133 ceph&#95;v2&#95;list&#95;prometheus&#95;sources | - |
-| 4038 | http | POST | /ceph/v2/metrics/sources | proxbox&#95;api/ceph/v2&#95;routes.py:1143 ceph&#95;v2&#95;create&#95;prometheus&#95;source | - |
-| 4039 | http | POST | /ceph/v2/metrics/sources/{source&#95;id}/validate | proxbox&#95;api/ceph/v2&#95;routes.py:1173 ceph&#95;v2&#95;validate&#95;prometheus&#95;source | - |
-| 4040 | http | GET | /ceph/v2/dashboard/endpoints | proxbox&#95;api/ceph/v2&#95;routes.py:1247 ceph&#95;v2&#95;list&#95;dashboard&#95;endpoints | - |
-| 4041 | http | POST | /ceph/v2/dashboard/endpoints | proxbox&#95;api/ceph/v2&#95;routes.py:1257 ceph&#95;v2&#95;create&#95;dashboard&#95;endpoint | - |
-| 4042 | http | POST | /ceph/v2/dashboard/endpoints/{endpoint&#95;id}/validate | proxbox&#95;api/ceph/v2&#95;routes.py:1291 ceph&#95;v2&#95;validate&#95;dashboard&#95;endpoint | - |
-| 4043 | http | GET | /ceph/v2/external/clusters | proxbox&#95;api/ceph/v2&#95;routes.py:1369 ceph&#95;v2&#95;list&#95;external&#95;clusters | - |
-| 4044 | http | POST | /ceph/v2/external/clusters | proxbox&#95;api/ceph/v2&#95;routes.py:1379 ceph&#95;v2&#95;create&#95;external&#95;cluster | - |
-| 4045 | http | POST | /ceph/v2/external/clusters/{cluster&#95;id}/capabilities | proxbox&#95;api/ceph/v2&#95;routes.py:1415 ceph&#95;v2&#95;external&#95;cluster&#95;capabilities | - |
-| 4046 | http | POST | /pdm/endpoints | proxbox&#95;api/pdm/admin.py:64 create&#95;pdm&#95;endpoint | - |
-| 4047 | http | GET | /pdm/endpoints | proxbox&#95;api/pdm/admin.py:87 list&#95;pdm&#95;endpoints | - |
-| 4048 | http | GET | /pdm/endpoints/{endpoint&#95;id} | proxbox&#95;api/pdm/admin.py:97 get&#95;pdm&#95;endpoint | - |
-| 4049 | http | PUT | /pdm/endpoints/{endpoint&#95;id} | proxbox&#95;api/pdm/admin.py:105 update&#95;pdm&#95;endpoint | - |
-| 4050 | http | DELETE | /pdm/endpoints/{endpoint&#95;id} | proxbox&#95;api/pdm/admin.py:142 delete&#95;pdm&#95;endpoint | - |
-| 4051 | http | GET | /pdm/status | proxbox&#95;api/pdm/routes.py:63 pdm&#95;status | - |
-| 4052 | http | GET | /pdm/sync/full | proxbox&#95;api/pdm/routes.py:177 pdm&#95;sync&#95;full | - |
-| 4053 | http | GET | /pdm/sync/remotes | proxbox&#95;api/pdm/routes.py:185 pdm&#95;sync&#95;remotes | - |
-| 4054 | http | GET | /pdm/sync/guests | proxbox&#95;api/pdm/routes.py:193 pdm&#95;sync&#95;guests | - |
-| 4055 | http | GET | /pdm/sync/datastores | proxbox&#95;api/pdm/routes.py:201 pdm&#95;sync&#95;datastores | - |
-| 4056 | http | GET | /pdm/sync/resources | proxbox&#95;api/pdm/routes.py:209 pdm&#95;sync&#95;resources | - |
+| 3977 | http | POST | /cloud/storage/download-url | proxbox&#95;api/routes/cloud/storage&#95;downloads.py:127 download&#95;storage&#95;iso | - |
+| 3978 | http | POST | /cloud/templates/images/preflight | proxbox&#95;api/routes/cloud/template&#95;images.py:396 preflight&#95;cloud&#95;image&#95;template | - |
+| 3979 | http | GET | /cloud/templates/images/operations/{operation&#95;id} | proxbox&#95;api/routes/cloud/template&#95;images.py:434 get&#95;cloud&#95;image&#95;build&#95;operation | - |
+| 3980 | http | POST | /cloud/templates/images/operations/{operation&#95;id}/cancel | proxbox&#95;api/routes/cloud/template&#95;images.py:457 cancel&#95;cloud&#95;image&#95;build&#95;operation | - |
+| 3981 | http | POST | /cloud/templates/images | proxbox&#95;api/routes/cloud/template&#95;images.py:844 build&#95;cloud&#95;image&#95;template | - |
+| 3982 | http | POST | /cloud/templates/pve | proxbox&#95;api/routes/cloud/pve&#95;template.py:144 build&#95;pve&#95;template | - |
+| 3983 | http | GET | /cloud/vm/templates | proxbox&#95;api/routes/cloud/qemu&#95;templates.py:204 qemu&#95;cloud&#95;init&#95;templates | - |
+| 3984 | http | GET | /cloud/templates | proxbox&#95;api/routes/cloud/templates.py:91 list&#95;cloud&#95;templates | - |
+| 3985 | http | GET | /cloud/templates/versions | proxbox&#95;api/routes/cloud/catalog.py:252 list&#95;product&#95;versions | - |
+| 3986 | http | GET | /ssh/host-key-fingerprint | proxbox&#95;api/routes/ssh&#95;terminal.py:43 get&#95;host&#95;key&#95;fingerprint | - |
+| 3987 | http | POST | /ssh/sessions | proxbox&#95;api/routes/ssh&#95;terminal.py:137 create&#95;terminal&#95;session | - |
+| 3988 | websocket |  | /ssh/sessions/{session&#95;id}/ws | proxbox&#95;api/routes/ssh&#95;terminal.py:204 ssh&#95;terminal&#95;websocket | - |
+| 3989 | http | GET,POST | /sync/individual/backup | proxbox&#95;api/routes/sync/individual/backup.py:13 sync&#95;backup | - |
+| 3990 | http | GET,POST | /sync/individual/backup-routines | proxbox&#95;api/routes/sync/individual/backup&#95;routine.py:15 sync&#95;backup&#95;routine | - |
+| 3991 | http | GET | /sync/individual/cluster | proxbox&#95;api/routes/sync/individual/cluster.py:20 sync&#95;cluster | - |
+| 3992 | http | GET | /sync/individual/node | proxbox&#95;api/routes/sync/individual/device.py:13 sync&#95;node | - |
+| 3993 | http | GET | /sync/individual/vm | proxbox&#95;api/routes/sync/individual/vm.py:20 sync&#95;vm | - |
+| 3994 | http | GET | /sync/individual/vm/{cluster&#95;name}/{node}/{type}/{vmid} | proxbox&#95;api/routes/sync/individual/vm.py:43 sync&#95;vm&#95;by&#95;path | - |
+| 3995 | http | GET,POST | /sync/individual/interface | proxbox&#95;api/routes/sync/individual/interface.py:15 sync&#95;interface | - |
+| 3996 | http | GET,POST | /sync/individual/ip | proxbox&#95;api/routes/sync/individual/ip.py:20 sync&#95;ip | - |
+| 3997 | http | GET,POST | /sync/individual/disk | proxbox&#95;api/routes/sync/individual/disk.py:15 sync&#95;disk | - |
+| 3998 | http | GET | /sync/individual/storage | proxbox&#95;api/routes/sync/individual/storage.py:13 sync&#95;storage | - |
+| 3999 | http | GET,POST | /sync/individual/snapshot | proxbox&#95;api/routes/sync/individual/snapshot.py:15 sync&#95;snapshot | - |
+| 4000 | http | GET | /sync/individual/task-history | proxbox&#95;api/routes/sync/individual/task&#95;history.py:15 sync&#95;task&#95;history | - |
+| 4001 | http | GET,POST | /sync/individual/replication | proxbox&#95;api/routes/sync/individual/replication.py:13 sync&#95;replication | - |
+| 4002 | http | GET | /sync/active | proxbox&#95;api/routes/sync/active.py:13 sync&#95;active | - |
+| 4003 | http | POST | /pbs/endpoints | proxbox&#95;api/pbs/admin.py:64 create&#95;pbs&#95;endpoint | - |
+| 4004 | http | GET | /pbs/endpoints | proxbox&#95;api/pbs/admin.py:87 list&#95;pbs&#95;endpoints | - |
+| 4005 | http | GET | /pbs/endpoints/{endpoint&#95;id} | proxbox&#95;api/pbs/admin.py:97 get&#95;pbs&#95;endpoint | - |
+| 4006 | http | PUT | /pbs/endpoints/{endpoint&#95;id} | proxbox&#95;api/pbs/admin.py:105 update&#95;pbs&#95;endpoint | - |
+| 4007 | http | DELETE | /pbs/endpoints/{endpoint&#95;id} | proxbox&#95;api/pbs/admin.py:142 delete&#95;pbs&#95;endpoint | - |
+| 4008 | http | GET | /pbs/status | proxbox&#95;api/pbs/routes.py:63 pbs&#95;status | - |
+| 4009 | http | GET | /pbs/sync/full | proxbox&#95;api/pbs/routes.py:159 pbs&#95;sync&#95;full | - |
+| 4010 | http | GET | /pbs/sync/datastores | proxbox&#95;api/pbs/routes.py:167 pbs&#95;sync&#95;datastores | - |
+| 4011 | http | GET | /pbs/sync/snapshots | proxbox&#95;api/pbs/routes.py:175 pbs&#95;sync&#95;snapshots | - |
+| 4012 | http | GET | /pbs/sync/jobs | proxbox&#95;api/pbs/routes.py:183 pbs&#95;sync&#95;jobs | - |
+| 4013 | http | GET | /pbs/sync/node | proxbox&#95;api/pbs/routes.py:191 pbs&#95;sync&#95;node | - |
+| 4014 | http | GET | /ceph/status | proxbox&#95;api/ceph/routes.py:134 ceph&#95;status | - |
+| 4015 | http | GET | /ceph/sync/full | proxbox&#95;api/ceph/routes.py:386 ceph&#95;sync&#95;full | - |
+| 4016 | http | GET | /ceph/sync/status | proxbox&#95;api/ceph/routes.py:394 ceph&#95;sync&#95;status | - |
+| 4017 | http | GET | /ceph/sync/daemons | proxbox&#95;api/ceph/routes.py:402 ceph&#95;sync&#95;daemons | - |
+| 4018 | http | GET | /ceph/sync/osds | proxbox&#95;api/ceph/routes.py:410 ceph&#95;sync&#95;osds | - |
+| 4019 | http | GET | /ceph/sync/pools | proxbox&#95;api/ceph/routes.py:418 ceph&#95;sync&#95;pools | - |
+| 4020 | http | GET | /ceph/sync/filesystems | proxbox&#95;api/ceph/routes.py:426 ceph&#95;sync&#95;filesystems | - |
+| 4021 | http | GET | /ceph/sync/crush | proxbox&#95;api/ceph/routes.py:434 ceph&#95;sync&#95;crush | - |
+| 4022 | http | GET | /ceph/sync/flags | proxbox&#95;api/ceph/routes.py:442 ceph&#95;sync&#95;flags | - |
+| 4023 | http | GET | /ceph/sync/rgw | proxbox&#95;api/ceph/routes.py:450 ceph&#95;sync&#95;rgw | - |
+| 4024 | http | GET | /ceph/sync/rbd | proxbox&#95;api/ceph/routes.py:458 ceph&#95;sync&#95;rbd | - |
+| 4025 | http | GET | /ceph/v2/capabilities | proxbox&#95;api/ceph/v2&#95;routes.py:411 ceph&#95;v2&#95;capabilities | - |
+| 4026 | http | POST | /ceph/v2/validate | proxbox&#95;api/ceph/v2&#95;routes.py:469 ceph&#95;v2&#95;validate | - |
+| 4027 | http | POST | /ceph/v2/plans | proxbox&#95;api/ceph/v2&#95;routes.py:603 ceph&#95;v2&#95;create&#95;plan | - |
+| 4028 | http | GET | /ceph/v2/plans/{plan&#95;id} | proxbox&#95;api/ceph/v2&#95;routes.py:617 ceph&#95;v2&#95;get&#95;plan | - |
+| 4029 | http | POST | /ceph/v2/plans/{plan&#95;id}/apply | proxbox&#95;api/ceph/v2&#95;routes.py:627 ceph&#95;v2&#95;apply&#95;plan | - |
+| 4030 | http | POST | /ceph/v2/plans/{plan&#95;id}/approvals | proxbox&#95;api/ceph/v2&#95;routes.py:731 ceph&#95;v2&#95;approve&#95;plan | - |
+| 4031 | http | GET | /ceph/v2/approvals/{approval&#95;id} | proxbox&#95;api/ceph/v2&#95;routes.py:839 ceph&#95;v2&#95;approval&#95;status | - |
+| 4032 | http | POST | /ceph/v2/plan | proxbox&#95;api/ceph/v2&#95;routes.py:881 ceph&#95;v2&#95;plan&#95;compat | - |
+| 4033 | http | POST | /ceph/v2/apply | proxbox&#95;api/ceph/v2&#95;routes.py:895 ceph&#95;v2&#95;apply&#95;compat | - |
+| 4034 | http | GET | /ceph/v2/operations/{operation&#95;id} | proxbox&#95;api/ceph/v2&#95;routes.py:934 ceph&#95;v2&#95;operation | - |
+| 4035 | http | GET | /ceph/v2/operations/{operation&#95;id}/events | proxbox&#95;api/ceph/v2&#95;routes.py:944 ceph&#95;v2&#95;operation&#95;events | - |
+| 4036 | http | POST | /ceph/v2/reconcile | proxbox&#95;api/ceph/v2&#95;routes.py:988 ceph&#95;v2&#95;reconcile | - |
+| 4037 | http | GET | /ceph/v2/metrics | proxbox&#95;api/ceph/v2&#95;routes.py:1016 ceph&#95;v2&#95;metrics | - |
+| 4038 | http | GET | /ceph/v2/metrics/sources | proxbox&#95;api/ceph/v2&#95;routes.py:1133 ceph&#95;v2&#95;list&#95;prometheus&#95;sources | - |
+| 4039 | http | POST | /ceph/v2/metrics/sources | proxbox&#95;api/ceph/v2&#95;routes.py:1143 ceph&#95;v2&#95;create&#95;prometheus&#95;source | - |
+| 4040 | http | POST | /ceph/v2/metrics/sources/{source&#95;id}/validate | proxbox&#95;api/ceph/v2&#95;routes.py:1173 ceph&#95;v2&#95;validate&#95;prometheus&#95;source | - |
+| 4041 | http | GET | /ceph/v2/dashboard/endpoints | proxbox&#95;api/ceph/v2&#95;routes.py:1247 ceph&#95;v2&#95;list&#95;dashboard&#95;endpoints | - |
+| 4042 | http | POST | /ceph/v2/dashboard/endpoints | proxbox&#95;api/ceph/v2&#95;routes.py:1257 ceph&#95;v2&#95;create&#95;dashboard&#95;endpoint | - |
+| 4043 | http | POST | /ceph/v2/dashboard/endpoints/{endpoint&#95;id}/validate | proxbox&#95;api/ceph/v2&#95;routes.py:1291 ceph&#95;v2&#95;validate&#95;dashboard&#95;endpoint | - |
+| 4044 | http | GET | /ceph/v2/external/clusters | proxbox&#95;api/ceph/v2&#95;routes.py:1369 ceph&#95;v2&#95;list&#95;external&#95;clusters | - |
+| 4045 | http | POST | /ceph/v2/external/clusters | proxbox&#95;api/ceph/v2&#95;routes.py:1379 ceph&#95;v2&#95;create&#95;external&#95;cluster | - |
+| 4046 | http | POST | /ceph/v2/external/clusters/{cluster&#95;id}/capabilities | proxbox&#95;api/ceph/v2&#95;routes.py:1415 ceph&#95;v2&#95;external&#95;cluster&#95;capabilities | - |
+| 4047 | http | POST | /pdm/endpoints | proxbox&#95;api/pdm/admin.py:64 create&#95;pdm&#95;endpoint | - |
+| 4048 | http | GET | /pdm/endpoints | proxbox&#95;api/pdm/admin.py:87 list&#95;pdm&#95;endpoints | - |
+| 4049 | http | GET | /pdm/endpoints/{endpoint&#95;id} | proxbox&#95;api/pdm/admin.py:97 get&#95;pdm&#95;endpoint | - |
+| 4050 | http | PUT | /pdm/endpoints/{endpoint&#95;id} | proxbox&#95;api/pdm/admin.py:105 update&#95;pdm&#95;endpoint | - |
+| 4051 | http | DELETE | /pdm/endpoints/{endpoint&#95;id} | proxbox&#95;api/pdm/admin.py:142 delete&#95;pdm&#95;endpoint | - |
+| 4052 | http | GET | /pdm/status | proxbox&#95;api/pdm/routes.py:63 pdm&#95;status | - |
+| 4053 | http | GET | /pdm/sync/full | proxbox&#95;api/pdm/routes.py:177 pdm&#95;sync&#95;full | - |
+| 4054 | http | GET | /pdm/sync/remotes | proxbox&#95;api/pdm/routes.py:185 pdm&#95;sync&#95;remotes | - |
+| 4055 | http | GET | /pdm/sync/guests | proxbox&#95;api/pdm/routes.py:193 pdm&#95;sync&#95;guests | - |
+| 4056 | http | GET | /pdm/sync/datastores | proxbox&#95;api/pdm/routes.py:201 pdm&#95;sync&#95;datastores | - |
+| 4057 | http | GET | /pdm/sync/resources | proxbox&#95;api/pdm/routes.py:209 pdm&#95;sync&#95;resources | - |
 
 ### Adicoes do opt-in de codegen em runtime (`PROXBOX_RUNTIME_CODEGEN_ENABLED=true`)
 
-A aplicacao completa com opt-in possui 4059 registros; a tabela abaixo lista suas 4 identidades de operacao que nao pertencem ao padrao.
+A aplicacao completa com opt-in possui 4060 registros; a tabela abaixo lista suas 4 identidades de operacao que nao pertencem ao padrao.
 
 | Indice | Protocolo | Metodos | Caminho efetivo | Funcao | Identidade gerada |
 |---|---|---|---|---|---|
