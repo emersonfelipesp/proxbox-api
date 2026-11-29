@@ -790,6 +790,24 @@ async def create_all_device_interfaces(
             node_name = str(getattr(node_obj, "name", "") or "").strip()
             if not node_name:
                 continue
+            if getattr(node_obj, "online", True) is False:
+                # An offline cluster member cannot serve /nodes/{node}/network
+                # (Proxmox answers 595). Skip it with a structured warning so
+                # the remaining online nodes still sync.
+                logger.warning(
+                    "Skipping node interface sync for offline Proxmox node %s in cluster %s",
+                    node_name,
+                    cluster_name,
+                )
+                stage_warnings.append(
+                    {
+                        "device": node_name,
+                        "cluster": cluster_name,
+                        "kind": "node_offline",
+                        "reason": "Proxmox reports the node as offline; node interface sync skipped.",
+                    }
+                )
+                continue
             device_record = await _resolve_netbox_device_by_name(
                 netbox_session,
                 node_name,

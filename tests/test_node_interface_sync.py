@@ -383,3 +383,73 @@ def test_node_interface_reconcile_uses_wire_type_and_strict_device_scoped_lookup
             "lookup_query_field_map": {"device": "device_id"},
         }
     ]
+
+
+def test_batch_node_interface_sync_skips_offline_node_with_warning(monkeypatch):
+    """An offline cluster member must not abort the stage for the online nodes."""
+
+    async def _fake_list(_nb, path, *, query=None):
+        if path == "/api/virtualization/clusters/":
+            return [{"id": 11, "name": "lab", "scope_type": "dcim.site", "scope_id": 41}]
+        if path == "/api/dcim/devices/":
+            assert query["name"] == "pve-a", "offline node must not be resolved in NetBox"
+            return [{"id": 42, "name": "pve-a", "site": 41, "primary_ip4": None}]
+        raise AssertionError(f"unexpected list lookup: {path} {query}")
+
+    async def _fake_reconcile(_nb, path, *, lookup, payload, **kwargs):
+        return {"id": 9001, **payload}
+
+    async def _fake_ip(_nb, **kwargs):
+        return 7001
+
+    monkeypatch.setattr("proxbox_api.routes.dcim.rest_list_async", _fake_list)
+    monkeypatch.setattr("proxbox_api.services.sync.network.rest_reconcile_async", _fake_reconcile)
+    monkeypatch.setattr("proxbox_api.services.sync.network._reconcile_interface_ip", _fake_ip)
+
+    def _node(name: str, nodeid: int, online: bool) -> ClusterNodeStatusSchema:
+        return ClusterNodeStatusSchema(
+            id=f"node/{name}",
+            name=name,
+            type="node",
+            ip=f"192.0.2.{nodeid}",
+            local=False,
+            nodeid=nodeid,
+            online=online,
+        )
+
+    cluster_status = ClusterStatusSchema(
+        id="cluster/lab",
+        name="lab",
+        type="cluster",
+        nodes=2,
+        quorate=True,
+        version=1,
+        mode="Proxmox",
+        node_list=[_node("pve-a", 1, True), _node("pve-b", 2, False)],
+    )
+    # pve-b has no payload: fetching it would raise KeyError in the fake session.
+    px = _FakeProxmoxSession(
+        "lab",
+        {"pve-a": [{"iface": "eno1", "type": "eth", "cidr": "192.0.2.1/24"}]},
+    )
+
+    results = asyncio.run(
+        create_all_device_interfaces(
+            netbox_session=object(),
+            tag=_tag(),
+            clusters_status=[cluster_status],
+            pxs=[px],
+        )
+    )
+
+    assert px.calls == ["/nodes/pve-a/network"]
+    assert [row["name"] for row in results] == ["eno1"]
+    assert results.degraded
+    assert results.warnings == [
+        {
+            "device": "pve-b",
+            "cluster": "lab",
+            "kind": "node_offline",
+            "reason": "Proxmox reports the node as offline; node interface sync skipped.",
+        }
+    ]
