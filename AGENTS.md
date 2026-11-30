@@ -89,10 +89,10 @@ Provenance sidecars detect corruption; they do not authenticate an artifact,
 because another process running as the same operating-system user can forge the
 artifact and its digest. Production therefore keeps runtime code generation off.
 
-- **`netbox-proxbox` 0.0.33 (paired release)** — the NetBox plugin that
+- **`netbox-proxbox` 0.0.33.post1 (paired release)** — the NetBox plugin that
   consumes this backend. Source:
   <https://github.com/emersonfelipesp/netbox-proxbox>. The current release
-  pairing is `netbox-proxbox 0.0.33 ... proxbox-api 0.0.33rc1 ... proxmox-sdk 0.0.16.post1 ... netbox-sdk 0.0.13`.
+  pairing is `netbox-proxbox 0.0.33.post1 ... proxbox-api 0.0.33.post1 ... proxmox-sdk 0.0.16.post1 ... netbox-sdk 0.0.13`.
   `proxbox-api 0.0.19` ships Proxmox SDN sync collectors, NetBox L2VPN,
   RouteTarget, Prefix reconcile, plugin inventory reconciliation, and
   VM-interface reconcile idempotency hardening. Operational-verb routes (start/stop/snapshot/migrate)
@@ -989,7 +989,7 @@ by installing a replacement package that bundles the updated schema.
 
 ## Certified Stack Pairing
 
-Current release pairing: `netbox-proxbox 0.0.33 ... proxbox-api 0.0.33rc1 ... proxmox-sdk 0.0.16.post1 ... netbox-sdk 0.0.13`.
+Current release pairing: `netbox-proxbox 0.0.33.post1 ... proxbox-api 0.0.33.post1 ... proxmox-sdk 0.0.16.post1 ... netbox-sdk 0.0.13`.
 
 Proxmox node Device names use the effective endpoint/global
 `node_device_name_template`. Keep the Proxmox short node name in API paths and

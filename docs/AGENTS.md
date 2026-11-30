@@ -84,6 +84,10 @@ uv run mkdocs build
 ## Content Guidelines
 
 - Keep English (`docs/`) and Portuguese (`docs/pt-BR/`) files in sync when updating content.
+- The `0.0.33.post1` release notes cover the typed Proxmox ISO
+  download route (`POST /cloud/storage/download-url`) with its operator
+  hostname allowlist, and offline-node tolerance in node-interface sync. The
+  backend-first pairing is `netbox-proxbox 0.0.33.post1`.
 - The `0.0.33` release notes cover stable Proxmox VE 9.3 guest UID
   identity, node-scoped network-interface reconciliation, and LXC runtime DHCP
   address synchronization. Keep the
