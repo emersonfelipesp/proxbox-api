@@ -118,6 +118,7 @@ flowchart LR
         NGINX[Optional HTTPS nginx]
         API[proxbox-api container\nraw, nginx, or granian target]
         PM[Proxmox mock container\nproxmox-sdk:latest]
+        PMTLS[CA-backed TLS adapter\nPVE qualification only]
         PG[(PostgreSQL)]
         RD[(Redis)]
     end
@@ -129,6 +130,8 @@ flowchart LR
     NB --> RD
     API -->|NetBox REST| NB
     API -->|Proxmox API| PM
+    API -->|Configured PVE endpoint| PMTLS
+    PMTLS -->|HTTP upstream| PM
     NGINX --> NB
 ```
 
@@ -141,6 +144,15 @@ Important E2E rules:
 - Proxmox mock containers use the local schema-driven mock package and expose
   `PROXMOX_MOCK_SERVICE` so PBS/PDM service smoke tests can verify the active
   service marker without pulling external mock images.
+- Each PVE matrix leg registers one matching Proxmox endpoint in the standalone
+  backend and in netbox-proxbox. Because the configured backend client uses
+  HTTPS while the disposable mock publishes HTTP, a job-local nginx adapter
+  presents the job CA and forwards to the real mock. The qualification discovers
+  the mock cluster name through `GET /proxmox/cluster/status`, then requires HTTP
+  200 for dry-run, first, and repeat `GET /sync/individual/cluster` requests. The
+  first sync must report `created`, and the repeat must report `unchanged`. PBS
+  and PDM legs skip this check because their service mocks do not implement the
+  PVE cluster-status contract.
 - Docker-backed Proxmox tests run with the `mock_http` marker.
 - The in-process `MockBackend` pass runs separately with the `mock_backend`
   marker.

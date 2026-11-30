@@ -80,6 +80,7 @@ ci.yml (push/PR — dev mode E2E only)
     - NetBox image handling: `build-netbox-image` pulls the public image when available and falls back to a source build when the registry image is missing. E2E jobs always download/load the prepared artifact instead of pulling the registry image again.
     - Docker Hub quota control: official Python/PostgreSQL/Redis/nginx/Ubuntu bases use `mirror.gcr.io/library`; Proxmox mock images are built from the local `proxmox-mock/` package with `Dockerfile.dev` instead of pulling `emersonfelipesp/proxmox-sdk`.
     - NetBox readiness waits up to 20 minutes for migrations/search indexing, then checks `/api/status/` before creating tokens.
+    - Every PVE matrix leg registers the HTTP Proxmox mock through a CA-backed internal TLS adapter in both the standalone backend and netbox-proxbox. It discovers the live cluster name and qualifies dry-run, first, and idempotent repeat `GET /sync/individual/cluster` calls over the backend HTTP boundary. PBS and PDM do not expose the PVE cluster-status contract and skip this qualification.
     - Docker-backed Proxmox E2E uses pytest marker `mock_http`; the separate in-process MockBackend pass uses `mock_backend`.
 
 `test-free-threaded` is a required focused compatibility regression. It creates an isolated

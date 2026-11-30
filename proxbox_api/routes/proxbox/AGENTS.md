@@ -22,6 +22,15 @@ Endpoints exposing Proxbox plugin configuration and settings views.
 - These handlers read plugin configuration from NetBox and map it into local Pydantic schemas.
 - They expose `/netbox/plugins-config`, `/netbox/default-settings`, and `/settings`.
 - They are not mounted by `create_app()` at the moment, so the routes remain opt-in.
+- They import `netbox.settings` and `netbox_proxbox` in-process. That works only
+  when the backend runs inside the NetBox Python environment. A standalone
+  backend (Docker or a separate service) cannot import them.
+- Never use these handlers as a FastAPI dependency of a mounted route. The former
+  `ProxboxConfigDep` alias did that for `GET /sync/individual/cluster` and made
+  every standalone request fail with HTTP 400 before the handler ran; the alias
+  is removed. `tests/test_individual_cluster_standalone_runtime.py` checks the
+  dependency tree of every mounted route. Read runtime settings through
+  `proxbox_api.settings_client` / `runtime_settings` instead.
 
 ## Extension Guidance
 

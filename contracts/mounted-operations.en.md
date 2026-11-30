@@ -4020,7 +4020,7 @@
 | 3988 | websocket |  | /ssh/sessions/{session&#95;id}/ws | proxbox&#95;api/routes/ssh&#95;terminal.py:204 ssh&#95;terminal&#95;websocket | - |
 | 3989 | http | GET,POST | /sync/individual/backup | proxbox&#95;api/routes/sync/individual/backup.py:13 sync&#95;backup | - |
 | 3990 | http | GET,POST | /sync/individual/backup-routines | proxbox&#95;api/routes/sync/individual/backup&#95;routine.py:15 sync&#95;backup&#95;routine | - |
-| 3991 | http | GET | /sync/individual/cluster | proxbox&#95;api/routes/sync/individual/cluster.py:20 sync&#95;cluster | - |
+| 3991 | http | GET | /sync/individual/cluster | proxbox&#95;api/routes/sync/individual/cluster.py:19 sync&#95;cluster | - |
 | 3992 | http | GET | /sync/individual/node | proxbox&#95;api/routes/sync/individual/device.py:13 sync&#95;node | - |
 | 3993 | http | GET | /sync/individual/vm | proxbox&#95;api/routes/sync/individual/vm.py:20 sync&#95;vm | - |
 | 3994 | http | GET | /sync/individual/vm/{cluster&#95;name}/{node}/{type}/{vmid} | proxbox&#95;api/routes/sync/individual/vm.py:43 sync&#95;vm&#95;by&#95;path | - |

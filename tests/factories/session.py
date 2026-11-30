@@ -37,7 +37,7 @@ def make_session(
     nb: object,
     px_sessions: list[object],
     tag: object,
-    settings: PluginConfig,
+    settings: PluginConfig | None = None,
     operation_id: str,
     run_uuid: str | None = None,
     netbox_branch: str = "",
@@ -48,7 +48,8 @@ def make_session(
         nb: NetBox async session stand-in.
         px_sessions: List of Proxmox session stand-ins.
         tag: Tag object stand-in.
-        settings: Plugin configuration snapshot.
+        settings: Optional plugin configuration snapshot. No reconciler
+            reads it; ``None`` matches what the routes now pass.
         operation_id: Per-run identifier (required; pass an explicit
             UUID or sentinel to keep cross-test isolation visible).
         run_uuid: Phase B (#367) field. Not set by Phase A tests.

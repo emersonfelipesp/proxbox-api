@@ -587,7 +587,7 @@ jobs:
             PROXMOX_MOCK_BIND_HOST="::"
           fi
 
-          docker rm -f netbox-e2e-postgres netbox-e2e-redis netbox-e2e-http netbox-e2e-nginx netbox-e2e-granian netbox-e2e-rqworker proxmox-e2e-mock proxbox-e2e 2>/dev/null || true
+          docker rm -f netbox-e2e-postgres netbox-e2e-redis netbox-e2e-http netbox-e2e-nginx netbox-e2e-granian netbox-e2e-rqworker proxmox-e2e-mock proxmox-e2e-mock-tls proxbox-e2e 2>/dev/null || true
 
           docker run -d --name netbox-e2e-postgres --network proxbox-e2e \
             -e POSTGRES_DB=netbox \
@@ -657,6 +657,7 @@ jobs:
           DNS.2 = netbox-e2e-http
           DNS.3 = netbox-e2e-nginx
           DNS.4 = netbox-e2e-granian
+          DNS.5 = proxmox-e2e-mock-tls
           IP.1 = 127.0.0.1
           IP.2 = ::1
           EOF
@@ -691,6 +692,24 @@ jobs:
 
             location / {
               proxy_pass http://netbox-e2e-http:8000;
+              proxy_http_version 1.1;
+              proxy_set_header Host $host;
+              proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+              proxy_set_header X-Forwarded-Proto https;
+            }
+          }
+          EOF
+
+          cat > .ci-tls/proxmox-mock-nginx.conf <<'EOF'
+          server {
+            listen 8443 ssl;
+            listen [::]:8443 ssl;
+            server_name proxmox-e2e-mock-tls;
+            ssl_certificate /certs/netbox.crt;
+            ssl_certificate_key /certs/netbox.key;
+
+            location / {
+              proxy_pass http://proxmox-e2e-mock:8000;
               proxy_http_version 1.1;
               proxy_set_header Host $host;
               proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -794,6 +813,15 @@ jobs:
               "${NETBOX_IMAGE}" -ec "uv pip install --no-cache-dir '${{ steps.proxbox_pkg.outputs.target }}' netboxlabs-netbox-branching granian==2.8.4 && /opt/netbox/docker-entrypoint.sh /opt/netbox/venv/bin/granian --interface wsgi --host '${NETBOX_GRANIAN_HOST}' --port 8443 --ssl-certificate /certs/netbox.crt --ssl-keyfile /certs/netbox-pkcs8.key netbox.wsgi:application"
           fi
 
+          if [ "${{ matrix.proxmox_service }}" = "pve" ]; then
+            # proxmox-sdk uses HTTPS for configured PVE endpoints. Keep the real
+            # HTTP mock as the upstream and expose it through the job's trusted CA.
+            docker run -d --name proxmox-e2e-mock-tls --network proxbox-e2e \
+              -v "$PWD/.ci-tls:/certs:ro" \
+              -v "$PWD/.ci-tls/proxmox-mock-nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+              nginx:1.27-alpine
+          fi
+
       - name: Trust E2E NetBox CA on runner
         if: matrix.netbox_transport != 'http_manage'
         run: |
@@ -803,7 +831,7 @@ jobs:
 
       - name: Wait for NetBox and create API token
         run: |
-          set -eux
+          set -eu
           for i in $(seq 1 600); do
             http_code="$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "${{ matrix.netbox_wait_url }}" 2>/dev/null || true)"
             if [ "$http_code" -ge 200 ] 2>/dev/null && [ "$http_code" -lt 400 ]; then
@@ -893,7 +921,7 @@ jobs:
 
       - name: Verify Proxbox API reaches NetBox with requested transport
         run: |
-          set -eux
+          set -eu
           PROXBOX_API_KEY="proxbox-e2e-api-key-proxbox-e2e-api-key-1234567890"
 
           curl ${{ matrix.proxbox_curl_flags }} -fsS -X POST \
@@ -929,6 +957,21 @@ jobs:
               raise SystemExit(f"NetBox status check failed: {payload}")
           PY
 
+      # PBS and PDM mocks do not implement PVE's /cluster/status contract, so
+      # the individual cluster-sync qualification is restricted to PVE legs.
+      - name: Qualify standalone individual cluster sync over HTTP
+        if: matrix.proxmox_service == 'pve'
+        env:
+          PROXBOX_API_KEY: proxbox-e2e-api-key-proxbox-e2e-api-key-1234567890
+          NETBOX_API_TOKEN: ${{ env.NETBOX_API_TOKEN }}
+          PROXBOX_E2E_INSECURE_TLS: ${{ matrix.proxbox_curl_flags == '-k' }}
+        run: |
+          python3 scripts/e2e_individual_cluster_sync.py \
+            --proxbox-url "${{ matrix.proxbox_base_url }}" \
+            --netbox-url "${{ matrix.netbox_public_url }}" \
+            --proxmox-host proxmox-e2e-mock-tls \
+            --proxmox-port 8443
+
       - name: Dump proxbox-api logs on failure
         if: failure()
         run: |
@@ -940,6 +983,8 @@ jobs:
           docker logs --tail 200 netbox-e2e-granian 2>/dev/null || true
           echo "=== netbox postgres container logs (last 200 lines) ==="
           docker logs --tail 200 netbox-e2e-postgres 2>/dev/null || true
+          echo "=== Proxmox mock TLS adapter logs (last 200 lines) ==="
+          docker logs --tail 200 proxmox-e2e-mock-tls 2>/dev/null || true
 
       - name: Run E2E tests (Docker proxmox mock)
         env:
@@ -964,7 +1009,7 @@ jobs:
       - name: Cleanup
         if: always()
         run: |
-          docker rm -f proxbox-e2e netbox-e2e-rqworker netbox-e2e-http netbox-e2e-nginx netbox-e2e-granian proxmox-e2e-mock netbox-e2e-postgres netbox-e2e-redis 2>/dev/null || true
+          docker rm -f proxbox-e2e netbox-e2e-rqworker netbox-e2e-http netbox-e2e-nginx netbox-e2e-granian proxmox-e2e-mock proxmox-e2e-mock-tls netbox-e2e-postgres netbox-e2e-redis 2>/dev/null || true
           docker network rm proxbox-e2e 2>/dev/null || true
 
   required-ci:

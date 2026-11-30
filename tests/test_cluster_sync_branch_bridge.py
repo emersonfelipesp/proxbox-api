@@ -52,16 +52,6 @@ class _RecordingSession:
         self.calls.append((self._active is not None, self._active))
 
 
-def _make_settings():
-    from proxbox_api.schemas import PluginConfig
-    from proxbox_api.schemas.netbox import NetboxSessionSchema
-
-    return PluginConfig(
-        proxmox=[],
-        netbox=NetboxSessionSchema(domain="netbox.example.com", http_port=8000, token="test-token"),
-    )
-
-
 def _stub_cluster_helpers(monkeypatch, captured_ctx: list[SyncContext]):
     """Patch ``resolve_proxmox_session`` and ``sync_cluster_individual``.
 
@@ -102,7 +92,6 @@ def test_cluster_route_threads_schema_id_into_sync_context(monkeypatch):
             nb=nb,
             pxs=[SimpleNamespace(cluster=SimpleNamespace(name="lab"))],
             tag=SimpleNamespace(id=7, name="Proxbox", slug="proxbox", color="ff5722"),
-            settings=_make_settings(),
             cluster_name="lab",
             dry_run=False,
             netbox_branch_schema_id="abcd1234",
@@ -129,7 +118,6 @@ def test_cluster_route_leaves_branch_unset_when_schema_id_omitted(monkeypatch):
             nb=nb,
             pxs=[SimpleNamespace(cluster=SimpleNamespace(name="lab"))],
             tag=SimpleNamespace(id=7, name="Proxbox", slug="proxbox", color="ff5722"),
-            settings=_make_settings(),
             cluster_name="lab",
             dry_run=False,
         )
@@ -158,7 +146,6 @@ def test_cluster_route_treats_empty_schema_id_as_unset(monkeypatch):
             nb=nb,
             pxs=[SimpleNamespace(cluster=SimpleNamespace(name="lab"))],
             tag=SimpleNamespace(id=7, name="Proxbox", slug="proxbox", color="ff5722"),
-            settings=_make_settings(),
             cluster_name="lab",
             dry_run=False,
             netbox_branch_schema_id="",
@@ -191,7 +178,6 @@ def test_cluster_route_skips_branch_scope_when_resolve_fails(monkeypatch):
             nb=nb,
             pxs=[],
             tag=SimpleNamespace(id=7, name="Proxbox", slug="proxbox", color="ff5722"),
-            settings=_make_settings(),
             cluster_name="ghost",
             dry_run=False,
             netbox_branch_schema_id="abcd1234",

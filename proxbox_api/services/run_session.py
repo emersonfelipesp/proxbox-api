@@ -43,7 +43,11 @@ class SyncContext(BaseModel):
             ``services.sync.individual.helpers.resolve_proxmox_session``.
         tag: The ``ProxboxTagDep`` value (typed ``object`` for the same
             reason as ``nb``).
-        settings: The resolved ``PluginConfig`` snapshot for this run.
+        settings: Optional ``PluginConfig`` snapshot for this run. No
+            reconciler reads it. Routes must not resolve it from the local
+            NetBox ``PLUGINS_CONFIG``: a standalone backend has no NetBox
+            runtime to import, and runtime settings already come from the
+            plugin through ``settings_client``. Defaults to ``None``.
         operation_id: Snapshot of ``set_operation_id`` /
             ``get_operation_id`` at construction time.
             In Phase A the ContextVar is the source of truth; this field
@@ -58,7 +62,7 @@ class SyncContext(BaseModel):
     nb: object
     px_sessions: list[object]
     tag: object
-    settings: PluginConfig
+    settings: PluginConfig | None = None
     operation_id: str
     run_uuid: str | None = None
     netbox_branch: str = ""

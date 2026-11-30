@@ -7,7 +7,6 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from proxbox_api.dependencies import NetBoxSessionDep, ProxboxTagDep
-from proxbox_api.routes.proxbox import ProxboxConfigDep
 from proxbox_api.services.run_session import SyncContext
 from proxbox_api.services.sync.individual.cluster_sync import sync_cluster_individual
 from proxbox_api.services.sync.individual.helpers import resolve_proxmox_session
@@ -22,7 +21,6 @@ async def sync_cluster(
     nb: NetBoxSessionDep,
     pxs: ProxmoxSessionsDep,
     tag: ProxboxTagDep,
-    settings: ProxboxConfigDep,
     cluster_name: str = Query(..., title="Cluster Name", description="Name of the cluster to sync"),
     dry_run: bool = Query(
         default=False, title="Dry Run", description="If true, don't make changes"
@@ -51,7 +49,6 @@ async def sync_cluster(
         nb=nb,
         px_sessions=list(pxs),
         tag=tag,
-        settings=settings,
         operation_id=operation_id,
         netbox_branch=netbox_branch_schema_id or "",
     )

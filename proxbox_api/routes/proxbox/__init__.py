@@ -117,6 +117,3 @@ async def proxbox_settings(
     ``ProxboxConfig.default_settings`` for drift reporting.
     """
     return plugins_config
-
-
-ProxboxConfigDep = Annotated[PluginConfig, Depends(proxbox_settings)]

@@ -709,3 +709,12 @@ Estes handlers existem em `proxbox_api/routes/proxbox/__init__.py`, mas nao esta
 - `GET /settings`
 
 Para montar essas rotas, e preciso incluir esse router no startup da aplicacao.
+
+Os handlers importam no proprio processo o modulo de settings Django do NetBox
+e o pacote `netbox_proxbox`, entao so funcionam quando o backend compartilha um
+ambiente Python com o NetBox. Um backend standalone (em seu proprio container ou
+servico) nao consegue importar nenhum dos dois modulos. Por isso nenhuma rota
+montada pode usar esses handlers como dependencia. `GET /sync/individual/cluster`
+deixou de usar, e um teste de regressao verifica todas as rotas montadas. As
+configuracoes de runtime chegam ao backend pelo plugin, atraves do settings
+client.

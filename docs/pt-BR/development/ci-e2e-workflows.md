@@ -121,6 +121,7 @@ flowchart LR
         NGINX[nginx HTTPS opcional]
         API[Container proxbox-api\ntarget raw, nginx ou granian]
         PM[Container mock Proxmox\nproxmox-mock local]
+        PMTLS[Adaptador TLS com CA\nsomente qualificacao PVE]
         PG[(PostgreSQL)]
         RD[(Redis)]
     end
@@ -132,6 +133,8 @@ flowchart LR
     NB --> RD
     API -->|REST NetBox| NB
     API -->|API Proxmox| PM
+    API -->|Endpoint PVE configurado| PMTLS
+    PMTLS -->|Upstream HTTP| PM
     NGINX --> NB
 ```
 
@@ -144,6 +147,15 @@ Regras importantes do E2E:
   Proxbox API.
 - Containers mock do Proxmox usam o pacote local de mock schema-driven e expoem
   `PROXMOX_MOCK_SERVICE` para validar o marcador ativo em testes PBS/PDM.
+- Cada perna PVE da matriz registra um endpoint Proxmox correspondente no backend
+  standalone e no netbox-proxbox. Como o cliente configurado do backend usa HTTPS
+  enquanto o mock descartavel publica HTTP, um adaptador nginx local ao job
+  apresenta a CA do job e encaminha para o mock real. A qualificacao descobre o
+  nome do cluster mock por `GET /proxmox/cluster/status` e exige HTTP 200 nas
+  requisicoes dry-run, inicial e repetida de `GET /sync/individual/cluster`. A
+  primeira sincronizacao precisa reportar `created`, e a repeticao precisa
+  reportar `unchanged`. As pernas PBS e PDM ignoram essa verificacao porque os
+  mocks desses servicos nao implementam o contrato de status de cluster do PVE.
 - Testes Docker com mock Proxmox usam o marker `mock_http`.
 - A passagem em processo com `MockBackend` roda separadamente com o marker
   `mock_backend`.

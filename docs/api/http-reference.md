@@ -1149,3 +1149,11 @@ These route handlers exist in `proxbox_api/routes/proxbox/__init__.py` but are n
 - `GET /settings`
 
 Mounting them requires including that router in app startup if desired.
+
+The handlers import the NetBox Django settings module and the `netbox_proxbox`
+package in-process, so they work only when the backend shares a Python
+environment with NetBox. A standalone backend (its own container or service)
+cannot import either module. For that reason no mounted route may use these
+handlers as a dependency. `GET /sync/individual/cluster` no longer does, and a
+regression test checks every mounted route. Runtime settings reach the backend
+from the plugin through the settings client instead.
