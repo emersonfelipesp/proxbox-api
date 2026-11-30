@@ -34,6 +34,17 @@ converts it to QCOW2, and attaches it to a generated Proxmox VM shell.
 - `template_images.py` — `POST /cloud/templates/images` (the build entrypoint)
   and `POST /cloud/templates/images/preflight` (versioned, read-only target
   validation).
+- `storage_downloads.py` — typed `POST /cloud/storage/download-url` ISO download
+  dispatch with the endpoint write gate, SSRF validation, mandatory certificate
+  verification, checksum validation, and task-UPID response validation. The URL
+  hostname must exactly match `storage_download_allowed_hosts`; an empty list
+  disables downloads. The settings cache can delay revocation for five minutes,
+  while an upstream caller may recheck the setting without a cache. This allowlist reduces
+  but does not eliminate the DNS TOCTOU between proxbox-api validation and the
+  later Proxmox-host fetch. Allow only trusted vendor hosts without open
+  redirects.
+- `endpoint_authority.py` — shared authoritative endpoint refresh and broad
+  write-gate helpers for Cloud mutation routes.
 - `pipeline_scripts.py` — builds the remote bake script and runs it over SSH.
 - `azure_vhd_imports.py` — `POST /cloud/azure/vhd-imports`, the Azure disk
   import entrypoint.

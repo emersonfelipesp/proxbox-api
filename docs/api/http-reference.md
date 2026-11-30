@@ -57,6 +57,27 @@ the plugin primary key. Dashboard and
 external providers are read/plan/reconcile-only until durable write authority
 exists.
 
+## Proxmox ISO download (`/cloud/storage/download-url`)
+
+`POST /cloud/storage/download-url` dispatches an HTTPS ISO download through the
+selected database-backed Proxmox endpoint. The request requires an explicit
+endpoint, node, storage, `.iso` filename, and SHA-256 or SHA-512 checksum. The
+route enforces `ProxmoxEndpoint.allow_writes`, applies the endpoint URL safety
+policy, rejects explicit ports other than 443, and always sends
+`verify-certificates=1`. The URL hostname must exactly match an entry in the
+netbox-proxbox `storage_download_allowed_hosts` setting; an empty allowlist
+disables downloads. proxbox-api caches plugin settings for up to five minutes,
+so an allowlist revocation can be delayed at this boundary. An upstream caller may perform
+an additional uncached check for requests that pass through it.
+
+The hostname allowlist reduces the risk from DNS changes between validation and
+the later fetch performed by the Proxmox host, but it cannot remove that DNS
+TOCTOU window. Operators must allow only trusted vendor download hosts that do
+not provide open redirects. A successful `201` response
+returns the Proxmox task UPID and resulting `storage:iso/filename` volume ID
+without waiting for task completion. The runtime-generated Proxmox proxy remains
+read-only; callers must use this typed route for ISO downloads.
+
 ## Cloud Image Pipeline (`/cloud/templates/images`)
 
 ### Read-only preflight
