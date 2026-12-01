@@ -84,6 +84,9 @@ uv run mkdocs build
 ## Content Guidelines
 
 - Keep English (`docs/`) and Portuguese (`docs/pt-BR/`) files in sync when updating content.
+- The `0.0.33.post2` release notes cover the standalone fix for
+  `GET /sync/individual/cluster`, which no longer imports the local NetBox
+  plugin configuration. The backend-first pairing is `netbox-proxbox 0.0.33.post2`.
 - The `0.0.33.post1` release notes cover the typed Proxmox ISO
   download route (`POST /cloud/storage/download-url`) with its operator
   hostname allowlist, and offline-node tolerance in node-interface sync. The
