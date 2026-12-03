@@ -82,6 +82,10 @@ That means:
   normalizers on top of them rather than calling `str()` directly. Regression
   coverage, including mutation-tested guards, is in
   `tests/test_netbox_choice_enum_normalization.py`.
+- `NetBoxStorageSyncState` is an outbound plugin serializer contract. Its
+  retention fields are `prune_backups` and `max_protected_backups` on the wire,
+  even though their Proxmox input keys contain hyphens. It must not declare or
+  emit `backups`, because `ProxmoxStorageSerializer` does not accept that field.
 
 ## Extension Guidance
 

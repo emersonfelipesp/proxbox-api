@@ -715,6 +715,7 @@ async def test_sync_vm_with_related_gathers_interfaces_and_task_history(monkeypa
 @pytest.mark.asyncio
 async def test_sync_snapshot_individual_links_storage(monkeypatch):
     recorded_payload: dict[str, object] = {}
+    reconcile_options: dict[str, object] = {}
 
     async def _fake_rest_list_async(*args, **kwargs):
         path = args[1]
@@ -727,6 +728,7 @@ async def test_sync_snapshot_individual_links_storage(monkeypatch):
 
     async def _fake_rest_reconcile_async(*args, **kwargs):
         recorded_payload.update(kwargs["payload"])
+        reconcile_options.update(kwargs)
         return FakeRecord(kwargs["payload"], record_id=66)
 
     async def _fake_sync_storage(*args, **kwargs):
@@ -784,6 +786,7 @@ async def test_sync_snapshot_individual_links_storage(monkeypatch):
 
     assert result["action"] == "created"
     assert recorded_payload["proxmox_storage"] == 33
+    assert reconcile_options["strict_lookup"] is True
     assert {"object_type": "storage", "name": "local-lvm", "action": "created"} in result[
         "dependencies_synced"
     ]

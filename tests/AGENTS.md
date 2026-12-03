@@ -121,6 +121,7 @@ real nested HTTP/WebSocket/mount oracle and explicit collision occurrences.
 | `test_snapshots_sync.py` | VM snapshot sync workflow, including the cluster-aware `_snapshot_sessions_for_vm` matrix when an endpoint id collides across clusters |
 | `test_sse_stream_output.py` | SSE event formatting and stream transport |
 | `test_storage_sync.py` | Storage discovery and sync workflow |
+| `test_sync_branch_scope.py` | Fixed plugin route inventory plus request-scoped NetBox branch behavior for individual and staged streaming synchronization routes |
 | `test_streaming_detailed_messages.py` | Detailed-message streaming payload shape |
 | `test_structured_logging.py` | `SyncPhaseLogger` operation phase logging |
 | `test_stub_routes.py` | HTTP 501 stub endpoints for unimplemented operations |

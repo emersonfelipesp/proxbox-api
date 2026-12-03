@@ -476,7 +476,6 @@ class TestBackupsSync:
                     "nodes": record.get("nodes"),
                     "shared": record.get("shared"),
                     "enabled": record.get("enabled"),
-                    "backups": record.get("backups"),
                     "tags": record.get("tags"),
                 },
             )

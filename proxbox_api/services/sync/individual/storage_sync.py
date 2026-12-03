@@ -129,6 +129,7 @@ async def sync_storage_individual(
             lookup={"cluster": cluster_id, "name": storage_name},
             payload=storage_payload,
             schema=NetBoxStorageSyncState,
+            strict_lookup=True,
             current_normalizer=lambda record: {
                 "cluster": record.get("cluster", {}).get("id")
                 if isinstance(record.get("cluster"), dict)

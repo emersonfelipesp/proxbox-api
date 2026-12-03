@@ -48,6 +48,10 @@ Per-object synchronization services that sync individual objects from Proxmox to
 8. Report claim-induced changes as updated and drift-free retries as unchanged.
    Deploy the backend guard and prove old-code work is drained before the new
    plugin is installed. Missing action support must fail before native writes.
+9. Plugin-owned objects whose names are unique only within a parent must pass
+   `strict_lookup=True` to `rest_reconcile_async()`. Storage uses
+   `(cluster, name)`, and snapshots use `(vmid, name, node)`, so neither may
+   reuse a same-named row from another parent.
 
 ## Cross-Cluster VMID Scoping (issue #223)
 

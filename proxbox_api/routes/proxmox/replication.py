@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from proxbox_api.dependencies import NetBoxSessionDep
 from proxbox_api.logger import logger
 from proxbox_api.proxmox_async import resolve_async
+from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.services.sync.replications import sync_all_replications
 from proxbox_api.session.proxmox import ProxmoxSessionsDep
 from proxbox_api.utils.streaming import sse_event
@@ -114,7 +115,11 @@ async def cluster_replication(pxs: ProxmoxSessionsDep):
     return results
 
 
-@router.get("/replication/stream", response_model=None)
+@router.get(
+    "/replication/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def cluster_replication_stream(
     netbox_session: NetBoxSessionDep,
     pxs: ProxmoxSessionsDep,

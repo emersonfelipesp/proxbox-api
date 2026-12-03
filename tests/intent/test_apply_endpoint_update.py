@@ -424,3 +424,26 @@ async def test_apply_qemu_update_writes_disabled_returns_403(
     assert response.status_code == 403, response.text
     assert response.json()["reason"] == "writes_disabled_for_endpoint"
     open_session.assert_not_awaited()
+
+
+async def test_apply_qemu_update_accepts_plugin_legacy_memory_key_and_reports_disk(
+    auth_headers,
+    client_with_fake_netbox,
+    sync_async_db_override,
+    db_session,
+):
+    """The published plugin sends ``memory`` and ``disk_gb``; neither may vanish."""
+    fake = _FakeProxmoxAPI([_record(config={"memory": 1024})])
+
+    response = await _run_qemu_update(
+        db_session,
+        auth_headers,
+        fake,
+        _qemu_update_diff(memory=2048, disk_gb=50, description="edge router"),
+    )
+
+    assert response.status_code == 200, response.text
+    result = response.json()["results"][0]
+    assert result["status"] == "succeeded"
+    assert fake.calls[0]["body"] == {"memory": 2048, "description": "edge router"}
+    assert "Not applied (unsupported fields): disk_gb" in result["message"]

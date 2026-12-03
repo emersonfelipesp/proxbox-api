@@ -34,6 +34,12 @@ running multiple uvicorn workers should not rely on it as a distributed lock.
 - All individual-sync endpoints accept a `dry_run: bool = False` query parameter.
 - Responses are structured sync-result payloads, not raw NetBox objects.
 - SSE variants emit progress events for long-running syncs.
+- `branch_scope.py` provides the shared request-scoped dependency for the
+  optional `netbox_branch_schema_id` query parameter. Apply it to every
+  plugin-called individual route and staged stream route. Its request scope is
+  required so the NetBox SDK context variable remains active while a
+  `StreamingResponse` body and its child tasks perform writes. The individual
+  cluster route keeps its established direct branch bridge.
 
 ## Related Guides
 

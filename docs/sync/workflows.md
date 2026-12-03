@@ -675,6 +675,17 @@ owner. A fully successful empty discovery may remove stale snapshots for that
 exact NetBox VM; snapshots owned by VMs outside the proven-complete scope are
 not touched.
 
+## Branch-Scoped Sync Requests
+
+Every individual sync route under `/sync/individual/` and every staged SSE
+route called by `netbox-proxbox` accepts the optional
+`netbox_branch_schema_id` query parameter. When present, proxbox-api activates
+the NetBox SDK branch context for the complete request and response cycle. The
+scope therefore remains active while an SSE body is generated and while stream
+tasks perform NetBox writes. Requests that omit the parameter continue to write
+to the session's normal target. The existing full-update and individual-cluster
+branch contracts remain unchanged.
+
 ## Storage Sync Flow
 
 Endpoints:
@@ -686,6 +697,13 @@ Core behavior:
 
 - Discovers Proxmox storage definitions.
 - Reconciles NetBox plugin storage records used by backup and snapshot flows.
+- Sends `prune_backups` and `max_protected_backups` with the serializer's
+  underscore field names on create and patch. The Proxmox source keys remain
+  `prune-backups` and `max-protected-backups` only at the input boundary.
+- Never sends the unsupported `backups` field to the plugin serializer.
+- Resolves an existing storage only by its complete `(cluster, name)` parent
+  scope. Individual storage sync never falls back to a name-only match from
+  another cluster.
 
 ## SDN Sync Flow
 
@@ -705,6 +723,9 @@ Core behavior:
   different L2VPN are left untouched and recorded as binding conflicts.
 - Stores Proxmox-specific SDN metadata and raw payloads in `netbox-proxbox`
   plugin inventory endpoints.
+- Reconciles plugin route-map and prefix-list rows with their complete endpoint,
+  cluster, name, and order or CIDR lookup. It never reuses a same-named row from
+  another parent scope.
 - When `sync_mode_sdn_bgp=always` or `bootstrap_only`, projects BGP
   fabrics/controllers, resolvable sessions, route maps, prefix lists, and
   validated communities into the optional `netbox_bgp` plugin. Missing

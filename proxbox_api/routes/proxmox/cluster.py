@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 from proxbox_api.enum.proxmox import *
 from proxbox_api.logger import logger
 from proxbox_api.proxmox_async import resolve_async
+from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.schemas.proxmox import *  # noqa: F401,F403
 from proxbox_api.schemas.proxmox import (
     BaseClusterStatusSchema,
@@ -290,7 +291,11 @@ async def cluster_backup(pxs: ProxmoxSessionsDep):
     return results
 
 
-@router.get("/backup/stream", response_model=None)
+@router.get(
+    "/backup/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def cluster_backup_stream(
     netbox_session: NetBoxSessionDep,
     pxs: ProxmoxSessionsDep,

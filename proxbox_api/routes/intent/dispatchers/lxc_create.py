@@ -13,6 +13,7 @@ from proxbox_api.routes.intent.dispatchers.common import (
     merge_indexed_items,
     scrub_message,
     scrub_value,
+    with_unapplied_note,
     write_intent_journal,
 )
 from proxbox_api.routes.intent.schemas import ApplyResultItem, LXCIntentPayload
@@ -37,6 +38,12 @@ def _build_lxc_create_params(payload: LXCIntentPayload) -> dict[str, object]:
         params["cores"] = payload.cores
     if payload.memory_mib is not None:
         params["memory"] = payload.memory_mib
+    if payload.swap is not None:
+        params["swap"] = payload.swap
+    if payload.rootfs is not None:
+        params["rootfs"] = payload.rootfs
+    if payload.description is not None:
+        params["description"] = payload.description
     if payload.storage is not None:
         params["storage"] = payload.storage
     if payload.password is not None:
@@ -185,4 +192,5 @@ async def dispatch_lxc_create(
         kind="lxc",
         status="succeeded",
         proxmox_upid=upid,
+        message=with_unapplied_note("", payload),
     )

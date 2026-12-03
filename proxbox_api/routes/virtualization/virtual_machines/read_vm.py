@@ -14,6 +14,7 @@ from proxbox_api.dependencies import (
 from proxbox_api.logger import logger
 from proxbox_api.netbox_sdk_helpers import to_dict
 from proxbox_api.routes.proxmox.cluster import ClusterResourcesDep, ClusterStatusDep
+from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.schemas.sync import SyncOverwriteFlags
 from proxbox_api.schemas.virtualization import (  # Schemas
     CPU,
@@ -230,7 +231,11 @@ async def create_virtual_machines_interfaces(
     return _response_with_sync_warnings(results, result_key="vm_interfaces")
 
 
-@router.get("/interfaces/create/stream", response_model=None)
+@router.get(
+    "/interfaces/create/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def create_virtual_machines_interfaces_stream(
     netbox_session: NetBoxSessionDep,
     pxs: ProxmoxSessionsDep,
@@ -378,7 +383,11 @@ async def create_virtual_machines_interfaces_ip_address(
     return _response_with_sync_warnings(results, result_key="vm_ip_addresses")
 
 
-@router.get("/interfaces/ip-address/create/stream", response_model=None)
+@router.get(
+    "/interfaces/ip-address/create/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def create_virtual_machines_ip_address_stream(
     netbox_session: NetBoxSessionDep,
     pxs: ProxmoxSessionsDep,

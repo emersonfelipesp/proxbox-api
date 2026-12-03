@@ -8,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from proxbox_api.dependencies import NetBoxSessionDep, ProxboxTagDep
 from proxbox_api.netbox_rest import nested_tag_payload
 from proxbox_api.routes.proxmox.cluster import ClusterStatusDep
+from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.services.sync.sync_state_writer import reset_sidecar_availability_cache
 from proxbox_api.services.sync.task_history import sync_all_virtual_machine_task_histories
 from proxbox_api.services.sync.vm_helpers import parse_selected_netbox_vm_ids
@@ -20,7 +21,7 @@ router = APIRouter()
 @router.get(
     "/task-history/create/stream",
     response_model=None,
-    dependencies=[Depends(reset_sidecar_availability_cache)],
+    dependencies=[Depends(reset_sidecar_availability_cache), NETBOX_BRANCH_SCOPE_DEPENDENCY],
 )
 async def create_all_virtual_machine_task_histories_stream(
     netbox_session: NetBoxSessionDep,

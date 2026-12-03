@@ -49,6 +49,7 @@ from proxbox_api.proxmox_to_netbox.models import (
 )
 from proxbox_api.routes.proxmox import get_vm_config
 from proxbox_api.routes.proxmox.cluster import ClusterResourcesDep, ClusterStatusDep
+from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.routes.virtualization.virtual_machines.helpers import (
     resolve_netbox_write_concurrency,
     resolve_vm_config_fetch_timeout_seconds,
@@ -7333,6 +7334,7 @@ async def create_virtual_machine_by_netbox_id(
     dependencies=[
         Depends(ensure_netbox_sync_dependencies),
         Depends(reset_sidecar_availability_cache),
+        NETBOX_BRANCH_SCOPE_DEPENDENCY,
     ],
 )
 async def create_virtual_machines_stream(
@@ -7659,6 +7661,7 @@ async def create_virtual_machines_stream(
     dependencies=[
         Depends(ensure_netbox_sync_dependencies),
         Depends(reset_sidecar_availability_cache),
+        NETBOX_BRANCH_SCOPE_DEPENDENCY,
     ],
 )
 async def create_virtual_machine_by_netbox_id_stream(

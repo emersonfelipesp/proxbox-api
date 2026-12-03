@@ -12,6 +12,7 @@ from proxbox_api.dependencies import (
     ProxboxTagDep,
     ensure_netbox_sync_dependencies,
 )
+from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.runtime_settings import get_int
 from proxbox_api.services.sync.storages import create_storages as sync_storages
 from proxbox_api.session.proxmox import ProxmoxSessionsDep
@@ -58,7 +59,7 @@ async def create_storages(
 
 @router.get(
     "/storage/create/stream",
-    dependencies=[Depends(ensure_netbox_sync_dependencies)],
+    dependencies=[Depends(ensure_netbox_sync_dependencies), NETBOX_BRANCH_SCOPE_DEPENDENCY],
     response_model=None,
 )
 async def create_storages_stream(

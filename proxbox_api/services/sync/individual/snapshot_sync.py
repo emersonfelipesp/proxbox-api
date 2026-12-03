@@ -18,6 +18,49 @@ from proxbox_api.services.sync.individual.helpers import (
 from proxbox_api.services.sync.vm_helpers import record_id
 
 
+async def _resolve_snapshot_storage(
+    nb: object,
+    px: object,
+    tag: object,
+    vm_config: dict[str, object],
+    *,
+    cluster_name: str | None,
+    auto_create_storage: bool,
+) -> tuple[str | None, int | None]:
+    """Resolve the first guest disk's plugin storage identity."""
+    storage_name = None
+    for disk_key in ("rootfs", "scsi0", "virtio0", "ide0", "sata0"):
+        disk_config = parse_disk_config_entry(vm_config.get(disk_key))
+        volume_id = disk_config.get("volume", disk_config.get("file"))
+        storage_name = storage_name_from_volume_id(volume_id)
+        if storage_name:
+            break
+
+    storage_id: int | None = None
+    if storage_name and auto_create_storage:
+        from proxbox_api.services.sync.individual.storage_sync import sync_storage_individual
+
+        storage_result = await sync_storage_individual(
+            nb,
+            px,
+            tag,
+            cluster_name or getattr(px, "name", "unknown"),
+            storage_name,
+            dry_run=False,
+        )
+        if storage_result.get("netbox_object"):
+            storage_id = storage_result["netbox_object"].get("id")
+    elif storage_name:
+        existing_storage = await rest_list_async(
+            nb,
+            "/api/plugins/proxbox/storage/",
+            query={"name": storage_name},
+        )
+        if existing_storage:
+            storage_id = getattr(existing_storage[0], "id", None)
+    return storage_name, storage_id
+
+
 async def sync_snapshot_individual(  # noqa: C901
     nb: object,
     px: object,
@@ -144,36 +187,14 @@ async def sync_snapshot_individual(  # noqa: C901
                 "error": f"Could not resolve VM ID for vmid={vmid}",
             }
 
-        storage_name = None
-        for disk_key in ("rootfs", "scsi0", "virtio0", "ide0", "sata0"):
-            disk_config = parse_disk_config_entry(vm_config.get(disk_key))
-            volume_id = disk_config.get("volume", disk_config.get("file"))
-            storage_name = storage_name_from_volume_id(volume_id)
-            if storage_name:
-                break
-
-        storage_id: int | None = None
-        if storage_name and auto_create_storage:
-            from proxbox_api.services.sync.individual.storage_sync import sync_storage_individual
-
-            storage_result = await sync_storage_individual(
-                nb,
-                px,
-                tag,
-                cluster_name or getattr(px, "name", "unknown"),
-                storage_name,
-                dry_run=False,
-            )
-            if storage_result.get("netbox_object"):
-                storage_id = storage_result["netbox_object"].get("id")
-        elif storage_name:
-            existing_storage = await rest_list_async(
-                nb,
-                "/api/plugins/proxbox/storage/",
-                query={"name": storage_name},
-            )
-            if existing_storage:
-                storage_id = getattr(existing_storage[0], "id", None)
+        storage_name, storage_id = await _resolve_snapshot_storage(
+            nb,
+            px,
+            tag,
+            vm_config,
+            cluster_name=cluster_name,
+            auto_create_storage=auto_create_storage,
+        )
 
         snapshot_payload: dict[str, object] = {
             "virtual_machine": vm_id,
@@ -203,6 +224,7 @@ async def sync_snapshot_individual(  # noqa: C901
             lookup={"vmid": vmid, "name": snapshot_name, "node": node},
             payload=snapshot_payload,
             schema=NetBoxSnapshotSyncState,
+            strict_lookup=True,
             current_normalizer=lambda record: {
                 "virtual_machine": record.get("virtual_machine"),
                 "proxmox_storage": record.get("proxmox_storage"),

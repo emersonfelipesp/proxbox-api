@@ -14,18 +14,23 @@ from proxbox_api.routes.intent.dispatchers.common import (
     find_vmid_record,
     mapping_from_response,
     merge_indexed_delta,
+    merge_scalar_delta,
     scrub_message,
     scrub_value,
     sequence_from_response,
     set_delta_if_changed,
+    set_text_delta_if_changed,
     status_is_running,
     tags_to_config,
+    with_unapplied_note,
     write_intent_journal,
 )
 from proxbox_api.routes.intent.schemas import ApplyResultItem, VMIntentPayload
 from proxbox_api.routes.proxmox_actions import _gate, _open_proxmox_session
 from proxbox_api.services.verb_dispatch import write_verb_journal_entry
 
+# (payload field, Proxmox config key) pairs applied when sent and changed.
+_SCALAR_FIELDS = (("name", "name"), ("cores", "cores"), ("memory_mib", "memory"))
 QEMU_OFFLINE_REQUIRED_KEYS = {"cores", "memory"}
 QEMU_OFFLINE_REQUIRED_PREFIXES = ("scsi", "virtio", "ide", "sata", "efidisk")
 
@@ -37,14 +42,11 @@ def _build_qemu_update_delta(
     delta: dict[str, object] = {}
     fields_set = payload.model_fields_set
 
-    if "name" in fields_set and payload.name is not None:
-        set_delta_if_changed(delta, current, "name", payload.name)
-    if "cores" in fields_set and payload.cores is not None:
-        set_delta_if_changed(delta, current, "cores", payload.cores)
-    if "memory_mib" in fields_set and payload.memory_mib is not None:
-        set_delta_if_changed(delta, current, "memory", payload.memory_mib)
+    merge_scalar_delta(delta, current, payload, _SCALAR_FIELDS)
     if "tags" in fields_set:
         set_delta_if_changed(delta, current, "tags", tags_to_config(payload.tags))
+    if "description" in fields_set and payload.description is not None:
+        set_text_delta_if_changed(delta, current, "description", payload.description)
     if "disks" in fields_set:
         merge_indexed_delta(delta, current, payload.disks, default_prefix="scsi")
     if "nics" in fields_set:
@@ -170,7 +172,10 @@ async def dispatch_qemu_update(
                 op="update",
                 kind="qemu",
                 status="skipped",
-                message="No QEMU update needed; current Proxmox config already matches payload",
+                message=with_unapplied_note(
+                    "No QEMU update needed; current Proxmox config already matches payload",
+                    payload,
+                ),
             )
 
         current_status = await resolve_async(
@@ -228,5 +233,7 @@ async def dispatch_qemu_update(
         kind="qemu",
         status="succeeded",
         proxmox_upid=upid,
-        message=f"Updated QEMU VM {payload.vmid}: {', '.join(sorted(delta))}",
+        message=with_unapplied_note(
+            f"Updated QEMU VM {payload.vmid}: {', '.join(sorted(delta))}", payload
+        ),
     )

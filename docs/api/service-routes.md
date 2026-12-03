@@ -179,6 +179,36 @@ by VM operational verbs.
 | `PUT` | `/intent/tag-pending-deletion` | Add the pending-deletion Proxmox tag without destroying a guest |
 | `PUT` | `/intent/untag-pending-deletion` | Remove the pending-deletion Proxmox tag |
 
+### Apply payload fields
+
+`POST /intent/apply` carries one payload per QEMU or LXC diff. The table lists
+what each field does. A field that is absent or null requests no change.
+
+| Field | Kind | Create | Update |
+|---|---|---|---|
+| `vmid`, `node` | both | Target identity | Routing only. A `node` that is not the guest's current node fails with `toctou_mismatch`; an update never migrates a guest. |
+| `name` | QEMU | Applied | Applied |
+| `hostname` | LXC | Applied (required) | Applied |
+| `cores`, `memory_mib` | both | Applied | Applied. Refused with `update_requires_vm_stop` while the guest runs. |
+| `swap` | LXC | Applied | Applied |
+| `tags`, `description` | both | Applied | Applied |
+| `cloud_init` | both | Applied | Applied |
+| `disks`, `nics` | both | Applied per slot | Applied per slot |
+| `storage` | LXC | Applied | Not applied |
+| `ostemplate`, `rootfs`, `password` | LXC | Applied | Not applied |
+| `iso` | QEMU | Attached as `ide2` with `media=cdrom` | Not applied |
+| `template_vmid` | QEMU | Returns `not_implemented` | Not applied |
+| `disk_gb` | both | Never applied | Never applied |
+
+Two keys from older `netbox-proxbox` releases stay accepted as aliases:
+`memory` for `memory_mib`, and on LXC payloads `name` for `hostname`.
+
+The schema keeps unknown keys instead of discarding them. When a request
+provides `disk_gb` or any unknown key with a value, the per-diff result
+`message` ends with `Not applied (unsupported fields): <names>`. The
+description comparison ignores the trailing newline that Proxmox appends, so
+an unchanged description does not produce a write.
+
 ## Proxmox Service Monitoring (`/proxmox`)
 
 Read-only, agentless systemd service-monitoring for a Proxmox endpoint, pulled

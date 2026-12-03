@@ -18,6 +18,7 @@ from proxbox_api.routes.proxmox.cluster import (
     ClusterResourcesDep,
     ClusterStatusDep,
 )  # Cluster Status and Resources
+from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.services.sync.snapshots import (
     create_virtual_machine_snapshots as sync_snapshots,
 )
@@ -199,7 +200,11 @@ async def create_all_virtual_machine_snapshots(
     )
 
 
-@router.get("/snapshots/all/create/stream", response_model=None)
+@router.get(
+    "/snapshots/all/create/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def create_all_virtual_machine_snapshots_stream(  # noqa: C901
     netbox_session: NetBoxSessionDep,
     pxs: ProxmoxSessionsDep,
@@ -267,7 +272,11 @@ async def create_all_virtual_machine_snapshots_stream(  # noqa: C901
     )
 
 
-@router.get("/{netbox_vm_id}/snapshots/create/stream", response_model=None)
+@router.get(
+    "/{netbox_vm_id}/snapshots/create/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def create_virtual_machine_snapshots_by_id_stream(
     netbox_vm_id: int,
     netbox_session: NetBoxSessionDep,

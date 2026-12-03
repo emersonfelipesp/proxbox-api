@@ -19,6 +19,7 @@ from proxbox_api.routes.proxmox.cluster import ClusterStatusDep
 
 # Proxmox Deps
 from proxbox_api.routes.proxmox.nodes import ProxmoxNodeInterfacesDep
+from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.schemas.sync import SyncOverwriteFlags
 from proxbox_api.services.sync.device_ensure import _effective_cluster_site_id
 from proxbox_api.services.sync.devices import ProxmoxCreateDevicesDep, create_proxmox_devices
@@ -73,7 +74,7 @@ async def create_devices(proxmox_create_devices_dep: ProxmoxCreateDevicesDep):
     # and the whole device_roles -> clusters -> device_types -> devices chain
     # fails with misleading downstream errors. See the route-level ordering note
     # on ``/devices/create`` above.
-    dependencies=[Depends(ensure_netbox_sync_dependencies)],
+    dependencies=[Depends(ensure_netbox_sync_dependencies), NETBOX_BRANCH_SCOPE_DEPENDENCY],
     response_model=None,
 )
 async def create_devices_stream(
@@ -869,7 +870,11 @@ async def create_all_devices_interfaces(
     return response_with_stage_warnings(results, result_key="interfaces")
 
 
-@router.get("/devices/interfaces/create/stream", response_model=None)
+@router.get(
+    "/devices/interfaces/create/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def create_all_devices_interfaces_stream(
     netbox_session: NetBoxSessionDep,
     clusters_status: ClusterStatusDep,

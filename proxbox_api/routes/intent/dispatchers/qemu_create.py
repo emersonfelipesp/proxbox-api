@@ -13,6 +13,7 @@ from proxbox_api.routes.intent.dispatchers.common import (
     merge_indexed_items,
     scrub_message,
     scrub_value,
+    with_unapplied_note,
     write_intent_journal,
 )
 from proxbox_api.routes.intent.schemas import ApplyResultItem, VMIntentPayload
@@ -31,6 +32,10 @@ def _build_qemu_create_params(payload: VMIntentPayload) -> dict[str, object]:
         params["memory"] = payload.memory_mib
     if payload.tags:
         params["tags"] = ";".join(payload.tags)
+    if payload.description is not None:
+        params["description"] = payload.description
+    if payload.iso is not None:
+        params["ide2"] = f"{payload.iso},media=cdrom"
     if payload.cloud_init is not None:
         params.update(build_proxmox_ci_args(payload.cloud_init))
     merge_indexed_items(params, payload.disks, default_prefix="scsi")
@@ -161,4 +166,5 @@ async def dispatch_qemu_create(
         kind="qemu",
         status="succeeded",
         proxmox_upid=upid,
+        message=with_unapplied_note("", payload),
     )

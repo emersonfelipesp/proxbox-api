@@ -759,11 +759,10 @@ class NetBoxStorageSyncState(BaseModel):
     preallocation: str | None = None
     format: str | None = None
     # Retention / backup
-    prune_backups: str | None = Field(None, alias="prune-backups")
-    max_protected_backups: int | None = Field(None, alias="max-protected-backups")
+    prune_backups: str | None = None
+    max_protected_backups: int | None = None
     # Full raw config
     raw_config: dict[str, object] = Field(default_factory=dict)
-    backups: list[int] = Field(default_factory=list)
     tags: list[NetBoxTagRef] = Field(default_factory=list)
 
     @field_validator("cluster", mode="before")
@@ -777,24 +776,6 @@ class NetBoxStorageSyncState(BaseModel):
             return int(relation_id)
         except (TypeError, ValueError) as e:
             raise ValueError(f"cluster must be a valid integer ID: {e}")
-
-    @field_validator("backups", mode="before")
-    @classmethod
-    def normalize_backups(cls, value: object) -> list[int]:
-        if value is None:
-            return []
-        if not isinstance(value, (list, tuple, set)):
-            value = [value]
-        normalized: list[int] = []
-        for item in value:
-            relation_id = _relation_id(item)
-            if relation_id in (None, ""):
-                continue
-            try:
-                normalized.append(int(relation_id))
-            except (TypeError, ValueError):
-                continue
-        return sorted(dict.fromkeys(normalized))
 
     @field_validator("tags", mode="before")
     @classmethod

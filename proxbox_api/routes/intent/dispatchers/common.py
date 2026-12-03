@@ -216,6 +216,66 @@ def set_delta_if_changed(
         delta[key] = desired
 
 
+def set_text_delta_if_changed(
+    delta: dict[str, object],
+    current: Mapping[str, object],
+    key: str,
+    desired: str,
+) -> None:
+    """Set a free-text key, ignoring the trailing newline Proxmox appends."""
+    current_text = str(current.get(key) or "").rstrip("\n")
+    if current_text != desired.rstrip("\n"):
+        delta[key] = desired
+
+
+def merge_scalar_delta(
+    delta: dict[str, object],
+    current: Mapping[str, object],
+    payload: object,
+    fields: tuple[tuple[str, str], ...],
+) -> None:
+    """Set each ``(payload field, Proxmox key)`` pair that was sent and differs.
+
+    A field the caller did not send, or sent as null, requests no change.
+    """
+    fields_set = getattr(payload, "model_fields_set", set())
+    for field, key in fields:
+        desired = getattr(payload, field, None)
+        if field in fields_set and desired is not None:
+            set_delta_if_changed(delta, current, key, desired)
+
+
+# Declared payload fields that no dispatcher applies to Proxmox.
+NEVER_APPLIED_FIELDS = ("disk_gb",)
+
+
+def unapplied_fields(payload: object) -> list[str]:
+    """Return the provided payload fields that were not applied to Proxmox.
+
+    The result holds every unknown key with a value and every declared
+    never-applied field with a value. An empty or null value is not reported,
+    because the caller asked for nothing.
+    """
+    names: set[str] = set()
+    extra = getattr(payload, "model_extra", None) or {}
+    for key, value in extra.items():
+        if value not in (None, "", [], {}):
+            names.add(str(key))
+    for field in NEVER_APPLIED_FIELDS:
+        if getattr(payload, field, None) is not None:
+            names.add(field)
+    return sorted(names)
+
+
+def with_unapplied_note(message: str, payload: object) -> str:
+    """Append the unapplied-field list to a result message, if there is one."""
+    names = unapplied_fields(payload)
+    if not names:
+        return message
+    note = f"Not applied (unsupported fields): {', '.join(names)}"
+    return f"{message}. {note}" if message else note
+
+
 def merge_indexed_delta(
     delta: dict[str, object],
     current: Mapping[str, object],

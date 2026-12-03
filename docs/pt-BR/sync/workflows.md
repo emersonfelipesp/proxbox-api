@@ -558,6 +558,17 @@ suprime a limpeza destrutiva para aquele dono. Uma descoberta vazia e totalmente
 bem-sucedida pode remover snapshots obsoletos daquela VM exata no NetBox;
 snapshots de VMs fora do escopo com cobertura comprovada nao sao alterados.
 
+## Requisicoes de Sync com Escopo de Branch
+
+Toda rota de sync individual sob `/sync/individual/` e toda rota SSE por etapas
+chamada por `netbox-proxbox` aceita o parametro de query opcional
+`netbox_branch_schema_id`. Quando ele esta presente, proxbox-api ativa o
+contexto de branch do SDK do NetBox durante todo o ciclo da requisicao e da
+resposta. Assim, o escopo continua ativo enquanto o corpo SSE e gerado e
+enquanto as tasks do stream fazem escritas no NetBox. Requisicoes sem o
+parametro continuam escrevendo no destino normal da sessao. Os contratos de
+branch existentes para full-update e cluster individual permanecem inalterados.
+
 ## Fluxo de Storage
 
 Endpoints:
@@ -569,6 +580,30 @@ Comportamento principal:
 
 - Descobre definicoes de storage do Proxmox.
 - Reconcilia registros de storage do plugin NetBox usados pelos fluxos de backup e snapshot.
+- Envia `prune_backups` e `max_protected_backups` com os nomes sublinhados do
+  serializer em criacoes e patches. As chaves de origem do Proxmox continuam
+  sendo `prune-backups` e `max-protected-backups` somente na fronteira de entrada.
+- Nunca envia o campo sem suporte `backups` ao serializer do plugin.
+- Resolve um storage existente somente pelo escopo pai completo
+  `(cluster, name)`. O sync individual de storage nunca usa um registro com o
+  mesmo nome em outro cluster.
+
+## Fluxo de Sync de SDN
+
+Endpoint:
+
+- `GET /proxmox/sdn/create/stream`
+
+Comportamento principal:
+
+- Le controllers, zones, VNets, subnets, fabrics, route maps e prefix lists do
+  SDN do Proxmox sem alterar a configuracao do Proxmox.
+- Reconcilia os metadados do plugin e as projecoes opcionais de `netbox_bgp`.
+- Reconcilia registros de route map e prefix list do plugin pelo lookup completo
+  de endpoint, cluster, nome e ordem ou CIDR. Nunca reutiliza um registro com o
+  mesmo nome em outro escopo pai.
+- Trata APIs opcionais ausentes e caminhos sem suporte em clusters antigos como
+  avisos ignorados, sem falhar endpoints saudaveis.
 
 ## Modo SSE
 

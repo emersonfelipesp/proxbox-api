@@ -13,7 +13,7 @@ types resolvable for the JSON-schema generator.
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 
 from proxbox_api.routes.intent.cloud_init import CloudInitPayload
 
@@ -120,26 +120,60 @@ class PlanResponse(BaseModel):
     summary: str = Field(..., description="One-line summary rendered as the merge button hint.")
 
 
+# Keys that older netbox-proxbox releases send instead of the canonical field
+# name. They stay accepted so the published plugin and backend keep agreeing.
+_MEMORY_ALIASES = AliasChoices("memory_mib", "memory")
+_LXC_HOSTNAME_ALIASES = AliasChoices("hostname", "name")
+
+
 class VMIntentPayload(BaseModel):
+    """Desired QEMU VM state sent by the plugin on intent create and update.
+
+    Unknown keys are kept, not discarded, so a dispatcher can name every
+    provided field it did not apply. See ``unapplied_fields``.
+    """
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
     vmid: int
     node: str
     name: str | None = None
     cores: int | None = None
-    memory_mib: int | None = None
+    memory_mib: int | None = Field(default=None, validation_alias=_MEMORY_ALIASES)
     storage: str | None = None
     disks: list[dict] = Field(default_factory=list)
     nics: list[dict] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     cloud_init: Optional[CloudInitPayload] = None
     template_vmid: int | None = None
+    description: str | None = None
+    iso: str | None = Field(
+        default=None,
+        description="Install ISO volume id. Attached as a CD-ROM on create only.",
+    )
+    disk_gb: int | None = Field(
+        default=None,
+        description=(
+            "Total disk size from NetBox. Accepted and never applied: use "
+            "``disks`` for slot-level disk configuration."
+        ),
+    )
 
 
 class LXCIntentPayload(BaseModel):
+    """Desired LXC container state sent by the plugin on intent create and update.
+
+    Unknown keys are kept, not discarded, so a dispatcher can name every
+    provided field it did not apply. See ``unapplied_fields``.
+    """
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
     vmid: int
     node: str
-    hostname: str | None = None
+    hostname: str | None = Field(default=None, validation_alias=_LXC_HOSTNAME_ALIASES)
     cores: int | None = None
-    memory_mib: int | None = None
+    memory_mib: int | None = Field(default=None, validation_alias=_MEMORY_ALIASES)
     storage: str | None = None
     disks: list[dict] = Field(default_factory=list)
     nics: list[dict] = Field(default_factory=list)
@@ -147,6 +181,16 @@ class LXCIntentPayload(BaseModel):
     cloud_init: Optional[CloudInitPayload] = None
     ostemplate: str | None = None
     password: str | None = None
+    description: str | None = None
+    swap: int | None = Field(default=None, description="Swap size in MiB.")
+    rootfs: str | None = Field(
+        default=None,
+        description="Root filesystem volume specification. Applied on create only.",
+    )
+    disk_gb: int | None = Field(
+        default=None,
+        description="Total disk size from NetBox. Accepted and never applied.",
+    )
 
 
 class FirewallIntentPayload(BaseModel):

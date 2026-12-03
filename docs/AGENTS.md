@@ -84,6 +84,10 @@ uv run mkdocs build
 ## Content Guidelines
 
 - Keep English (`docs/`) and Portuguese (`docs/pt-BR/`) files in sync when updating content.
+- The `0.0.33.post3` release notes cover the plugin contract alignment:
+  storage retention field names, NetBox branch scope on every synchronization
+  route, strict parent-scoped lookups, and the intent apply payload fields. The
+  backend-first pairing is `netbox-proxbox 0.0.33.post4`.
 - The `0.0.33.post2` release notes cover the standalone fix for
   `GET /sync/individual/cluster`, which no longer imports the local NetBox
   plugin configuration. The backend-first pairing is `netbox-proxbox 0.0.33.post2`.

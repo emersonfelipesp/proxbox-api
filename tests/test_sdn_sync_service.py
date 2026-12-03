@@ -16,6 +16,7 @@ from proxbox_api.services.sync.sdn import (
     _sync_l2vpn_terminations,
     _sync_netbox_bgp_projection,
     _sync_netbox_l2vpn_objects,
+    _sync_plugin_inventory,
     _to_vnet,
     _to_zone,
     _valid_community_values,
@@ -96,6 +97,43 @@ def test_sdn_prefix_and_rt_helpers():
     assert _valid_prefix("10.0.0.1/24") == "10.0.0.0/24"
     assert _valid_prefix("not-a-prefix") is None
     assert _split_csv("65000:1, 65000:2") == ["65000:1", "65000:2"]
+
+
+@pytest.mark.asyncio
+async def test_sdn_plugin_route_map_and_prefix_list_use_strict_parent_lookup(monkeypatch) -> None:
+    calls: list[dict[str, object]] = []
+
+    async def _capture_upsert(*_args: object, **kwargs: object) -> None:
+        calls.append(kwargs)
+
+    import proxbox_api.services.sync.sdn as sdn_module
+
+    monkeypatch.setattr(sdn_module, "_plugin_upsert_counted", _capture_upsert)
+    inventory = SdnInventory(
+        endpoint_id=17,
+        endpoint_name="pve-a",
+        cluster_name="cluster-a",
+        route_maps=[sdn_module.SdnRouteMapSchema(name="shared-name", action="permit", order=10)],
+        prefix_lists=[
+            sdn_module.SdnPrefixListSchema(
+                name="shared-name",
+                cidr="10.10.0.0/24",
+                action="permit",
+            )
+        ],
+    )
+
+    await _sync_plugin_inventory(
+        object(),
+        inventory,
+        SdnSyncCounters(),
+        vnet_l2vpn_ids={},
+        subnet_prefix_ids={},
+    )
+
+    scoped_calls = {str(call["kind"]): call for call in calls}
+    assert scoped_calls["route-map"]["strict_lookup"] is True
+    assert scoped_calls["prefix-list"]["strict_lookup"] is True
 
 
 @pytest.mark.asyncio

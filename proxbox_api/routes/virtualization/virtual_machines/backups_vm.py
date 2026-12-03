@@ -26,6 +26,7 @@ from proxbox_api.netbox_rest import (
 from proxbox_api.proxmox_async import resolve_async
 from proxbox_api.proxmox_to_netbox.models import NetBoxBackupSyncState
 from proxbox_api.routes.proxmox.cluster import ClusterStatusDep
+from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.runtime_settings import get_int
 from proxbox_api.services.proxmox_helpers import dump_models, get_node_storage_content
 from proxbox_api.services.sync.stage_result import (
@@ -1694,7 +1695,11 @@ async def create_all_virtual_machine_backups(
     return response_with_stage_warnings(results, result_key="backups")
 
 
-@router.get("/backups/all/create/stream", response_model=None)
+@router.get(
+    "/backups/all/create/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def create_all_virtual_machine_backups_stream(
     netbox_session: NetBoxSessionDep,
     pxs: ProxmoxSessionsDep,
@@ -1760,7 +1765,11 @@ async def create_all_virtual_machine_backups_stream(
     )
 
 
-@router.get("/{netbox_vm_id}/backups/create/stream", response_model=None)
+@router.get(
+    "/{netbox_vm_id}/backups/create/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def create_virtual_machine_backups_by_id_stream(
     netbox_vm_id: int,
     netbox_session: NetBoxSessionDep,

@@ -11,6 +11,7 @@ from proxmox_sdk.sdk.exceptions import ResourceException
 
 from proxbox_api.logger import logger
 from proxbox_api.proxmox_async import resolve_async
+from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.services.sync.sdn import (
     SdnControllerSchema,
     SdnFabricSchema,
@@ -175,7 +176,11 @@ async def sdn_node_status(pxs: ProxmoxSessionsDep) -> list[SdnNodeStatusSchema]:
     return [item for inventory in inventories for item in inventory.node_status]
 
 
-@router.get("/sdn/create/stream", response_model=None)
+@router.get(
+    "/sdn/create/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def create_sdn_stream(
     netbox_session: NetBoxSessionDep,
     pxs: ProxmoxSessionsDep,

@@ -778,6 +778,7 @@ async def _reconcile(
     payload: dict[str, object],
     fields: tuple[str, ...],
     lookup_query_field_map: dict[str, str] | None = None,
+    strict_lookup: bool = False,
 ) -> tuple[int | None, bool]:
     result = await rest_reconcile_async_with_status(
         nb,
@@ -788,6 +789,7 @@ async def _reconcile(
         current_normalizer=_identity_normalizer(*fields),
         patchable_fields=set(fields),
         lookup_query_field_map=lookup_query_field_map,
+        strict_lookup=strict_lookup,
     )
     return _relation_id(result.record.serialize()), result.status in {"created", "updated"}
 
@@ -1366,6 +1368,7 @@ async def _plugin_upsert(
     lookup: dict[str, object],
     payload: dict[str, object],
     fields: tuple[str, ...],
+    strict_lookup: bool = False,
 ) -> bool:
     _, changed = await _reconcile(
         nb,
@@ -1373,6 +1376,7 @@ async def _plugin_upsert(
         lookup=lookup,
         payload=payload,
         fields=fields,
+        strict_lookup=strict_lookup,
     )
     return changed
 
@@ -1388,6 +1392,7 @@ async def _plugin_upsert_counted(
     lookup: dict[str, object],
     payload: dict[str, object],
     fields: tuple[str, ...],
+    strict_lookup: bool = False,
 ) -> None:
     try:
         changed = await _plugin_upsert(
@@ -1396,6 +1401,7 @@ async def _plugin_upsert_counted(
             lookup=lookup,
             payload=payload,
             fields=fields,
+            strict_lookup=strict_lookup,
         )
     except Exception as error:  # noqa: BLE001
         counters.record_object_error(
@@ -1408,6 +1414,101 @@ async def _plugin_upsert_counted(
         return
     if changed:
         counters.plugin_metadata += 1
+
+
+async def _sync_parent_scoped_plugin_inventory(
+    nb: object,
+    inventory: SdnInventory,
+    counters: SdnSyncCounters,
+    *,
+    endpoint_id: int,
+) -> None:
+    """Sync plugin route maps and prefix lists without unscoped name fallback."""
+    for route_map in inventory.route_maps:
+        if not route_map.name:
+            counters.skipped += 1
+            continue
+        await _plugin_upsert_counted(
+            nb,
+            inventory,
+            counters,
+            kind="route-map",
+            name=route_map.name,
+            path="/api/plugins/proxbox/sdn-route-maps/",
+            lookup={
+                "endpoint": endpoint_id,
+                "cluster_name": inventory.cluster_name,
+                "name": route_map.name,
+                "order": route_map.order or 0,
+            },
+            payload={
+                "endpoint": endpoint_id,
+                "cluster_name": inventory.cluster_name,
+                "name": route_map.name,
+                "action": route_map.action or "",
+                "match_peer": route_map.match_peer or "",
+                "match_ip": route_map.match_ip or "",
+                "set_community": route_map.set_community or "",
+                "order": route_map.order or 0,
+                "status": "active",
+                "raw_config": route_map.raw_config,
+            },
+            fields=(
+                "endpoint",
+                "cluster_name",
+                "name",
+                "action",
+                "match_peer",
+                "match_ip",
+                "set_community",
+                "order",
+                "status",
+                "raw_config",
+            ),
+            strict_lookup=True,
+        )
+
+    for prefix_list in inventory.prefix_lists:
+        if not prefix_list.name:
+            counters.skipped += 1
+            continue
+        await _plugin_upsert_counted(
+            nb,
+            inventory,
+            counters,
+            kind="prefix-list",
+            name=prefix_list.name,
+            path="/api/plugins/proxbox/sdn-prefix-lists/",
+            lookup={
+                "endpoint": endpoint_id,
+                "cluster_name": inventory.cluster_name,
+                "name": prefix_list.name,
+                "cidr": prefix_list.cidr or "",
+            },
+            payload={
+                "endpoint": endpoint_id,
+                "cluster_name": inventory.cluster_name,
+                "name": prefix_list.name,
+                "cidr": prefix_list.cidr or "",
+                "action": prefix_list.action or "",
+                "le": prefix_list.le,
+                "ge": prefix_list.ge,
+                "status": "active",
+                "raw_config": prefix_list.raw_config,
+            },
+            fields=(
+                "endpoint",
+                "cluster_name",
+                "name",
+                "cidr",
+                "action",
+                "le",
+                "ge",
+                "status",
+                "raw_config",
+            ),
+            strict_lookup=True,
+        )
 
 
 async def _sync_plugin_inventory(  # noqa: C901
@@ -1511,89 +1612,12 @@ async def _sync_plugin_inventory(  # noqa: C901
             ),
         )
 
-    for route_map in inventory.route_maps:
-        if not route_map.name:
-            counters.skipped += 1
-            continue
-        await _plugin_upsert_counted(
-            nb,
-            inventory,
-            counters,
-            kind="route-map",
-            name=route_map.name,
-            path="/api/plugins/proxbox/sdn-route-maps/",
-            lookup={
-                "endpoint": endpoint_id,
-                "cluster_name": inventory.cluster_name,
-                "name": route_map.name,
-                "order": route_map.order or 0,
-            },
-            payload={
-                "endpoint": endpoint_id,
-                "cluster_name": inventory.cluster_name,
-                "name": route_map.name,
-                "action": route_map.action or "",
-                "match_peer": route_map.match_peer or "",
-                "match_ip": route_map.match_ip or "",
-                "set_community": route_map.set_community or "",
-                "order": route_map.order or 0,
-                "status": "active",
-                "raw_config": route_map.raw_config,
-            },
-            fields=(
-                "endpoint",
-                "cluster_name",
-                "name",
-                "action",
-                "match_peer",
-                "match_ip",
-                "set_community",
-                "order",
-                "status",
-                "raw_config",
-            ),
-        )
-
-    for prefix_list in inventory.prefix_lists:
-        if not prefix_list.name:
-            counters.skipped += 1
-            continue
-        await _plugin_upsert_counted(
-            nb,
-            inventory,
-            counters,
-            kind="prefix-list",
-            name=prefix_list.name,
-            path="/api/plugins/proxbox/sdn-prefix-lists/",
-            lookup={
-                "endpoint": endpoint_id,
-                "cluster_name": inventory.cluster_name,
-                "name": prefix_list.name,
-                "cidr": prefix_list.cidr or "",
-            },
-            payload={
-                "endpoint": endpoint_id,
-                "cluster_name": inventory.cluster_name,
-                "name": prefix_list.name,
-                "cidr": prefix_list.cidr or "",
-                "action": prefix_list.action or "",
-                "le": prefix_list.le,
-                "ge": prefix_list.ge,
-                "status": "active",
-                "raw_config": prefix_list.raw_config,
-            },
-            fields=(
-                "endpoint",
-                "cluster_name",
-                "name",
-                "cidr",
-                "action",
-                "le",
-                "ge",
-                "status",
-                "raw_config",
-            ),
-        )
+    await _sync_parent_scoped_plugin_inventory(
+        nb,
+        inventory,
+        counters,
+        endpoint_id=endpoint_id,
+    )
 
     for zone in inventory.zones:
         if not zone.zone:

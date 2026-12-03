@@ -89,10 +89,10 @@ Provenance sidecars detect corruption; they do not authenticate an artifact,
 because another process running as the same operating-system user can forge the
 artifact and its digest. Production therefore keeps runtime code generation off.
 
-- **`netbox-proxbox` 0.0.33.post2 (paired release)** — the NetBox plugin that
+- **`netbox-proxbox` 0.0.33.post4 (paired release)** — the NetBox plugin that
   consumes this backend. Source:
   <https://github.com/emersonfelipesp/netbox-proxbox>. The current release
-  pairing is `netbox-proxbox 0.0.33.post2 ... proxbox-api 0.0.33.post2 ... proxmox-sdk 0.0.16.post1 ... netbox-sdk 0.0.13`.
+  pairing is `netbox-proxbox 0.0.33.post4 ... proxbox-api 0.0.33.post3 ... proxmox-sdk 0.0.16.post1 ... netbox-sdk 0.0.13`.
   `proxbox-api 0.0.19` ships Proxmox SDN sync collectors, NetBox L2VPN,
   RouteTarget, Prefix reconcile, plugin inventory reconciliation, and
   VM-interface reconcile idempotency hardening. Operational-verb routes (start/stop/snapshot/migrate)
@@ -289,6 +289,15 @@ Key route groups mounted in `proxbox_api/app/factory.py`:
 - **Transport access method** (`ProxmoxEndpoint.access_methods`, enum `proxbox_api/enum/proxmox.py::ProxmoxAccessMethod`): per-endpoint axis orthogonal to `allow_writes`. `api` (default, new endpoints) = Read+Write over API only; `api_ssh` = API + SSH. SSH-only is unrepresentable (two-value enum; create/update reject any other value with 422). Existing rows are backfilled to `api_ssh` on upgrade (non-breaking). Gates proxbox-api's own SQLite-id SSH paths (Cloud Image Build Pipeline, Azure VHD import) via `routes/proxmox/access_gate.py`. The value is pushed from the NetBox plugin and accepted on `POST/PUT /proxmox/endpoints`.
 - **Extras status** (`routes/extras/`, `/extras/*`): `GET /extras/bootstrap-status` exposes startup bootstrap warnings. The former custom-field creation and reconciliation routes have been removed; typed `Proxbox*SyncState` sidecars are the only Proxbox reflection-state store.
 - **Sync** (`routes/sync/`, `/sync/*`): individual and active sync endpoints.
+  Every plugin-called individual route and staged SSE route accepts
+  `netbox_branch_schema_id`. A shared request-scoped dependency keeps the
+  NetBox SDK branch context active through streamed body generation and child
+  tasks; omitting the parameter preserves normal-session behavior. Storage
+  retention writes use the plugin serializer's `prune_backups` and
+  `max_protected_backups` names and omit the unsupported `backups` field.
+  Plugin-owned storage, snapshot, SDN route-map, and SDN prefix-list reconciles
+  use their complete parent-scoped lookup and never fall back to a same-named
+  row from another parent.
   Native cluster creation must first call the exact plugin endpoint's atomic
   `sync-cluster` action. Resolve plugin ownership through corroborated host and
   port metadata; backend database IDs and NetBox endpoint IDs are independent.
@@ -989,7 +998,7 @@ by installing a replacement package that bundles the updated schema.
 
 ## Certified Stack Pairing
 
-Current release pairing: `netbox-proxbox 0.0.33.post2 ... proxbox-api 0.0.33.post2 ... proxmox-sdk 0.0.16.post1 ... netbox-sdk 0.0.13`.
+Current release pairing: `netbox-proxbox 0.0.33.post4 ... proxbox-api 0.0.33.post3 ... proxmox-sdk 0.0.16.post1 ... netbox-sdk 0.0.13`.
 
 Proxmox node Device names use the effective endpoint/global
 `node_device_name_template`. Keep the Proxmox short node name in API paths and

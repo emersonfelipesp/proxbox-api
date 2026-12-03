@@ -16,6 +16,7 @@ from proxbox_api.routes.proxmox.cluster import (
     ClusterResourcesDep,
     ClusterStatusDep,
 )  # Cluster Status and Resources
+from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.services.sync.virtual_disks import (
     create_virtual_disks as sync_virtual_disks,
 )
@@ -75,7 +76,11 @@ async def create_virtual_disks(
     return result
 
 
-@router.get("/virtual-disks/create/stream", response_model=None)
+@router.get(
+    "/virtual-disks/create/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def create_virtual_disks_stream(
     netbox_session: NetBoxSessionDep,
     pxs: ProxmoxSessionsDep,
@@ -140,7 +145,11 @@ async def create_virtual_disks_stream(
     )
 
 
-@router.get("/{netbox_vm_id}/virtual-disks/create/stream", response_model=None)
+@router.get(
+    "/{netbox_vm_id}/virtual-disks/create/stream",
+    response_model=None,
+    dependencies=[NETBOX_BRANCH_SCOPE_DEPENDENCY],
+)
 async def create_virtual_disks_for_vm_stream(
     netbox_vm_id: int,
     netbox_session: NetBoxSessionDep,
