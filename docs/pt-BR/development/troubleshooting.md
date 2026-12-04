@@ -72,6 +72,28 @@ Resolucao:
 - Confirme as permissoes do usuario ou token no Proxmox.
 - Em deploys com multiplos endpoints, confirme os valores de target e `source` passados na requisicao.
 
+## Etapa de sync falha com `Cannot resolve one exact NetBox ProxmoxEndpoint`
+
+O backend nao conseguiu associar a sessao Proxmox a exatamente um
+`ProxmoxEndpoint` do NetBox por host e porta. A etapa retorna HTTP 503 e nao
+grava nada.
+
+- **Endpoint com dominio e sem endereco IP, proxbox-api 0.0.29 ate
+  0.0.33.post3:** essas versoes tratam o marcador `127.0.0.1`, que o plugin
+  envia para um endereco IP vazio, como um host alternativo configurado, e
+  recusam o endpoint. Atualize o proxbox-api. Nenhuma alteracao no endpoint e
+  necessaria.
+- **Endpoint com dominio e sem endereco IP, versoes posteriores:** o endpoint e
+  resolvido somente quando a sessao autenticou pelo dominio. Se o dominio nao
+  for alcancavel a partir do host do proxbox-api, a sessao alcanca `127.0.0.1`
+  e e recusada. Corrija DNS, roteamento ou TLS do dominio. A linha de log
+  `Proxmox connection using domain failed` do proxbox-api confirma esse caso.
+- **Dominio e endereco IP definidos:** o endereco IP armazenado no proxbox-api
+  deve ser igual ao endereco IP do endpoint do NetBox. Salve o endpoint do
+  NetBox novamente, ou execute um sync, para enviar o endereco atual.
+- **Endpoints duplicados:** dois endpoints ativos do NetBox com o mesmo host e a
+  mesma porta sao ambiguos. Remova ou altere um deles.
+
 ## Endpoints de sync retornam dados parciais
 
 Sintoma:

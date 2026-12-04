@@ -42,7 +42,7 @@ RAW_INPUTS = [
     " cOrE, PBS,pbs,, ",
 ]
 COUNTS = [
-    4058,
+    4063,
     3767,
     3789,
     3767,
@@ -50,20 +50,20 @@ COUNTS = [
     3778,
     3800,
     3811,
-    4003,
-    4014,
-    4036,
-    4014,
-    4047,
-    4025,
-    4047,
-    4058,
-    4058,
+    4008,
+    4019,
+    4041,
+    4019,
+    4052,
+    4030,
+    4052,
+    4063,
+    4063,
     3767,
     3800,
     3811,
-    4003,
-    4014,
+    4008,
+    4019,
 ]
 
 
@@ -211,7 +211,7 @@ def assert_all_modes(inventory):
         _assert_mode_rows(inventory, mode, default, generated)
     opt_in = _registered_rows(inventory, inventory.runtime_codegen_opt_in.registrations)
     _assert_generated_sequence(opt_in)
-    assert len(inventory.runtime_codegen_opt_in.registrations) == 4060
+    assert len(inventory.runtime_codegen_opt_in.registrations) == 4065
 
 
 def test_committed_real_inventory_all_mode_oracles():

@@ -254,6 +254,8 @@ class ClusterStatusSchema(BaseClusterStatusSchema):
     endpoint_source: Literal["database", "netbox"] | None = None
     domain: str | None = None
     ip_address: str | None = None
+    # Host that authenticated the session; see ``ProxmoxSession.connected_host``.
+    connected_host: str | None = None
     http_port: int | None = None
     site_id: int | None = None
     site_slug: str | None = None

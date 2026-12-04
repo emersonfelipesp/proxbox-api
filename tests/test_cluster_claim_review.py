@@ -151,6 +151,62 @@ async def test_actual_authentication_fallback_requires_endpoint_corroboration(
         assert claims == []
 
 
+@pytest.mark.parametrize("domain_reachable", [True, False])
+async def test_domain_only_endpoint_claims_only_when_its_domain_authenticated(
+    monkeypatch, domain_reachable
+):
+    """Drive the real authentication path for an endpoint that has no IP address.
+
+    netbox-proxbox stores ``127.0.0.1`` in the backend for such an endpoint. The
+    session resolves its endpoint when the domain authenticated, and is refused
+    when the domain failed and the session reached loopback instead.
+    """
+    domain = "pve-a.example.test"
+    placeholder = cluster_links.UNSET_ADDRESS_PLACEHOLDER
+    attempts = []
+    claims = []
+
+    def sdk(host, **kwargs):
+        attempts.append(host)
+        if host == domain and not domain_reachable:
+            raise RuntimeError("Synthetic preferred-host failure")
+        return SimpleNamespace(host=host, version=SimpleNamespace(get=lambda: {"version": "8.4"}))
+
+    async def rows(*args):
+        return [{"id": 5, "domain": domain, "ip_address": None, "port": 443}]
+
+    async def action(nb, path, payload):
+        claims.append(path)
+        return RestRecord(nb, path, {"cluster": {"id": 8}, "proxmox_cluster": 19, "created": False})
+
+    source = proxmox_core.ProxmoxSession()
+    source.domain = domain
+    source.ip_address = placeholder
+    source.http_port = 443
+    source.db_endpoint_id = 73
+    source.endpoint_source = "database"
+    monkeypatch.setattr(proxmox_core, "_proxmox_api_factory", lambda: sdk)
+    assert source.connected_host is None
+    connected = await source._auth_async()
+    assert attempts == ([domain] if domain_reachable else [domain, placeholder])
+    assert source.connected_host == connected.host == attempts[-1]
+    monkeypatch.setattr(cluster_links, "rest_list_async", rows)
+    monkeypatch.setattr(cluster_links, "rest_create_async", action)
+    monkeypatch.setattr(netbox_writers, "rest_reconcile_async_with_status", _fail_write)
+    if domain_reachable:
+        claim = await cluster_links.claim_endpoint_cluster(
+            object(), source=source, cluster_name="lab", mode="cluster", cluster_type_id=2
+        )
+        assert claim.record.id == 8
+        assert claims == ["/api/plugins/proxbox/endpoints/proxmox/5/sync-cluster/"]
+    else:
+        with pytest.raises(cluster_links.ClusterBindingError):
+            await cluster_links.claim_endpoint_cluster(
+                object(), source=source, cluster_name="lab", mode="cluster", cluster_type_id=2
+            )
+        assert claims == []
+
+
 @pytest.mark.parametrize(
     "cluster",
     [

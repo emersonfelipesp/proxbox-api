@@ -21,7 +21,16 @@ Synchronization services responsible for NetBox object creation from Proxmox dat
   and returns the native cluster claimed inside the plugin transaction.
   Its transport identity uses domain-before-IP precedence and corroborates any
   source fallback IP in the endpoint's configured hosts. An endpoint-only extra
-  fallback does not disqualify an IP-only source. Native responses
+  fallback does not disqualify an IP-only source. The one exception is
+  `UNSET_ADDRESS_PLACEHOLDER` (`127.0.0.1`): netbox-proxbox sends it when an
+  endpoint has a domain and no IP address, because the backend address is
+  required. `_is_unused_address_placeholder` treats it as absent only when the
+  NetBox row has no IP address and `connected_host` proves that the session
+  authenticated through its domain. A session that reached loopback, or that
+  carries no `connected_host`, stays refused; never widen this to other
+  addresses or drop the evidence check. Both source carriers must keep the
+  field: `ProxmoxSession.connected_host` (set in `_auth_async`) and
+  `ClusterStatusSchema.connected_host` (copied in `routes/proxmox/cluster.py`). Native responses
   require strict positive IDs and matching detail URLs; mutable record paths
   use the validated ID. The additive `changed` flag preserves actual outcomes.
   For a plugin without the action (an HTML 404 from `rest_probe_async` on the

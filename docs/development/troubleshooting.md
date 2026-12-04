@@ -154,6 +154,27 @@ Resolution:
 - If NetBox is reachable but slow, raise `PROXBOX_NETBOX_TIMEOUT` (plugin setting
   `netbox_timeout`).
 
+## Sync stage fails with `Cannot resolve one exact NetBox ProxmoxEndpoint`
+
+The backend could not match the Proxmox session to exactly one NetBox
+`ProxmoxEndpoint` by host and port. The stage returns HTTP 503 and writes nothing.
+
+- **Endpoint with a domain and no IP address, proxbox-api 0.0.29 through
+  0.0.33.post3:** these versions treat the `127.0.0.1` placeholder that the
+  plugin sends for an empty IP address as a configured fallback host, and refuse
+  the endpoint. Upgrade proxbox-api. No endpoint change is required.
+- **Endpoint with a domain and no IP address, later versions:** the endpoint
+  resolves only when the session authenticated through the domain. If the
+  domain is unreachable from the proxbox-api host, the session reaches
+  `127.0.0.1` and is refused. Fix DNS, routing, or TLS for the domain. The
+  proxbox-api log line `Proxmox connection using domain failed` confirms this
+  case.
+- **Domain and IP address both set:** the IP address stored in proxbox-api must
+  equal the IP address on the NetBox endpoint. Save the NetBox endpoint again,
+  or run a sync, to push the current address.
+- **Duplicate endpoints:** two enabled NetBox endpoints with the same host and
+  port are ambiguous. Remove or change one.
+
 ## Sync endpoints return partial data
 
 Symptom:

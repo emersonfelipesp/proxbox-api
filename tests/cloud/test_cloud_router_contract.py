@@ -52,7 +52,7 @@ def _iter_registered_routes(
             yield _join_route_path(prefix, path), set(getattr(route, "methods", None) or ())
 
 
-def test_cloud_package_exposes_both_routers():
+def test_cloud_package_exposes_registered_routers():
     assert cloud.azure_vhd_imports_router is not None
     assert cloud.lxc_router is not None
     assert cloud.provision_router is not None
@@ -60,10 +60,12 @@ def test_cloud_package_exposes_both_routers():
     assert cloud.firecracker_router is not None
     assert cloud.image_factory_router is not None
     assert cloud.network_router is not None
+    assert cloud.node_network_router is not None
     assert cloud.storage_downloads_router is not None
     assert cloud.template_images_router is not None
     assert cloud.templates_router is not None
     assert cloud.pve_template_router is not None
+    assert cloud.qemu_disks_router is not None
     assert cloud.qemu_templates_router is not None
     assert cloud.versions_router is not None
     assert cloud.__all__ == (
@@ -75,7 +77,9 @@ def test_cloud_package_exposes_both_routers():
         "image_factory_router",
         "pve_template_router",
         "network_router",
+        "node_network_router",
         "qemu_templates_router",
+        "qemu_disks_router",
         "storage_downloads_router",
         "template_images_router",
         "templates_router",
@@ -100,6 +104,13 @@ def test_cloud_routes_are_registered_on_app(monkeypatch):
     assert any(path == "/cloud/vm/templates" and "GET" in methods for path, methods in routes)
     assert any(
         path == "/cloud/network/available-ips" and "GET" in methods for path, methods in routes
+    )
+    assert any(
+        path == "/cloud/nodes/{node}/network" and "GET" in methods for path, methods in routes
+    )
+    assert any(
+        path == "/cloud/nodes/{node}/network/{iface}/vlan-aware" and "POST" in methods
+        for path, methods in routes
     )
 
 

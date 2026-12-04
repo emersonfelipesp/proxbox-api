@@ -40,9 +40,11 @@ from proxbox_api.routes.cloud import firecracker_router as cloud_firecracker_rou
 from proxbox_api.routes.cloud import image_factory_router as cloud_image_factory_router
 from proxbox_api.routes.cloud import lxc_router as cloud_lxc_router
 from proxbox_api.routes.cloud import network_router as cloud_network_router
+from proxbox_api.routes.cloud import node_network_router as cloud_node_network_router
 from proxbox_api.routes.cloud import provision_router as cloud_provision_router
 from proxbox_api.routes.cloud import provision_stream_router as cloud_provision_stream_router
 from proxbox_api.routes.cloud import pve_template_router as cloud_pve_template_router
+from proxbox_api.routes.cloud import qemu_disks_router as cloud_qemu_disks_router
 from proxbox_api.routes.cloud import qemu_templates_router as cloud_qemu_templates_router
 from proxbox_api.routes.cloud import storage_downloads_router as cloud_storage_downloads_router
 from proxbox_api.routes.cloud import template_images_router as cloud_template_images_router
@@ -529,11 +531,13 @@ def _include_core_routes(app: FastAPI) -> None:
     app.include_router(cloud_firecracker_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_azure_vhd_imports_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_network_router, prefix="/cloud", tags=["cloud"])
+    app.include_router(cloud_node_network_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_image_factory_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_storage_downloads_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_template_images_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_pve_template_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_qemu_templates_router, prefix="/cloud", tags=["cloud"])
+    app.include_router(cloud_qemu_disks_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_templates_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_versions_router, prefix="/cloud", tags=["cloud"])
     app.include_router(ssh_terminal_router, prefix="/ssh", tags=["ssh terminal"])

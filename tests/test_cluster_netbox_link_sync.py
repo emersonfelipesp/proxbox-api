@@ -88,6 +88,115 @@ async def test_conflicting_domain_refuses_even_matching_ip(monkeypatch):
         await cluster_links.resolve_plugin_endpoint_id(object(), source)
 
 
+def _domain_only_source(**extra):
+    """Backend record that netbox-proxbox pushed for an endpoint with no IP address."""
+    fields = {
+        "host": cluster_links.UNSET_ADDRESS_PLACEHOLDER,
+        "connected_host": "pve-a.example.test",
+        **extra,
+    }
+    source = _source(**fields)
+    source.domain = "pve-a.example.test"
+    source.http_port = 443
+    return source
+
+
+def _domain_only_endpoint(endpoint_id=5, **extra):
+    return {
+        "id": endpoint_id,
+        "domain": "pve-a.example.test",
+        "ip_address": None,
+        "port": 443,
+        "enabled": True,
+        **extra,
+    }
+
+
+async def test_domain_only_endpoint_resolves_through_its_domain(monkeypatch):
+    """The plugin placeholder for "no IP address" is not a fallback to corroborate."""
+    _endpoint_rows(monkeypatch, [_domain_only_endpoint(), _domain_only_endpoint(6, port=8006)])
+    assert await cluster_links.resolve_plugin_endpoint_id(object(), _domain_only_source()) == 5
+
+
+async def test_domain_only_endpoint_accepts_normalized_domain_evidence(monkeypatch):
+    _endpoint_rows(monkeypatch, [_domain_only_endpoint()])
+    source = _domain_only_source(connected_host="PVE-A.EXAMPLE.TEST.")
+    assert await cluster_links.resolve_plugin_endpoint_id(object(), source) == 5
+
+
+@pytest.mark.parametrize(
+    "connected_host",
+    [cluster_links.UNSET_ADDRESS_PLACEHOLDER, None, "", "other.example.test"],
+)
+async def test_placeholder_is_refused_without_proof_the_domain_authenticated(
+    monkeypatch, connected_host
+):
+    """A session that used loopback, or gives no evidence, is not the endpoint."""
+    _endpoint_rows(monkeypatch, [_domain_only_endpoint()])
+    source = _domain_only_source(connected_host=connected_host)
+    with pytest.raises(cluster_links.ClusterBindingError):
+        await cluster_links.resolve_plugin_endpoint_id(object(), source)
+
+
+async def test_placeholder_source_without_connection_evidence_attribute_is_refused(monkeypatch):
+    _endpoint_rows(monkeypatch, [_domain_only_endpoint()])
+    source = _domain_only_source()
+    del source.connected_host
+    with pytest.raises(cluster_links.ClusterBindingError):
+        await cluster_links.resolve_plugin_endpoint_id(object(), source)
+
+
+async def test_explicit_netbox_address_still_rejects_a_stale_placeholder(monkeypatch):
+    """A row with a configured address must corroborate the backend fallback."""
+    row = _domain_only_endpoint(ip_address={"address": "192.0.2.10/32"})
+    _endpoint_rows(monkeypatch, [row])
+    with pytest.raises(cluster_links.ClusterBindingError):
+        await cluster_links.resolve_plugin_endpoint_id(object(), _domain_only_source())
+
+
+async def test_explicit_loopback_address_is_corroborated_as_before(monkeypatch):
+    row = _domain_only_endpoint(ip_address={"address": "127.0.0.1/32"})
+    _endpoint_rows(monkeypatch, [row])
+    source = _domain_only_source(connected_host=cluster_links.UNSET_ADDRESS_PLACEHOLDER)
+    assert await cluster_links.resolve_plugin_endpoint_id(object(), source) == 5
+
+
+async def test_explicit_fallback_address_still_requires_corroboration(monkeypatch):
+    """Only the exact placeholder is exempt; a real fallback address is not."""
+    _endpoint_rows(monkeypatch, [_domain_only_endpoint()])
+    with pytest.raises(cluster_links.ClusterBindingError):
+        await cluster_links.resolve_plugin_endpoint_id(
+            object(), _domain_only_source(host="192.0.2.10")
+        )
+
+
+def test_blank_domain_and_blank_connection_evidence_do_not_match_each_other():
+    """Two empty hosts are equal, and equality alone must not prove a connection."""
+    source = _domain_only_source(connected_host=" ")
+    source.domain = " "
+    assert not cluster_links._is_unused_address_placeholder(
+        _domain_only_endpoint(), source, cluster_links.UNSET_ADDRESS_PLACEHOLDER
+    )
+
+
+async def test_duplicate_domain_only_endpoints_stay_ambiguous(monkeypatch):
+    _endpoint_rows(monkeypatch, [_domain_only_endpoint(5), _domain_only_endpoint(6)])
+    with pytest.raises(cluster_links.ClusterBindingError):
+        await cluster_links.resolve_plugin_endpoint_id(object(), _domain_only_source())
+
+
+async def test_domain_only_endpoint_still_requires_matching_domain_and_port(monkeypatch):
+    _endpoint_rows(
+        monkeypatch,
+        [
+            _domain_only_endpoint(5, domain="pve-b.example.test"),
+            _domain_only_endpoint(6, port=8006),
+        ],
+    )
+    with pytest.raises(cluster_links.ClusterBindingError):
+        await cluster_links.resolve_plugin_endpoint_id(object(), _domain_only_source())
+
+
 async def test_name_and_singleton_are_never_identity_evidence(monkeypatch):
     _endpoint_rows(monkeypatch, [{"id": 5, "name": "lab", "enabled": True}])
     with pytest.raises(cluster_links.ClusterBindingError):

@@ -31,6 +31,9 @@ ENDPOINT_PATH = "/api/plugins/proxbox/endpoints/proxmox/"
 CLUSTER_PATH = "/api/virtualization/clusters/"
 TRACKING_PATH = "/api/plugins/proxbox/proxmox-clusters/"
 CLAIM_ACTION = "sync-cluster"
+# netbox-proxbox ``get_ip_address_host()`` sends this literal when a Proxmox
+# endpoint has no IP address, because the backend endpoint address is required.
+UNSET_ADDRESS_PLACEHOLDER = "127.0.0.1"
 _LEGACY_ADOPTION_REFUSED = (
     "netbox-proxbox has no sync-cluster action, and its tracking rows do not bind this "
     "endpoint to exactly one existing native cluster with this name. Upgrade "
@@ -117,12 +120,31 @@ def _effective_host(source: object) -> str:
     return _host(_value(source, "domain") or _value(source, "ip_address"))
 
 
+def _is_unused_address_placeholder(row: object, source: object, fallback: str) -> bool:
+    """Return True when the fallback is the plugin's "no address" value and was never dialed.
+
+    The backend requires an endpoint address, so netbox-proxbox sends
+    ``UNSET_ADDRESS_PLACEHOLDER`` for an endpoint that has a domain and no IP
+    address. That value is not operator configuration, and the NetBox row cannot
+    corroborate it. It is accepted as absent only when the row has no address
+    and the session authenticated through its domain. A session that
+    authenticated through the placeholder, or that gives no evidence of the host
+    it used, stays refused.
+    """
+    if fallback != UNSET_ADDRESS_PLACEHOLDER or _host(_value(row, "ip_address")):
+        return False
+    connected = _host(_value(source, "connected_host"))
+    return bool(connected) and connected == _host(_value(source, "domain"))
+
+
 def _matches_source_fallback(row: object, source: object) -> bool:
     """Corroborate every alternate host the source can actually connect to."""
     fallback = _host(_value(source, "ip_address"))
     if not _value(source, "domain") or not fallback:
         return True
-    return fallback in {_effective_host(row), _host(_value(row, "ip_address"))}
+    if fallback in {_effective_host(row), _host(_value(row, "ip_address"))}:
+        return True
+    return _is_unused_address_placeholder(row, source, fallback)
 
 
 def _matches_transport(row: object, source: object) -> bool:

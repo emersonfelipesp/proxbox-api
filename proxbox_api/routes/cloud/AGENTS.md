@@ -53,6 +53,17 @@ converts it to QCOW2, and attaches it to a generated Proxmox VM shell.
 - `provision.py`, `provision_stream.py` — QEMU provision (REST + SSE).
 - `network.py` — `GET /cloud/network/available-ips`, a read-only NetBox
   available-IP peek for the configured customer prefix.
+- `node_network.py` — typed endpoint-scoped node network inventory and Linux
+  bridge VLAN-aware writes. Inventory uses the proxmox-sdk bounded response
+  envelope because Proxmox reports the `interfaces` versus `interfaces.new`
+  diff in the top-level `changes` response attribute. The route exposes the
+  bounded diff and parses touched `iface` stanzas for the apply safety guard.
+  The update sends required `type=bridge` plus only changed VLAN keys. Apply
+  refuses changes on another interface or unrelated keys by default, can apply
+  an already staged matching target without a redundant PUT, uses the endpoint
+  write gate, and can wait for the reload UPID. The write-gated pending DELETE
+  route calls the Proxmox network revert operation and returns the bounded diff
+  that was discarded.
 - `firecracker.py` — `/cloud/firecracker/provision` (+ stream).
 - `lxc.py` — `GET /cloud/lxc/templates` (read-only CT-template listing) and
   `POST /cloud/lxc/provision` (write). **Gate distinction:** template listing is a

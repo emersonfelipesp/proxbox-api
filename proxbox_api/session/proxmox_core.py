@@ -73,6 +73,10 @@ class ProxmoxSession:
         self.permission_limited = False
         self.ip_address: str | None = None
         self.domain: str | None = None
+        # The one host that authenticated this session: the domain, or the IP
+        # address when the domain attempt failed. Endpoint-ownership resolution
+        # reads it to prove which transport the session really used.
+        self.connected_host: str | None = None
         self.http_port: int = 8006
         self.user: str | None = None
         self.password: SensitiveString | None = None
@@ -328,6 +332,7 @@ class ProxmoxSession:
             try:
                 proxmox_session = _proxmox_api_factory()(self.domain, **kwargs)
                 self.version = await resolve_async(proxmox_session.version.get())
+                self.connected_host = self.domain
                 return proxmox_session
             except BaseException as error:
                 await self._close_abandoned_sdk(proxmox_session)
@@ -345,6 +350,7 @@ class ProxmoxSession:
         try:
             proxmox_session = _proxmox_api_factory()(self.ip_address, **kwargs)
             self.version = await resolve_async(proxmox_session.version.get())
+            self.connected_host = self.ip_address
             return proxmox_session
         except BaseException as error:
             await self._close_abandoned_sdk(proxmox_session)

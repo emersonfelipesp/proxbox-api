@@ -10,7 +10,7 @@ from packaging.version import Version
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PROXBOX_API_VERSION = "0.0.33.post3"
 RELEASE_NOTES_VERSION = "0.0.33"
-PROXMOX_SDK_VERSION = "0.0.16.post1"
+PROXMOX_SDK_VERSION = "0.0.16.post3"
 NETBOX_SDK_VERSION = "0.0.13"
 
 

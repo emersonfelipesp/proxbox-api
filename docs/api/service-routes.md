@@ -300,7 +300,7 @@ before JSON decoding. Identity encoding is required and automatic transport
 decompression is disabled. Redirects are rejected before an authenticated
 request can leave the selected endpoint, and boolean query parameters are
 encoded as Proxmox-compatible `0` or `1` values. The service reads through the
-pinned SDK's public bounded-read method (`proxmox-sdk==0.0.16.post1`), which owns the
+pinned SDK's public bounded-read method (`proxmox-sdk==0.0.16.post2`), which owns the
 byte limit, encoding, and redirect guarantees.
 
 This transport contract is intentionally separate from any metric-server
@@ -329,6 +329,11 @@ reads only the network configuration from it.
 | `GET` | `/cloud/templates` | List active NetBox cloud templates |
 | `GET` | `/cloud/templates/versions` | List product/version catalog entries for cloud image builds |
 | `GET` | `/cloud/vm/templates` | Discover live QEMU Cloud-Init templates from Proxmox |
+| `GET` | `/cloud/vm/{vmid}/disks` | List parsed live QEMU disk configuration for one endpoint and node |
+| `POST` | `/cloud/vm/{vmid}/disks/move` | Move one QEMU disk with the Proxmox `move_disk` API and optionally wait for its task |
+| `GET` | `/cloud/nodes/{node}/network` | List node network interfaces and explicit staged changes |
+| `DELETE` | `/cloud/nodes/{node}/network/pending` | Discard staged node network changes after the endpoint write gate |
+| `POST` | `/cloud/nodes/{node}/network/{iface}/vlan-aware` | Stage and optionally apply a bridge VLAN-aware change |
 | `POST` | `/cloud/vm/provision` | Clone/configure a QEMU VM from a template and return JSON |
 | `POST` | `/cloud/vm/provision/stream` | Clone/configure a QEMU VM and stream progress as SSE |
 | `GET` | `/cloud/lxc/templates` | List LXC templates from Proxmox storage |
@@ -344,6 +349,46 @@ reads only the network configuration from it.
 | `POST` | `/cloud/azure/vhd-imports` | Plan or execute an Azure-exported VHD import into a Proxmox VM shell |
 | `POST` | `/cloud/firecracker/provision` | Provision a Firecracker micro-VM through a host-agent |
 | `POST` | `/cloud/firecracker/provision/stream` | Provision a Firecracker micro-VM and stream host-agent progress as SSE |
+
+The QEMU disk inventory recognizes `scsi`, `virtio`, `sata`, `ide`,
+`efidisk`, `tpmstate`, and `unused` configuration keys. It excludes CD-ROM
+media and `none` entries, and reports template or unused disks as non-movable.
+The move route accepts only movable disk keys, a validated target storage, an
+optional `raw` or `qcow2` format, and an explicit source-retention choice. It
+submits exactly one Proxmox `POST /nodes/{node}/qemu/{vmid}/move_disk` request;
+the route never retries that POST. When `wait=true`, it polls the returned UPID
+until the task stops or the bounded timeout expires and returns the final task
+status and exit status.
+
+The node network inventory reads the full bounded Proxmox response envelope.
+Proxmox reports the `interfaces` versus `interfaces.new` unified diff in the
+top-level `changes` response attribute, not in individual interface rows. The
+response exposes a bounded `pending_diff`, `has_pending`, and parsed interface
+and field summaries. An absent attribute remains compatible and reports no
+pending changes.
+
+The node network write accepts a strict endpoint-scoped request. It changes
+only Linux bridges and validates `bridge_vids` as a space-separated list of
+VLAN IDs or ranges from 2 through 4094. Unless the caller explicitly sets
+`allow_other_pending=true`, applying is refused when the diff touches another
+interface or any target-interface key other than `bridge-vlan-aware` and
+`bridge-vids`. A retry with `apply=true` applies a previously staged matching
+target change without issuing a redundant interface update; the response marks
+that path with `staged_only_applied=true`.
+
+The Proxmox update schema requires `type` and makes every bridge setting
+optional. The route sends `type=bridge` plus only the changed
+`bridge_vlan_aware` and `bridge_vids` keys. Omitted interface settings remain
+unchanged. Proxmox stages the update in `interfaces.new`. When `apply=true`,
+the route calls the node network reload API and can wait for its UPID. Proxmox
+requires `Sys.Modify` on `/nodes/{node}` for both update and apply.
+
+`DELETE /cloud/nodes/{node}/network/pending` uses the same persisted endpoint
+write gate as the VLAN-aware route, calls the Proxmox network revert operation,
+and returns the bounded diff that was discarded. This contract depends on the
+full-response envelope API in `proxmox-sdk 0.0.16.post2`; release and install the
+SDK before releasing this proxbox-api change. The route does not add a database
+migration.
 
 Cross-node QEMU provisioning reads the storage inventory once and requires the
 requested storage to exist on the target node with no explicit non-available

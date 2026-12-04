@@ -88,6 +88,15 @@ vinculacao, mesmo quando o dominio funciona. Uma origem que usa somente IP pode
 corresponder a um endpoint cujo host preferido seja esse IP e cujo IP alternativo
 seja diferente; essa origem nao pode conectar ao host alternativo exclusivo do
 endpoint. Corrija configuracoes antigas de dominio e IP antes de repetir.
+
+Um endpoint com dominio e sem endereco IP e suportado. O plugin do NetBox envia
+`127.0.0.1` ao backend para esse endpoint, porque o endereco do backend e
+obrigatorio. Esse valor e um marcador, nao um host alternativo. O backend o
+ignora na resolucao do endpoint quando o endpoint do NetBox nao tem endereco IP
+e a sessao autenticou pelo dominio. Se a tentativa pelo dominio falhar e a
+sessao alcancar `127.0.0.1`, o endpoint e recusado. Um endereco IP definido no
+endpoint do NetBox e sempre verificado.
+
 A sincronizacao em lote exige IDs de endpoint positivos e
 unicos antes de qualquer escrita de dependencia. A sincronizacao individual
 recusa varias sessoes com o mesmo nome. O dry run verifica os IDs retornados do

@@ -83,7 +83,16 @@ configuration. Equal domains with different fallback IPs fail before the claim,
 even when the domain currently works. An IP-only source may match an endpoint
 whose preferred host is that IP and whose unused alternate IP differs; that
 source cannot connect to the endpoint-only alternate host. Correct stale domain
-and IP configurations before retrying. Bulk synchronization requires unique positive endpoint IDs before any
+and IP configurations before retrying.
+
+An endpoint that has a domain and no IP address is supported. The NetBox plugin
+sends `127.0.0.1` to the backend for such an endpoint, because the backend
+address is required. That value is a placeholder, not a fallback host. The
+backend ignores it during endpoint resolution when the NetBox endpoint has no IP
+address and the session authenticated through the domain. If the domain attempt
+fails and the session reaches `127.0.0.1` instead, the endpoint is refused. An
+IP address that you set on the NetBox endpoint is always checked.
+ Bulk synchronization requires unique positive endpoint IDs before any
 prerequisite writes. An individual cluster request refuses multiple equal-name
 sessions. Dry runs verify both the requested endpoint ID and linked native ID
 against the returned records and never call the ownership action.

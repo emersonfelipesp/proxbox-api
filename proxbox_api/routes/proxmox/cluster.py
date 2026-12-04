@@ -71,6 +71,7 @@ def _cluster_item_defaults(
             endpoint_source=getattr(proxmox_object, "endpoint_source", None),
             domain=getattr(proxmox_object, "domain", None),
             ip_address=getattr(proxmox_object, "ip_address", None),
+            connected_host=getattr(proxmox_object, "connected_host", None),
             http_port=getattr(proxmox_object, "http_port", None),
         )
         payload["node_device_name_template"] = (
