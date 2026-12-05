@@ -12,7 +12,7 @@ from proxbox_api.session.netbox import get_netbox_session
 try:
     __version__ = version("proxbox_api")
 except PackageNotFoundError:
-    __version__ = "0.0.34rc1"
+    __version__ = "0.0.34rc2"
 
 # Initialize templates
 base_dir = os.path.dirname(os.path.abspath(__file__))

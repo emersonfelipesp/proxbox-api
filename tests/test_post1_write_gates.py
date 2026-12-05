@@ -83,6 +83,7 @@ class FakeSession:
 
 @pytest.fixture
 def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
+    monkeypatch.delenv("PROXBOX_ENCRYPTION_KEY", raising=False)
     monkeypatch.setenv("PROXBOX_ENCRYPTION_KEY_FILE", str(tmp_path / "encryption.key"))
     credentials.reset_encryption_cache()
     engine = create_engine(
