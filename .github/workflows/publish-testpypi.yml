@@ -217,7 +217,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.12', '3.13']
+        python-version: ['3.13']
         kind: [wheel, sdist]
     steps:
       - name: Set up Python ${{ matrix.python-version }}
@@ -308,15 +308,15 @@ jobs:
     needs: [prepare-release, publish-testpypi]
     runs-on: ubuntu-latest
     # This job runs the full mocked coverage suite, not the NetBox e2e stack.
-    # Observed runtime on the shared pool spans ~34 min (py3.12) to over 45
-    # (py3.13 hit the old 45-minute cap mid-suite and was killed), so the
+    # Observed Python 3.13 runtime on the shared pool exceeded the old
+    # 45-minute cap mid-suite and was killed, so the
     # budget is sized for the slow end rather than the median. Raising it
     # does not slow a healthy run: the job exits when the suite finishes.
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.12', '3.13']
+        python-version: ['3.13']
     steps:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -412,17 +412,7 @@ jobs:
           uv run python -c "import proxmox_sdk.mock_main"
           uv run python -c "from proxbox_api.proxmox_to_netbox.proxmox_schema import load_proxmox_generated_openapi; assert load_proxmox_generated_openapi().get('paths')"
 
-      - name: Run mocked schema-driven tests
-        if: matrix.python-version == '3.12'
-        run: |
-          uv run pytest -n 2 --dist loadgroup -v --tb=short --durations=20 tests --ignore=tests/e2e --ignore=tests/test_generated_proxmox_routes.py \
-            --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_prefers_guest_agent_ip \
-            --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_falls_back_to_config_when_guest_agent_unavailable \
-            --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_skips_guest_agent_call_when_disabled \
-            --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_ignore_ipv6_link_local_false_includes_fe80
-
       - name: Run mocked schema-driven tests with coverage
-        if: matrix.python-version != '3.12'
         run: |
           uv run pytest -n 2 --dist loadgroup -v --tb=short --durations=20 --cov=proxbox_api --cov-branch --cov-report=xml:coverage.xml tests --ignore=tests/e2e --ignore=tests/test_generated_proxmox_routes.py \
             --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_prefers_guest_agent_ip \
@@ -431,7 +421,7 @@ jobs:
             --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_ignore_ipv6_link_local_false_includes_fe80
 
       - name: Upload release coverage evidence
-        if: ${{ always() && matrix.python-version != '3.12' }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: coverage-testpypi-py3.13
@@ -445,15 +435,15 @@ jobs:
     needs: [prepare-release, validate-built-artifacts]
     runs-on: ubuntu-latest
     # This job runs the full mocked coverage suite, not the NetBox e2e stack.
-    # Observed runtime on the shared pool spans ~34 min (py3.12) to over 45
-    # (py3.13 hit the old 45-minute cap mid-suite and was killed), so the
+    # Observed Python 3.13 runtime on the shared pool exceeded the old
+    # 45-minute cap mid-suite and was killed, so the
     # budget is sized for the slow end rather than the median. Raising it
     # does not slow a healthy run: the job exits when the suite finishes.
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.12', '3.13']
+        python-version: ['3.13']
     steps:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -507,17 +497,7 @@ jobs:
           uv run python -c "import proxmox_sdk.mock_main"
           uv run python -c "from proxbox_api.proxmox_to_netbox.proxmox_schema import load_proxmox_generated_openapi; assert load_proxmox_generated_openapi().get('paths')"
 
-      - name: Run mocked schema-driven tests
-        if: matrix.python-version == '3.12'
-        run: |
-          uv run pytest -n 2 --dist loadgroup -v --tb=short --durations=20 tests --ignore=tests/e2e --ignore=tests/test_generated_proxmox_routes.py \
-            --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_prefers_guest_agent_ip \
-            --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_falls_back_to_config_when_guest_agent_unavailable \
-            --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_skips_guest_agent_call_when_disabled \
-            --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_ignore_ipv6_link_local_false_includes_fe80
-
       - name: Run mocked schema-driven tests with coverage
-        if: matrix.python-version != '3.12'
         run: |
           uv run pytest -n 2 --dist loadgroup -v --tb=short --durations=20 --cov=proxbox_api --cov-branch --cov-report=xml:coverage.xml tests --ignore=tests/e2e --ignore=tests/test_generated_proxmox_routes.py \
             --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_prefers_guest_agent_ip \
@@ -526,7 +506,7 @@ jobs:
             --deselect=tests/test_qemu_guest_agent_sync.py::test_vm_sync_ignore_ipv6_link_local_false_includes_fe80
 
       - name: Upload release coverage evidence
-        if: ${{ always() && matrix.python-version != '3.12' }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: coverage-pypi-candidate-py3.13
@@ -555,10 +535,10 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_ref || (github.event_name == 'release' && github.event.release.tag_name || github.ref) }}
 
-      - name: Set up Python 3.12
+      - name: Set up Python 3.13
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Set up uv
         uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
@@ -750,7 +730,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.12', '3.13']
+        python-version: ['3.13']
     steps:
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
@@ -836,10 +816,10 @@ jobs:
         with:
           ref: ${{ needs.prepare-release.outputs.tag }}
 
-      - name: Set up Python 3.12
+      - name: Set up Python 3.13
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Set up uv
         uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2

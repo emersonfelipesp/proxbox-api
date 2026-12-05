@@ -16,12 +16,39 @@ import pytest
 
 PREFIX = "/api/plugins/proxbox/"
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests/fixtures/netbox_proxbox_0_0_32_post1_contract.json"
+FIXTURE = ROOT / "tests/fixtures/netbox_proxbox_0_0_33_post7_contract.json"
 EXPECTED_METADATA = {
-    "plugin_version": "0.0.32.post1",
-    "plugin_wheel_sha256": "4a4a12d6b50a8936b338be5816886c867e9fb144d4ddfa1bbb751fdb83074bdf",
-    "image_digest": "sha256:0f3582396d8b7ca5540feb977cc386754b67693bb772a1f4a4209cc1bebb4309",
+    "plugin_version": "0.0.33.post7",
+    "plugin_wheel_sha256": "81fd72cb257a8e50122141db606e3bf0f5d0a59679ddb4c56f4996f5fa174cba",
+    "image_digest": "sha256:a2cdf00fab61d2ae37e4f987adaa403fad5c4049a63bc960768b7bbf804e2cb6",
 }
+
+BODY_CONTRACT_TARGETS = (
+    (
+        "proxbox_api/services/sync/individual/backup_sync.py",
+        "_sync_backup_write",
+        "backup_payload",
+        "/api/plugins/proxbox/backups/",
+    ),
+    (
+        "proxbox_api/services/sync/sdn.py",
+        "_sync_plugin_fabrics",
+        None,
+        "/api/plugins/proxbox/sdn-fabrics/",
+    ),
+    (
+        "proxbox_api/services/sync/sdn.py",
+        "_sync_plugin_bindings",
+        None,
+        "/api/plugins/proxbox/sdn-bindings/",
+    ),
+    (
+        "proxbox_api/services/sync/individual/replication_sync.py",
+        "sync_replication_individual",
+        "replication_payload",
+        "/api/plugins/proxbox/replications/",
+    ),
+)
 DYNAMIC_PATH_ALLOWLIST: dict[str, str] = {}
 NON_EXECUTABLE_LITERAL_ALLOWLIST = {
     "proxbox_api/proxmox_to_netbox/models.py:552": "model URL emitted for a later transport",
@@ -2076,8 +2103,12 @@ def _load_fixture(path: Path = FIXTURE) -> dict[str, Any]:
         fixture = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         pytest.fail(f"plugin contract fixture is missing or malformed: {error}")
-    if not isinstance(fixture, dict) or not isinstance(fixture.get("paths"), dict):
-        pytest.fail("plugin contract fixture must contain a paths object")
+    if (
+        not isinstance(fixture, dict)
+        or not isinstance(fixture.get("paths"), dict)
+        or not isinstance(fixture.get("request_body_keys"), dict)
+    ):
+        pytest.fail("plugin contract fixture must contain paths and request_body_keys objects")
     metadata = fixture.get("metadata")
     if not isinstance(metadata, dict):
         pytest.fail("plugin contract fixture must contain metadata")
@@ -2150,6 +2181,60 @@ def test_backend_plugin_rest_contract() -> None:
     assert not literal_failures, "\n" + "\n".join(literal_failures)
     failures = _contract_failures(calls, _load_fixture()["paths"])
     assert not failures, "\n" + "\n".join(failures)
+
+
+def _function_body_keys(path: Path, function_name: str, variable: str | None) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    functions = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == function_name
+    ]
+    assert len(functions) == 1
+    function = functions[0]
+    if variable is not None:
+        for node in ast.walk(function):
+            if not isinstance(node, (ast.Assign, ast.AnnAssign)) or node.value is None:
+                continue
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(isinstance(target, ast.Name) and target.id == variable for target in targets):
+                return _literal_dict_keys(node.value)
+        pytest.fail(f"{path}:{function_name} has no {variable} payload")
+    payloads = [
+        _literal_dict_keys(keyword.value)
+        for node in ast.walk(function)
+        if isinstance(node, ast.Call)
+        for keyword in node.keywords
+        if keyword.arg == "payload" and isinstance(keyword.value, ast.Dict)
+    ]
+    assert len(payloads) == 1
+    return payloads[0]
+
+
+def test_touched_backend_body_keys_match_plugin_serializers() -> None:
+    request_bodies = _load_fixture()["request_body_keys"]
+    failures: list[str] = []
+    for file, function, variable, collection_path in BODY_CONTRACT_TARGETS:
+        keys = _function_body_keys(ROOT / file, function, variable)
+        operations = (
+            (collection_path, "POST"),
+            (f"{collection_path}{{id}}/", "PATCH"),
+        )
+        for path, method in operations:
+            accepted = set(request_bodies.get(path, {}).get(method, []))
+            unknown = sorted(keys - accepted)
+            if unknown:
+                failures.append(f"{file}:{function}: {path} {method} rejects body keys {unknown}")
+    assert not failures, "\n" + "\n".join(failures)
+
+
+def test_sdn_binding_conflict_status_is_not_choice_constrained() -> None:
+    plugin_binding_status_choices: frozenset[str] = frozenset()
+    binding_keys = _load_fixture()["request_body_keys"]["/api/plugins/proxbox/sdn-bindings/"][
+        "POST"
+    ]
+    assert plugin_binding_status_choices == frozenset()
+    assert "status" in binding_keys
 
 
 def test_extractor_preserves_head_coverage_floor() -> None:
@@ -2454,6 +2539,51 @@ def test_generator_resolves_parameter_refs(tmp_path: Path) -> None:
     assert _generator().generate_fixture(_arguments(path))["paths"]["/api/plugins/proxbox/nodes/"][
         "GET"
     ] == ["a", "b"]
+
+
+def test_generator_resolves_composed_request_body_keys(tmp_path: Path) -> None:
+    document = {
+        "components": {
+            "schemas": {
+                "A": {"type": "object", "properties": {"alpha": {"type": "string"}}},
+                "B": {
+                    "allOf": [
+                        {"$ref": "#/components/schemas/A"},
+                        {"type": "object", "properties": {"beta": {"type": "integer"}}},
+                    ]
+                },
+            }
+        },
+        "paths": {
+            "/api/plugins/proxbox/nodes/": {
+                "get": {},
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {"$ref": "#/components/schemas/B"},
+                                        {
+                                            "type": "array",
+                                            "items": {"$ref": "#/components/schemas/B"},
+                                        },
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+            }
+        },
+    }
+    path = tmp_path / "x.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    fixture = _generator().generate_fixture(_arguments(path))
+    assert fixture["request_body_keys"]["/api/plugins/proxbox/nodes/"]["POST"] == [
+        "alpha",
+        "beta",
+    ]
 
 
 def test_generator_rejects_missing_ref(tmp_path: Path) -> None:

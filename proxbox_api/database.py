@@ -1260,6 +1260,46 @@ class CloudImageBuildOperation(SQLModel, table=True):
     updated_at: float = Field(default_factory=time.time, index=True)
 
 
+class NestedNodeOperationRecord(SQLModel, table=True):
+    """Secret-free durable state for nested guest and cluster operations."""
+
+    __tablename__: ClassVar[str] = "nested_node_operation"
+    __table_args__ = {"extend_existing": True}
+
+    id: str = Field(primary_key=True)
+    endpoint_id: int = Field(index=True)
+    peer_endpoint_id: int | None = Field(default=None, index=True)
+    vmid: int | None = Field(default=None, index=True)
+    node: str | None = Field(default=None, max_length=255)
+    kind: str = Field(index=True, max_length=32)
+    actor: str = Field(max_length=255)
+    state: str = Field(default="running", index=True, max_length=32)
+    guest_pid: int | None = Field(default=None)
+    task_upid: str | None = Field(default=None, max_length=512)
+    cluster_name: str | None = Field(default=None, max_length=15)
+    exit_code: int | None = Field(default=None)
+    output_tail: str = Field(default="", max_length=16384)
+    reboot_required: bool | None = Field(default=None)
+    result_summary: dict[str, Any] = Field(
+        default_factory=dict,
+        sa_column=Column(JSON, nullable=False),
+    )
+    created_at: float = Field(default_factory=time.time, index=True)
+    updated_at: float = Field(default_factory=time.time, index=True)
+    finished_at: float | None = Field(default=None, index=True)
+
+
+class NestedNodeOperationLeaseRecord(SQLModel, table=True):
+    """Database-enforced active ownership for a guest or cluster endpoint."""
+
+    __tablename__: ClassVar[str] = "nested_node_operation_lease"
+    __table_args__ = {"extend_existing": True}
+
+    scope_key: str = Field(primary_key=True, max_length=128)
+    operation_id: str = Field(index=True, max_length=36)
+    created_at: float = Field(default_factory=time.time, index=True)
+
+
 class PBSEndpoint(SQLModel, table=True):
     """Proxmox Backup Server (PBS) endpoint record.
 

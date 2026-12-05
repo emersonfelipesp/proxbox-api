@@ -3131,48 +3131,36 @@ def test_proxmox_sessions_proxmox_endpoint_ids_alias_matches_endpoint_ids(monkey
         assert len(by_precedence) == 1
 
 
-def test_proxmox_sessions_reads_netbox_endpoints_async(monkeypatch, db_engine):
-    monkeypatch.setattr("proxbox_api.session.proxmox.ProxmoxAPI", FakeProxmoxAPI)
+def test_proxmox_sessions_netbox_source_fails_before_credentialless_session(
+    monkeypatch: pytest.MonkeyPatch,
+    db_engine: object,
+) -> None:
+    netbox_accessed = False
+
+    def _unexpected_netbox_session(*_args: object, **_kwargs: object) -> None:
+        nonlocal netbox_accessed
+        netbox_accessed = True
+        raise AssertionError("the unsupported NetBox source must fail before endpoint loading")
 
     monkeypatch.setattr(
         "proxbox_api.session.proxmox_providers.get_netbox_async_session",
-        lambda database_session: AsyncNetBoxRestFacade(
-            {
-                ("GET", "/api/plugins/proxbox/endpoints/proxmox/"): (
-                    200,
-                    {
-                        "count": 1,
-                        "results": [
-                            {
-                                "id": 44,
-                                "ip_address": {"address": "10.0.0.10/24"},
-                                "domain": "pve.local",
-                                "port": 8006,
-                                "username": "root@pam",
-                                "password": "password",
-                                "verify_ssl": False,
-                                "token_name": None,
-                                "token_value": None,
-                            }
-                        ],
-                    },
-                )
-            }
-        ),
+        _unexpected_netbox_session,
     )
 
     with Session(db_engine) as session:
-        sessions = asyncio.run(proxmox_sessions(session, source="netbox"))
+        with pytest.raises(ProxboxException) as raised:
+            asyncio.run(proxmox_sessions(session, source="netbox"))
 
-    assert len(sessions) == 1
-    assert sessions[0].name == "lab-cluster"
-    assert sessions[0].db_endpoint_id == 44
+    assert raised.value.http_status_code == 422
+    assert raised.value.detail == {
+        "reason": "netbox_proxmox_credentials_unavailable",
+        "required_source": "database",
+    }
+    assert "does not expose Proxmox credentials" in raised.value.message
+    assert netbox_accessed is False
 
 
-def test_netbox_proxmox_schema_filter_uses_repeated_chunked_ids_and_dedupes(
-    monkeypatch,
-    db_engine,
-):
+def test_netbox_proxmox_schema_filter_uses_repeated_chunked_ids_and_dedupes() -> None:
     def _endpoint(endpoint_id: int) -> dict[str, object]:
         return {
             "id": endpoint_id,
@@ -3188,7 +3176,10 @@ def test_netbox_proxmox_schema_filter_uses_repeated_chunked_ids_and_dedupes(
             "enabled": True,
         }
 
-    def _page(query, _payload):
+    def _page(
+        query: dict[str, object] | None,
+        _payload: object,
+    ) -> tuple[int, dict[str, object]]:
         raw_ids = (query or {}).get("id", [])
         ids = [int(value) for value in raw_ids]
         offset = int((query or {}).get("offset", 0))
@@ -3222,34 +3213,15 @@ def test_netbox_proxmox_schema_filter_uses_repeated_chunked_ids_and_dedupes(
     netbox_facade = AsyncNetBoxRestFacade(
         {("GET", "/api/plugins/proxbox/endpoints/proxmox/"): _page}
     )
-    settings_calls: list[object] = []
-    monkeypatch.setattr(
-        proxmox_providers_module,
-        "get_netbox_async_session",
-        lambda *, database_session: netbox_facade,
+    endpoints = asyncio.run(
+        proxmox_providers_module._load_selected_netbox_endpoints(
+            netbox_facade,
+            "/api/plugins/proxbox/endpoints/proxmox/",
+            list(range(1, 103)),
+        )
     )
 
-    def _settings(*, netbox_session):
-        settings_calls.append(netbox_session)
-        return {
-            "proxmox_timeout": 5,
-            "proxmox_max_retries": 0,
-            "proxmox_retry_backoff": 0.5,
-        }
-
-    monkeypatch.setattr(proxmox_providers_module, "get_settings", _settings)
-
-    with Session(db_engine) as session:
-        schemas = asyncio.run(
-            proxmox_providers_module.load_proxmox_session_schemas(
-                session,
-                source="netbox",
-                endpoint_ids=list(range(1, 103)),
-            )
-        )
-
-    assert [schema.db_endpoint_id for schema in schemas] == list(range(1, 103))
-    assert settings_calls == [netbox_facade]
+    assert [endpoint.id for endpoint in endpoints] == list(range(1, 103))
     assert len(netbox_facade.client.calls) == 3
     assert netbox_facade.client.calls[0][2]["id"] == [str(value) for value in range(1, 101)]
     assert netbox_facade.client.calls[1][2]["id"] == [str(value) for value in range(1, 101)]
@@ -3258,12 +3230,16 @@ def test_netbox_proxmox_schema_filter_uses_repeated_chunked_ids_and_dedupes(
 
 
 def test_netbox_proxmox_schema_filter_fails_closed_when_a_chunk_fails(
-    monkeypatch,
-    db_engine,
-):
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     queries: list[dict[str, object] | None] = []
 
-    async def _list(_netbox_session, _path, *, query=None):
+    async def _list(
+        _netbox_session: object,
+        _path: str,
+        *,
+        query: dict[str, object] | None = None,
+    ) -> list[dict[str, object]]:
         queries.append(query)
         if len(queries) == 2:
             raise ProxboxException(
@@ -3284,30 +3260,14 @@ def test_netbox_proxmox_schema_filter_fails_closed_when_a_chunk_fails(
         ]
 
     monkeypatch.setattr(proxmox_providers_module, "rest_list_async", _list)
-    monkeypatch.setattr(
-        proxmox_providers_module,
-        "get_netbox_async_session",
-        lambda *, database_session: object(),
-    )
-    monkeypatch.setattr(
-        proxmox_providers_module,
-        "get_settings",
-        lambda *, netbox_session: {
-            "proxmox_timeout": 5,
-            "proxmox_max_retries": 0,
-            "proxmox_retry_backoff": 0.5,
-        },
-    )
-
-    with Session(db_engine) as session:
-        with pytest.raises(ProxboxException, match="endpoint chunk failed"):
-            asyncio.run(
-                proxmox_providers_module.load_proxmox_session_schemas(
-                    session,
-                    source="netbox",
-                    endpoint_ids=list(range(1, 102)),
-                )
+    with pytest.raises(ProxboxException, match="endpoint chunk failed"):
+        asyncio.run(
+            proxmox_providers_module._load_selected_netbox_endpoints(
+                object(),
+                "/api/plugins/proxbox/endpoints/proxmox/",
+                list(range(1, 102)),
             )
+        )
 
     assert [len(query["id"]) for query in queries if query is not None] == [100, 1]
 

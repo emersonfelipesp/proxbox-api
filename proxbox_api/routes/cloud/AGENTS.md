@@ -64,6 +64,27 @@ converts it to QCOW2, and attaches it to a generated Proxmox VM shell.
   write gate, and can wait for the reload UPID. The write-gated pending DELETE
   route calls the Proxmox network revert operation and returns the bounded diff
   that was discarded.
+  bridge VLAN-aware writes. The update sends required `type=bridge` plus only
+  changed VLAN keys. Apply refuses unrelated explicit staged changes by
+  default, uses the endpoint write gate, and can wait for the reload UPID.
+- `vm_clone.py` — `POST /cloud/vm/clone`, a template clone without Cloud-Init
+  fields or a start action. It reuses the provision route's cross-node storage
+  and relocation rules and always reports the result as stopped.
+- `vm_hardware.py` — `PATCH /cloud/vm/{vmid}/hardware`, allowlisted virtual
+  hardware and lossless `netN` option edits. CPU topology and memory changes
+  require an explicit stopped status; link-down changes may be made while it
+  runs. Every config PUT carries the digest from the immediately preceding
+  config read and maps digest conflicts to HTTP 409 without retrying.
+- `nested_guest.py`, `guest_identity.py`, `guest_packages.py` — bounded fixed-
+  argv QEMU guest-agent helpers, Debian ifupdown identity files, PVE package
+  versions, and durable package upgrades. Callers cannot supply commands or
+  file paths. `nested_operations.py` owns database-enforced guest and cluster
+  leases and durable operation state.
+- `cluster_lifecycle.py` — typed cluster status, create, and join routes. Join
+  requires a guest-free standalone node and compatible API/PVE versions and
+  resolves the peer password only from its stored endpoint credential. Create
+  and join persist intent before dispatch, and their operation routes reconcile
+  or explicitly acknowledge uncertain outcomes.
 - `firecracker.py` — `/cloud/firecracker/provision` (+ stream).
 - `lxc.py` — `GET /cloud/lxc/templates` (read-only CT-template listing) and
   `POST /cloud/lxc/provision` (write). **Gate distinction:** template listing is a
@@ -540,3 +561,31 @@ Execution details:
   persisted endpoint/node binding, and strict host-key pinning must remain in
   place. Azure VHD import uses the same persisted-authority and pinned-host-key
   boundary.
+- Every nested-node mutation must run `_cloud_provision_gate` before opening a
+  Proxmox session. Keep `X-Proxbox-Actor` required, keep the generated proxy
+  read-only, and never add a stop or start side effect to clone, hardware,
+  identity, package, or cluster helpers.
+- Guest identity writes require running state, a successful agent ping,
+  `link_down=1` in every current `netN`, no pending network-device change, and
+  Debian-family OS metadata before the first file write. Repeat the network
+  checks immediately before that write. Paths and command argv remain
+  server-owned constants. Back up every overwritten file under the operation
+  UUID, retain SHA-256-only evidence, attempt complete rollback after partial
+  failure, and keep a durable blocker when any restore fails. A hostname change
+  requires a valid current hostname and affirmative standalone evidence:
+  `/etc/pve/corosync.conf` must be absent and either `/usr/bin/pvecm` must be
+  explicitly absent or `pvecm status` must return exit 255 with `Cannot
+  initialize CMAP service`. Timeouts, malformed results, generic nonzero exits,
+  and guest-agent loss are refusals.
+- Nested operation states are `running`, `recovery_required`, `succeeded`,
+  `failed`, and, for administrator-reviewed cluster recovery, `acknowledged`.
+  Package timeouts, cancellations, restarts, and agent loss retain the guest
+  lease and stored PID for later `exec-status` reconciliation. Never start a
+  replacement package upgrade automatically. Cluster uncertainty retains every
+  endpoint lease until reconciliation succeeds or an administrator invokes the
+  exact-ID acknowledge route after external repair.
+- Cluster join must re-read both endpoints' status, reject any QEMU or LXC
+  guest on the joining node, compare cluster API and PVE major versions, and
+  bind confirmation to the peer's live cluster name. Never accept a password
+  in the request or include the stored password in a response, exception, or
+  log record.

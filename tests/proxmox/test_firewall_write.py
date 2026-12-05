@@ -6,7 +6,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
+from fastapi import HTTPException
+from proxmox_sdk.sdk.backends.base import AbstractBackend
 from proxmox_sdk.sdk.exceptions import ResourceException
+from proxmox_sdk.sdk.resource import ProxmoxResource
 from sqlmodel import Session
 
 from proxbox_api.database import ProxmoxEndpoint
@@ -118,6 +121,44 @@ class _FakeProxmoxSession:
                 return None
 
         return _Resource()
+
+    async def aclose(self) -> None:
+        return None
+
+
+@dataclass
+class _SdkCall:
+    method: str
+    path: str
+    params: dict[str, Any] | None
+    data: dict[str, Any] | None
+
+
+class _CapturingBackend(AbstractBackend):
+    def __init__(self) -> None:
+        self.calls: list[_SdkCall] = []
+
+    async def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: dict[str, Any] | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> object:
+        self.calls.append(_SdkCall(method, path, params, data))
+        return {"ok": True}
+
+    async def close(self) -> None:
+        return None
+
+
+class _SdkPathProxmoxSession:
+    def __init__(self) -> None:
+        self.backend = _CapturingBackend()
+
+    def session(self, path: str | list[str] | tuple[str, ...]) -> ProxmoxResource:
+        return ProxmoxResource("", self.backend)(path)
 
     async def aclose(self) -> None:
         return None
@@ -324,3 +365,96 @@ def test_representative_write_routes_dispatch_to_expected_sdk_paths(
 
     assert response.status_code == 200, response.text
     assert fake.calls == [expected_call]
+
+
+@pytest.mark.parametrize(
+    ("method", "url", "json_body", "expected_path"),
+    [
+        (
+            "PUT",
+            "/proxmox/firewall/datacenter/ipsets/mgmt/entries/10.0.0.0%2F24",
+            {"cidr": "10.0.0.0/24", "comment": "management"},
+            "/cluster/firewall/ipset/mgmt/10.0.0.0%2F24",
+        ),
+        (
+            "DELETE",
+            "/proxmox/firewall/datacenter/ipsets/mgmt/entries/10.0.0.0%2F24",
+            None,
+            "/cluster/firewall/ipset/mgmt/10.0.0.0%2F24",
+        ),
+        (
+            "PUT",
+            "/proxmox/firewall/vms/101/ipsets/mgmt/entries/10.0.0.0%2F24?node=pve-a&vm_type=qemu",
+            {"cidr": "10.0.0.0/24", "comment": "management"},
+            "/nodes/pve-a/qemu/101/firewall/ipset/mgmt/10.0.0.0%2F24",
+        ),
+        (
+            "DELETE",
+            "/proxmox/firewall/vms/101/ipsets/mgmt/entries/10.0.0.0%2F24?node=pve-a&vm_type=qemu",
+            None,
+            "/nodes/pve-a/qemu/101/firewall/ipset/mgmt/10.0.0.0%2F24",
+        ),
+    ],
+)
+def test_ipset_entry_routes_encode_cidr_as_one_sdk_path_segment(
+    auth_test_client,
+    db_engine,
+    monkeypatch,
+    method: str,
+    url: str,
+    json_body: dict[str, object] | None,
+    expected_path: str,
+) -> None:
+    endpoint_id = _make_endpoint(db_engine, allow_writes=True)
+    fake = _SdkPathProxmoxSession()
+
+    import proxbox_api.routes.proxmox.firewall as firewall_routes
+
+    async def _open(_endpoint: ProxmoxEndpoint) -> _SdkPathProxmoxSession:
+        return fake
+
+    monkeypatch.setattr(firewall_routes, "_open_proxmox_session", _open)
+
+    separator = "&" if "?" in url else "?"
+    response = auth_test_client.request(
+        method,
+        f"{url}{separator}endpoint_id={endpoint_id}",
+        headers={"X-Proxbox-Actor": "ops@example.com"},
+        json=json_body,
+    )
+
+    assert response.status_code == 200, response.text
+    assert [call.path for call in fake.backend.calls] == [expected_path]
+
+
+@pytest.mark.parametrize(
+    "cidr",
+    [
+        pytest.param("../24", id="path-traversal"),
+        pytest.param("10.0.0.0/24/extra", id="multiple-slashes"),
+        pytest.param("10.0.0.0/24\x1f", id="control-character"),
+    ],
+)
+def test_ipset_entry_path_rejects_unsafe_keys(cidr: str) -> None:
+    import proxbox_api.routes.proxmox.firewall as firewall_routes
+
+    with pytest.raises(HTTPException) as exc_info:
+        firewall_routes._ipset_entry_path(
+            "cluster",
+            "firewall",
+            "ipset",
+            "mgmt",
+            cidr=cidr,
+        )
+
+    assert exc_info.value.status_code == 422
+    assert exc_info.value.detail["reason"] == "invalid_firewall_ipset_entry_key"
+
+
+def test_ipset_entry_route_contract_has_no_keyed_read_or_create() -> None:
+    paths = app.openapi()["paths"]
+    for scope in ("datacenter", "vms/{vmid}"):
+        collection = f"/proxmox/firewall/{scope}/ipsets/{{name}}/entries"
+        keyed = f"{collection}/{{cidr}}"
+        assert set(paths[collection]) == {"post"}
+        assert set(paths[keyed]) == {"put", "delete"}

@@ -38,10 +38,28 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Sync dependencies
         run: uv sync --frozen --extra test --group dev
+
+      - name: Verify unlocked wheel at the OpenTelemetry floor and highest dependencies
+        run: |
+          set -euo pipefail
+          unlocked_dir="$(mktemp -d)"
+          trap 'rm -rf "$unlocked_dir"' EXIT
+          uv build --wheel --out-dir "$unlocked_dir/dist"
+          uv venv --python 3.13.14 "$unlocked_dir/minimum"
+          uv pip install --python "$unlocked_dir/minimum/bin/python" \
+            --resolution highest --refresh "$unlocked_dir"/dist/proxbox_api-*.whl \
+            "opentelemetry-api==1.44.0" "opentelemetry-sdk==1.44.0"
+          uv venv --python 3.13.14 "$unlocked_dir/venv"
+          uv pip install --python "$unlocked_dir/venv/bin/python" \
+            --resolution highest --refresh "$unlocked_dir"/dist/proxbox_api-*.whl
+          cd "$unlocked_dir"
+          ./minimum/bin/python -c 'import importlib.metadata as metadata; print("opentelemetry-api minimum", metadata.version("opentelemetry-api")); print("opentelemetry-sdk minimum", metadata.version("opentelemetry-sdk")); import proxbox_api.main'
+          ./venv/bin/python -c 'import importlib.metadata as metadata; print("opentelemetry-api", metadata.version("opentelemetry-api")); print("opentelemetry-sdk", metadata.version("opentelemetry-sdk")); import proxbox_api.main'
+          ./venv/bin/python -c 'from opentelemetry.sdk.logs import LoggerProvider; from opentelemetry.sdk.trace import TracerProvider; from proxbox_api.telemetry import configure_telemetry_privacy; logger = LoggerProvider(); tracer = TracerProvider(); configure_telemetry_privacy({"auto_configure": False, "logger_provider": logger, "tracer_provider": tracer}); logger.shutdown(); tracer.shutdown()'
 
       - name: Ruff (lint + format check)
         run: |
@@ -94,7 +112,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: coverage-py312
+          name: coverage-py313
           path: coverage.xml
           if-no-files-found: error
           retention-days: 14
@@ -171,7 +189,7 @@ jobs:
     # teardown under a free-threaded runtime (crash trace points at
     # sqlalchemy/event/registry.py:_stored_in_collection_multi via
     # pool.recreate → engine.dispose), and the crash persists even with
-    # PYTHON_GIL=1. The Python 3.12 lane already exercises the full test suite.
+    # PYTHON_GIL=1. The Python 3.13 lane already exercises the full test suite.
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -522,7 +540,7 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Sync dependencies
         run: uv sync --frozen --extra e2e --group dev

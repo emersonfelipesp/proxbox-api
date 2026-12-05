@@ -17,6 +17,7 @@ from proxbox_api.services.sync.sdn import (
     _sync_netbox_bgp_projection,
     _sync_netbox_l2vpn_objects,
     _sync_plugin_inventory,
+    _to_fabric,
     _to_vnet,
     _to_zone,
     _valid_community_values,
@@ -27,13 +28,15 @@ from proxbox_api.services.sync.sdn import (
 
 
 class _FakePx:
-    def __init__(self, payloads: dict[str, object]):
+    def __init__(self, payloads: dict[str, object]) -> None:
         self.name = "pve-a"
         self.cluster_name = "cluster-a"
         self.cluster_status = [{"type": "node", "name": "node-a"}]
         self._payloads = payloads
+        self.calls: list[str] = []
 
-    def session(self, path: str):
+    def session(self, path: str) -> object:
+        self.calls.append(path)
         payload = self._payloads.get(path, [])
 
         class _Resource:
@@ -91,6 +94,63 @@ def test_sdn_vnet_normalizer_reads_tag_and_vlanaware():
     assert vnet.zone == "evpn-prod"
     assert vnet.tag == 100100
     assert vnet.vlanaware is True
+
+
+def test_sdn_fabric_normalizer_reads_generated_protocol_field() -> None:
+    fabric = _to_fabric(
+        "cluster-a",
+        {"id": "fabric-a", "protocol": "ospf"},
+        endpoint_id=17,
+    )
+
+    assert fabric.fabric == "fabric-a"
+    assert fabric.type == "ospf"
+
+
+@pytest.mark.asyncio
+async def test_sdn_fabric_sync_skips_protocols_outside_plugin_choices(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import proxbox_api.services.sync.sdn as sdn_module
+
+    plugin_fabric_type_choices = {"wireguard", "bgp", "vxlan", "ospf"}
+    captured: list[dict[str, object]] = []
+    warnings: list[tuple[object, ...]] = []
+
+    async def _capture(*_args: object, **kwargs: object) -> None:
+        captured.append(kwargs)
+
+    monkeypatch.setattr(sdn_module, "_plugin_upsert_counted", _capture)
+    monkeypatch.setattr(sdn_module.logger, "warning", lambda *args: warnings.append(args))
+    inventory = SdnInventory(
+        endpoint_id=17,
+        endpoint_name="pve-a",
+        cluster_name="cluster-a",
+        fabrics=[
+            sdn_module.SdnFabricSchema(fabric="supported", type="ospf"),
+            sdn_module.SdnFabricSchema(fabric="unsupported", type="openfabric"),
+            sdn_module.SdnFabricSchema(fabric="missing", type=None),
+        ],
+    )
+    counters = SdnSyncCounters()
+
+    await sdn_module._sync_plugin_fabrics(object(), inventory, counters, endpoint_id=17)
+
+    assert [call["payload"]["fabric_type"] for call in captured] == ["ospf"]
+    assert captured[0]["payload"]["fabric_type"] in plugin_fabric_type_choices
+    assert counters.skipped == 2
+    assert warnings == [
+        (
+            "Skipping SDN fabric %s with unsupported protocol %s",
+            "unsupported",
+            "openfabric",
+        ),
+        (
+            "Skipping SDN fabric %s with unsupported protocol %s",
+            "missing",
+            "unknown",
+        ),
+    ]
 
 
 def test_sdn_prefix_and_rt_helpers():
@@ -168,6 +228,131 @@ async def test_collect_sdn_inventory_includes_cluster_and_node_runtime_rows():
         "node-ip-vrf",
         "node-mac-vrf",
     }
+    assert px.calls == [
+        "cluster/sdn/controllers",
+        "cluster/sdn/zones",
+        "cluster/sdn/vnets",
+        "cluster/sdn/fabrics",
+        "cluster/sdn/route-maps",
+        "cluster/sdn/prefix-lists",
+        "cluster/sdn/vnets/tenant100/subnets",
+        "nodes/node-a/sdn/zones",
+        "nodes/node-a/sdn/zones/evpn-prod/bridges",
+        "nodes/node-a/sdn/zones/evpn-prod/content",
+        "nodes/node-a/sdn/zones/evpn-prod/ip-vrf",
+        "nodes/node-a/sdn/vnets/tenant100/mac-vrf",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_collect_sdn_inventory_skips_subnet_request_for_unnamed_vnet() -> None:
+    px = _FakePx({"cluster/sdn/vnets": [{}]})
+
+    inventory = await collect_sdn_inventory_for_session(px, include_node_runtime=False)
+
+    assert len(inventory.vnets) == 1
+    assert inventory.vnets[0].vnet is None
+    assert inventory.subnets == []
+    assert all("/subnets" not in path for path in px.calls)
+
+
+@pytest.mark.asyncio
+async def test_sync_plugin_inventory_counts_each_missing_family_identity(monkeypatch) -> None:
+    import proxbox_api.services.sync.sdn as sdn_module
+
+    async def _unexpected_upsert(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("invalid plugin inventory rows must be skipped")
+
+    monkeypatch.setattr(sdn_module, "_plugin_upsert_counted", _unexpected_upsert)
+    inventory = SdnInventory(
+        endpoint_id=17,
+        endpoint_name="pve-a",
+        cluster_name="cluster-a",
+        controllers=[sdn_module.SdnControllerSchema()],
+        fabrics=[sdn_module.SdnFabricSchema()],
+        route_maps=[sdn_module.SdnRouteMapSchema()],
+        prefix_lists=[sdn_module.SdnPrefixListSchema()],
+        zones=[sdn_module.SdnZoneSchema()],
+        vnets=[sdn_module.SdnVNetSchema()],
+        subnets=[sdn_module.SdnSubnetSchema()],
+        node_status=[sdn_module.SdnNodeStatusSchema(kind="")],
+    )
+    counters = SdnSyncCounters()
+
+    await _sync_plugin_inventory(
+        object(),
+        inventory,
+        counters,
+        vnet_l2vpn_ids={},
+        subnet_prefix_ids={},
+    )
+
+    assert counters.skipped == 8
+
+
+@pytest.mark.asyncio
+async def test_sync_plugin_inventory_skips_all_families_without_endpoint(monkeypatch) -> None:
+    import proxbox_api.services.sync.sdn as sdn_module
+
+    async def _unexpected_upsert(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("plugin inventory without an endpoint must be skipped")
+
+    monkeypatch.setattr(sdn_module, "_plugin_upsert_counted", _unexpected_upsert)
+    counters = SdnSyncCounters()
+
+    await _sync_plugin_inventory(
+        object(),
+        SdnInventory(endpoint_id=None, endpoint_name="pve-a", cluster_name="cluster-a"),
+        counters,
+        vnet_l2vpn_ids={},
+        subnet_prefix_ids={},
+    )
+
+    assert counters.skipped == 1
+
+
+@pytest.mark.asyncio
+async def test_sync_plugin_inventory_preserves_resource_family_request_order(monkeypatch) -> None:
+    import proxbox_api.services.sync.sdn as sdn_module
+
+    kinds: list[str] = []
+
+    async def _capture_upsert(*_args: object, **kwargs: object) -> None:
+        kinds.append(str(kwargs["kind"]))
+
+    monkeypatch.setattr(sdn_module, "_plugin_upsert_counted", _capture_upsert)
+    inventory = SdnInventory(
+        endpoint_id=17,
+        endpoint_name="pve-a",
+        cluster_name="cluster-a",
+        controllers=[sdn_module.SdnControllerSchema(controller="controller-a")],
+        fabrics=[sdn_module.SdnFabricSchema(fabric="fabric-a", type="ospf")],
+        route_maps=[sdn_module.SdnRouteMapSchema(name="route-map-a")],
+        prefix_lists=[sdn_module.SdnPrefixListSchema(name="prefix-list-a")],
+        zones=[sdn_module.SdnZoneSchema(zone="zone-a")],
+        vnets=[sdn_module.SdnVNetSchema(zone="zone-a", vnet="vnet-a")],
+        subnets=[sdn_module.SdnSubnetSchema(vnet="vnet-a", subnet="10.0.0.0/24")],
+        node_status=[sdn_module.SdnNodeStatusSchema(node="node-a", kind="node-zone")],
+    )
+
+    await _sync_plugin_inventory(
+        object(),
+        inventory,
+        SdnSyncCounters(),
+        vnet_l2vpn_ids={("zone-a", "vnet-a"): 41},
+        subnet_prefix_ids={("vnet-a", "10.0.0.0/24"): 42},
+    )
+
+    assert kinds == [
+        "controller",
+        "fabric",
+        "route-map",
+        "prefix-list",
+        "zone",
+        "vnet",
+        "subnet",
+        "binding",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -739,3 +924,81 @@ async def test_sdn_bgp_projection_writes_bgp_objects_and_trace_bindings(monkeypa
     }
     assert "netbox_bgp.bgpsession" in binding_targets
     assert "netbox_bgp.bgppeergroup" in binding_targets
+
+
+@pytest.mark.asyncio
+async def test_sdn_fabric_sync_writes_a_protocol_that_the_plugin_advertises(monkeypatch) -> None:
+    """A plugin that advertises a newer fabric type receives it; the floor set is not a limit."""
+    import proxbox_api.services.sync.sdn as sdn_module
+
+    captured: list[dict[str, object]] = []
+    option_calls: list[str] = []
+
+    async def _capture_upsert(*_args: object, **kwargs: object) -> None:
+        captured.append(kwargs)
+
+    async def _options(_nb: object, path: str) -> object:
+        option_calls.append(path)
+        return {
+            "actions": {
+                "POST": {
+                    "fabric_type": {
+                        "choices": [
+                            {"value": "ospf", "display_name": "OSPF"},
+                            {"value": "openfabric", "display_name": "OpenFabric"},
+                        ]
+                    }
+                }
+            }
+        }
+
+    monkeypatch.setattr(sdn_module, "_plugin_upsert_counted", _capture_upsert)
+    monkeypatch.setattr(sdn_module, "rest_options_async", _options)
+    inventory = SdnInventory(
+        endpoint_id=17,
+        endpoint_name="pve-a",
+        cluster_name="cluster-a",
+        fabrics=[
+            sdn_module.SdnFabricSchema(fabric="first", type="openfabric"),
+            sdn_module.SdnFabricSchema(fabric="second", type="openfabric"),
+            sdn_module.SdnFabricSchema(fabric="third", type="isis"),
+        ],
+    )
+    counters = SdnSyncCounters()
+
+    await sdn_module._sync_plugin_fabrics(object(), inventory, counters, endpoint_id=17)
+
+    assert [call["payload"]["fabric_type"] for call in captured] == ["openfabric", "openfabric"]
+    assert counters.skipped == 1
+    assert option_calls == ["/api/plugins/proxbox/sdn-fabrics/"]
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        None,
+        {},
+        {"actions": {}},
+        {"actions": {"POST": {}}},
+        {"actions": {"POST": {"fabric_type": {"choices": "ospf"}}}},
+        {"actions": {"POST": {"fabric_type": {"choices": [{"value": ""}, "ospf"]}}}},
+    ],
+)
+def test_sdn_advertised_choices_are_empty_for_metadata_without_choices(metadata: object) -> None:
+    import proxbox_api.services.sync.sdn as sdn_module
+
+    assert sdn_module._advertised_choice_values(metadata, "fabric_type") == frozenset()
+
+
+@pytest.mark.asyncio
+async def test_sdn_fabric_choices_fall_back_to_the_floor_set(monkeypatch) -> None:
+    import proxbox_api.services.sync.sdn as sdn_module
+
+    async def _failing_options(_nb: object, _path: str) -> object:
+        raise RuntimeError("metadata is not available")
+
+    monkeypatch.setattr(sdn_module, "rest_options_async", _failing_options)
+
+    assert await sdn_module._plugin_fabric_type_choices(object()) == frozenset(
+        {"wireguard", "bgp", "vxlan", "ospf"}
+    )

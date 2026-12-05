@@ -64,6 +64,37 @@ def _parameter_names(
     )
 
 
+def _schema_property_names(document: dict[str, Any], raw_schema: Any) -> set[str]:
+    """Return every object property accepted through a composed request schema."""
+    schema = _resolve_object(document, raw_schema, "request schema")
+    names = (
+        set(schema.get("properties", {})) if isinstance(schema.get("properties"), dict) else set()
+    )
+    items = schema.get("items")
+    if isinstance(items, dict):
+        names.update(_schema_property_names(document, items))
+    for keyword in ("allOf", "anyOf", "oneOf"):
+        variants = schema.get(keyword, [])
+        if isinstance(variants, list):
+            for variant in variants:
+                names.update(_schema_property_names(document, variant))
+    return names
+
+
+def _request_body_names(document: dict[str, Any], operation: dict[str, Any]) -> list[str]:
+    request_body = operation.get("requestBody")
+    if not isinstance(request_body, dict):
+        return []
+    resolved = _resolve_object(document, request_body, "request body")
+    content = resolved.get("content")
+    if not isinstance(content, dict):
+        return []
+    media_type = content.get("application/json")
+    if not isinstance(media_type, dict) or not isinstance(media_type.get("schema"), dict):
+        return []
+    return sorted(_schema_property_names(document, media_type["schema"]))
+
+
 _HTTP_METHODS = ("delete", "get", "head", "options", "patch", "post", "put")
 
 
@@ -89,6 +120,29 @@ def _plugin_contract(document: dict[str, Any]) -> dict[str, dict[str, list[str]]
     return contract
 
 
+def _plugin_request_body_contract(
+    document: dict[str, Any],
+) -> dict[str, dict[str, list[str]]]:
+    """Return accepted JSON request keys for every writable plugin operation."""
+    paths = document.get("paths")
+    if not isinstance(paths, dict):
+        raise ValueError("OpenAPI document has no paths object")
+    contract: dict[str, dict[str, list[str]]] = {}
+    for path, raw_path_item in sorted(paths.items()):
+        if not str(path).startswith("/api/plugins/proxbox/"):
+            continue
+        path_item = _resolve_object(document, raw_path_item, "path item")
+        methods = {
+            method.upper(): names
+            for method in ("patch", "post", "put")
+            if isinstance(operation := path_item.get(method), dict)
+            and (names := _request_body_names(document, operation))
+        }
+        if methods:
+            contract[str(path)] = methods
+    return contract
+
+
 def generate_fixture(arguments: argparse.Namespace) -> dict[str, Any]:
     """Return a validated fixture document from parsed command-line arguments."""
     document = json.loads(arguments.openapi.read_text(encoding="utf-8"))
@@ -105,6 +159,7 @@ def generate_fixture(arguments: argparse.Namespace) -> dict[str, Any]:
             "generation_command": arguments.generation_command,
         },
         "paths": _plugin_contract(document),
+        "request_body_keys": _plugin_request_body_contract(document),
     }
 
 

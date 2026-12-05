@@ -517,7 +517,9 @@ separate from metric server configuration and does not read or mutate that
 configuration.
 
 `POST /proxmox/metrics/pull/query` resolves exactly one existing endpoint from
-the database or NetBox endpoint source. It accepts an exact `endpoint_id` or
+the local database endpoint source. Selecting `source=netbox` returns HTTP 422
+with `detail.reason=netbox_proxmox_credentials_unavailable`, because the plugin
+does not reveal Proxmox passwords or token values. The request accepts an exact `endpoint_id` or
 one selector (`target_name`, `target_domain`, or `target_ip_address`), optional bounded
 `object_ids`, `object_prefixes`, and `metric_names`, plus `start_time`,
 `history`, `local_only`, `max_rows`, and `max_response_bytes`. History requires

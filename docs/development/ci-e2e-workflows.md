@@ -52,7 +52,6 @@ separate and retain their existing validation.
 flowchart TD
     Push[Push / PR / manual run]
     Core[test\nruff + ty + compile + pytest]
-    Py311[test-py311-floor\ncompile + core pytest]
     Free[test-free-threaded\nrequired focused regression]
     Bind[Docker bind-host smoke\nraw + granian]
     Setup[setup\nbuild E2E matrix]
@@ -63,7 +62,6 @@ flowchart TD
     E2E[e2e-docker\ntransport x NetBox version matrix]
 
     Push --> Core
-    Push --> Py311
     Push --> Free
     Push --> Bind
     Push --> Setup
@@ -173,7 +171,7 @@ sequenceDiagram
     Tag->>WF: vX.Y.ZrcN
     WF->>WF: Validate pyproject + uv.lock + tag
     WF->>TP: Upload proxbox-api
-    WF->>TP: Reinstall exact package on Python 3.12 and 3.13
+    WF->>TP: Reinstall the exact package on Python 3.13
     WF->>WF: Run lint, type, compile, import, schema, pytest checks
 
     Tag->>WF: published GitHub Release for vX.Y.Z or vX.Y.Z.postN

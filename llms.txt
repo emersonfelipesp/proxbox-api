@@ -202,7 +202,7 @@ uv run mkdocs build --strict
 
 ## 11) Quick factual references
 
-- Python target: `>=3.11`
+- Python target: `>=3.13,<3.14`
 - API framework: FastAPI
 - Proxmox client: `proxmox-sdk`
 - NetBox client facade: `netbox-sdk`

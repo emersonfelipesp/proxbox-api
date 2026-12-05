@@ -1,5 +1,16 @@
 # proxbox-api Project Guide
 
+## Python support
+
+The root distribution requires Python 3.13 and retains its existing Python
+3.14 upper bound. The separately packaged reconciliation extension and Proxmox
+mock also require Python 3.13. Python 3.12 is not a supported target.
+
+Portable GitHub workflows use Python 3.13. The Gitea workflows remain on the
+`ci-untrusted-python312` runner until the tracked Python 3.13 runner successor
+is available; do not treat that retained infrastructure selector as package
+support or relabel its runner identity.
+
 
 ## Interactive Execution Boundary
 
@@ -89,10 +100,11 @@ Provenance sidecars detect corruption; they do not authenticate an artifact,
 because another process running as the same operating-system user can forge the
 artifact and its digest. Production therefore keeps runtime code generation off.
 
-- **`netbox-proxbox` 0.0.33.post4 (paired release)** — the NetBox plugin that
+- **`netbox-proxbox` 0.0.33.post7 (compatible published release)** — the NetBox plugin that
   consumes this backend. Source:
   <https://github.com/emersonfelipesp/netbox-proxbox>. The current release
-  pairing is `netbox-proxbox 0.0.33.post4 ... proxbox-api 0.0.33.post3 ... proxmox-sdk 0.0.16.post1 ... netbox-sdk 0.0.13`.
+  pairing is `netbox-proxbox 0.0.33.post7 ... proxbox-api 0.0.34 ... proxmox-sdk 0.0.16.post3 ... netbox-sdk 0.0.13`.
+  The reciprocal plugin declaration moves in the netbox-proxbox release that follows this backend release.
   `proxbox-api 0.0.19` ships Proxmox SDN sync collectors, NetBox L2VPN,
   RouteTarget, Prefix reconcile, plugin inventory reconciliation, and
   VM-interface reconcile idempotency hardening. Operational-verb routes (start/stop/snapshot/migrate)
@@ -184,7 +196,7 @@ Open the nearest scoped guide for the code you are changing.
 
 - `proxbox_api/`: FastAPI package, session factories, schemas, routes, sync services, code generation, and shared utilities.
 - `proxbox-reconcile-rs/`: optional PyO3/maturin Rust package for VM operation-queue reconciliation parity testing and opt-in execution.
-- `proxmox-mock/`: Standalone `proxmox-mock-api` dev-dependency package (editable install from `pyproject.toml` `[tool.uv.sources]`). Used in tests as the mock Proxmox server. Note: `proxmox-sdk` is an **external pinned package** (`proxmox-sdk==0.0.16.post1` in `pyproject.toml`), not a local subdirectory.
+- `proxmox-mock/`: Standalone `proxmox-mock-api` dev-dependency package (editable install from `pyproject.toml` `[tool.uv.sources]`). Used in tests as the mock Proxmox server. Note: `proxmox-sdk` is an **external pinned package** (`proxmox-sdk==0.0.16.post3` in `pyproject.toml`), not a local subdirectory.
 - `nextjs-ui/`: Next.js frontend used to manage one NetBox endpoint and multiple Proxmox endpoints.
 - `tests/`: Unit, integration, and end-to-end tests for the backend package.
 - `benchmarks/`: local benchmark helpers, including VM reconciliation queue datasets and timers.
@@ -357,7 +369,7 @@ Key route groups mounted in `proxbox_api/app/factory.py`:
 
 ## Dependencies
 
-- Runtime: `fastapi[standard]`, `proxmox-sdk==0.0.16.post1` (external PyPI package), `netbox-sdk==0.0.13` (external PyPI package), `sqlmodel`, `aiosqlite`, `cryptography`, `bcrypt`, `asyncssh>=2.20.0,<3.0.0`. The service continues to pass `NETBOX_SCHEMA_VERSION = "4.6"` explicitly because its certified deployment matrix ends at NetBox 4.6.6; the SDK's 4.7 fallback default is therefore not selected.
+- Runtime: `fastapi[standard]`, `proxmox-sdk==0.0.16.post3` (external PyPI package), `netbox-sdk==0.0.13` (external PyPI package), `sqlmodel`, `aiosqlite`, `cryptography`, `bcrypt`, `asyncssh>=2.20.0,<3.0.0`. The service continues to pass `NETBOX_SCHEMA_VERSION = "4.6"` explicitly because its certified deployment matrix ends at NetBox 4.6.6; the SDK's 4.7 fallback default is therefore not selected.
 - Tests: `pytest`, `httpx`, `playwright`, `pytest-cov`, `pytest-asyncio`, `pytest-xdist`
 - Docs: `mkdocs`, `mkdocs-material`, `mkdocs-static-i18n`
 
@@ -590,7 +602,7 @@ See `proxbox_api/types/CLAUDE.md` for complete typing guidelines.
 VM reconciliation uses the Proxmox VE 9.3 `(cluster-id, uid)` pair before the
 legacy endpoint, VMID, type, and NetBox-cluster chain when both values are
 available. Guest UIDs must match `[a-z2-7]{20}`; malformed values are treated as
-absent. Extraction must remain compatible with `proxmox-sdk==0.0.16.post1` Pydantic
+absent. Extraction must remain compatible with `proxmox-sdk==0.0.16.post3` Pydantic
 extras and later typed attributes or `cluster_id` aliases.
 
 An exact stable-UID match remains subject to the existing NetBox cross-cluster
@@ -770,13 +782,12 @@ ratchet; 85% remains the long-term target rather than the current gate.
   The checked-in Gitea workflows include untrusted validation plus audited
   package publication and deployment controls. Documentation must not expose
   private runner inventory, credentials, control-plane addresses, or secret values.
-- Release validation: the TestPyPI and PyPI candidate jobs use two xdist
-  workers with `--dist loadgroup` and retain `--durations=20`. Python 3.13
-  remains the branch-coverage leg and uploads `coverage.xml` for 14 days
+- Release validation: the TestPyPI and PyPI candidate jobs use Python 3.13 with
+  two xdist workers, `--dist loadgroup`, and `--durations=20`. They retain
+  branch coverage and upload `coverage.xml` for 14 days
   without rendering the full terminal missing-lines report. Because coverage's
   `sysmon` core cannot measure branches on Python 3.13, these jobs use the
   default core instead of requesting `COVERAGE_CORE=sysmon` and falling back.
-  Python 3.12 validates compatibility without duplicate coverage collection.
 - Exclusions: only `proxbox_api/generated/` (machine-generated schema output) and
   `proxbox_api/e2e/` (support code exercised by the separate Docker E2E matrix).
 - Included: database, code-generation, testing helpers used by the core suite,
@@ -853,8 +864,8 @@ declared locked environment does not include `pytest-timeout`, so
 `--timeout=60` is unsupported and must not be reported as a passing gate. Do
 not install an unlocked timeout plugin to make that argument available. This
 documentation correction does not change any CI command, test selection, or
-workflow timeout. Native Python 3.12 qualification must still pass for the
-actual candidate; a supported local Python 3.13 run is separate evidence.
+workflow timeout. Native Python 3.13 qualification must pass for the actual
+candidate.
 
 ### Configuration Control and Change Management
 
@@ -944,6 +955,8 @@ When `OTEL_SDK_DISABLED=true`, each factory copies the caller mapping and disabl
 
 Native exporter privacy processors redact concrete HTTP paths and query values and remove arbitrary exception messages and stack traces while retaining route templates and error classification. Install caller-owned log redaction before caller-owned exporters; existing exporter order is preserved. Keep the standalone mock privacy helper independent of `proxbox_api`.
 
+The backend and standalone mock declare `opentelemetry-api>=1.44.0` and `opentelemetry-sdk>=1.44.0`. Their telemetry compatibility layer uses the public `opentelemetry.logs` and `opentelemetry.sdk.logs` namespaces when available. It uses guarded legacy namespace fallbacks for older supported releases. Never import an OpenTelemetry `_internal` module. CI must build the proxbox-api wheel, test the declared 1.44.0 floor, and install it with highest unlocked dependency resolution on CPython 3.13.14. It must import `proxbox_api.main` outside the source tree and exercise telemetry privacy setup. This gate prevents the lock file from hiding an incompatible dependency release.
+
 ## Merged Guidance (from former AGENTS.md)
 
 # proxbox-api Agent Index
@@ -998,7 +1011,7 @@ by installing a replacement package that bundles the updated schema.
 
 ## Certified Stack Pairing
 
-Current release pairing: `netbox-proxbox 0.0.33.post4 ... proxbox-api 0.0.33.post3 ... proxmox-sdk 0.0.16.post1 ... netbox-sdk 0.0.13`.
+Current release pairing: `netbox-proxbox 0.0.33.post7 ... proxbox-api 0.0.34 ... proxmox-sdk 0.0.16.post3 ... netbox-sdk 0.0.13`. The reciprocal plugin declaration moves in the netbox-proxbox release that follows this backend release.
 
 Proxmox node Device names use the effective endpoint/global
 `node_device_name_template`. Keep the Proxmox short node name in API paths and
@@ -1113,7 +1126,7 @@ Benchmark fixtures must retain `sync_state_fields` so endpoint-first identity is
 actually exercised. Treat synthetic timings as planner evidence only; cache,
 executor, and concurrency changes require complete staging measurements.
 
-If you edit `proxmox-mock/` (the local `proxmox-mock-api` dev package), run its own tests inside that directory. Note: `proxmox-sdk` is an **external pinned package** (`proxmox-sdk==0.0.16.post1`); there is no local `proxmox-sdk/` subdirectory in this repo.
+If you edit `proxmox-mock/` (the local `proxmox-mock-api` dev package), run its own tests inside that directory. Note: `proxmox-sdk` is an **external pinned package** (`proxmox-sdk==0.0.16.post3`); there is no local `proxmox-sdk/` subdirectory in this repo.
 
 SDN support lives in `proxbox_api/routes/proxmox/sdn.py` and
 `proxbox_api/services/sync/sdn.py`. Keep it read-only against Proxmox: the

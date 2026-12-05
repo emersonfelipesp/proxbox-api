@@ -28,10 +28,10 @@ secret values, and private runner inventories.
 | `ci.yml` | Push to `main` or a `v*` tag; PR to `main`, `develop`, or `testing`; Release published; manual dispatch | Lint (ruff), compile, import smoke checks, run the non-E2E core suite with the enforced 65.40% branch-inclusive coverage ratchet and retained XML report, build the real prepared release sdist and its extracted Docker context with `--network=none`, then run the E2E Docker matrix (dev or pypi mode). Docker-backed E2E runs with the `mock_http` marker; the in-process MockBackend pass runs separately. |
 | `docs.yml` | Push to `main` | Builds MkDocs site and deploys to GitHub Pages |
 | `docker-hub-publish.yml` | Called by `publish-testpypi.yml` on Release, or manual dispatch | Builds and pushes Alpine-based Docker images to Docker Hub: raw (uvicorn), nginx (nginx+mkcert+uvicorn), granian (granian+mkcert), plus experimental PyO3/Rust variants |
-| `publish-testpypi.yml` | RC tag push or RC-only manual dispatch; GitHub Release published | Builds the exact tagged source on GitHub, validates its wheel and sdist on Python 3.12/3.13, and publishes the same artifacts. Candidate validation uses two xdist workers with loadgroup isolation; Python 3.13 keeps branch coverage, uploads XML evidence for 14 days, and retains duration telemetry while omitting the terminal missing-lines report. `rcN` versions publish to TestPyPI; final/post releases publish to PyPI, then publish Docker images and run post-publish E2E. |
+| `publish-testpypi.yml` | RC tag push or RC-only manual dispatch; GitHub Release published | Builds the exact tagged source on GitHub, validates its wheel and sdist on Python 3.13, and publishes the same artifacts. Candidate validation uses two xdist workers with loadgroup isolation, keeps branch coverage, uploads XML evidence for 14 days, and retains duration telemetry while omitting the terminal missing-lines report. `rcN` versions publish to TestPyPI; final/post releases publish to PyPI, then publish Docker images and run post-publish E2E. |
 | `publish-proxmox-mock.yml` | GitHub Release published | Builds the standalone mock package once, publishes the same artifacts to TestPyPI, validates the uploaded wheel with a detached copy of the standalone behavioral tests in an isolated environment, and publishes the original artifacts to PyPI. Existing-version collisions fail instead of accepting unknown index content. It never builds or publishes an image. |
 | `publish-proxmox-mock-image.yml` | Manual dispatch with exact version | Requires the protected `standalone-mock-production` environment and a fully populated immutable release manifest, then builds qualified Debian/glibc images for `linux/amd64` and `linux/arm64` and assembles the versioned index from the current run's captured image digests. |
-| `rust-reconcile.yml` | Push / PR to `main`, `testing`, or `v*`; manual dispatch | Runs Rust unit tests for `proxbox-reconcile-rs`, installs the local native extension, runs strict Rust/Python reconciliation parity tests, and builds wheel artifacts across the supported POSIX Linux/macOS runtimes for Python 3.12 and 3.13. Windows is not a supported service runtime because safety-critical state uses POSIX advisory locks. |
+| `rust-reconcile.yml` | Push / PR to `main`, `testing`, or `v*`; manual dispatch | Runs Rust unit tests for `proxbox-reconcile-rs`, installs the local native extension, runs strict Rust/Python reconciliation parity tests, and builds wheel artifacts across the supported POSIX Linux/macOS runtimes for Python 3.13. Windows is not a supported service runtime because safety-critical state uses POSIX advisory locks. |
 | `nightly-schema-refresh.yml` | Scheduled (nightly) | Runs `scripts/refresh_schemas.py` and opens a PR if schemas changed |
 | `release-docker-verify.yml` | Called after successful Docker publication / manual dispatch | Pulls and smoke-tests every published standard and experimental Docker tag only after the release publication workflow succeeds. |
 
@@ -65,7 +65,6 @@ implement this scheduling policy.
 ```
 ci.yml (push/PR — dev mode E2E only)
 ├── test
-├── test-py311-floor
 ├── test-free-threaded (required focused regression)
 ├── docker-bind-smoke  (raw + granian bind-host startup checks)
 ├── setup             (generates E2E matrix)
@@ -89,8 +88,8 @@ focused dependencies needed to import and run the probe, compiles the package,
 and runs `scripts.verify_free_threaded_auth_heartbeat`. Do not expand it
 to the full pytest suite until the SQLAlchemy C-extension event-registry teardown
 no longer segfaults during `engine.dispose()` on free-threaded Python. The job is
-a forward-compatibility probe; supported production and complete-test runtimes
-remain Python 3.12 and 3.13.
+a forward-compatibility probe; the supported production and complete-test runtime
+is Python 3.13.
 
 rust-reconcile.yml
 ├── test         (cargo test --no-default-features, local native install, strict parity)
@@ -101,12 +100,12 @@ ci.yml (release event — both dev + pypi modes)
 
 publish-testpypi.yml (staged package release)
 ├── prepare-release         (validate tag/version; build exact tagged wheel + sdist)
-├── validate-built-artifacts (install exact wheel + sdist on py3.12/3.13)
+├── validate-built-artifacts (install exact wheel + sdist on py3.13)
 ├── TestPyPI lane
 │   ├── publish-testpypi   (needs: prepare-release + validate-built-artifacts)
-│   └── validate-testpypi  (needs: prepare-release + publish-testpypi; installs package from TestPyPI across py3.12/3.13, then runs local checks)
+│   └── validate-testpypi  (needs: prepare-release + publish-testpypi; installs package from TestPyPI on py3.13, then runs local checks)
 └── PyPI lane
-    ├── validate-pypi-candidate (needs: prepare-release + validate-built-artifacts; local checks across py3.12/3.13)
+    ├── validate-pypi-candidate (needs: prepare-release + validate-built-artifacts; local checks on py3.13)
     ├── e2e-pre-publish         (needs: prepare-release + validate-built-artifacts; dev deps — proxbox-api local build + DEV_OVERRIDES; same 20-minute NetBox readiness gate)
     ├── publish-pypi            (needs: prepare-release + validate-pypi-candidate + e2e-pre-publish)
     ├── validate-pypi           (needs: prepare-release + publish-pypi; installs package from PyPI)

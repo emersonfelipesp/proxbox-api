@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from proxbox_api.logger import logger
 from proxbox_api.netbox_rest import rest_list_async, rest_reconcile_async
 from proxbox_api.proxmox_to_netbox.models import NetBoxReplicationSyncState
 from proxbox_api.services.proxmox_helpers import get_cluster_replication
@@ -19,6 +20,17 @@ from proxbox_api.services.sync.individual.helpers import (
     get_serialized_first_record,
 )
 from proxbox_api.services.sync.vm_helpers import record_id
+
+_PLUGIN_REPLICATION_JOB_TYPES = frozenset({"local"})
+
+
+def _find_replication(
+    replications: list[dict[str, object]], replication_id: str
+) -> dict[str, object] | None:
+    for replication in replications:
+        if str(replication.get("id", "")) == replication_id:
+            return replication
+    return None
 
 
 async def _resolve_node_id(nb: object, node_name: str | None) -> int | None:
@@ -44,7 +56,7 @@ async def _build_replication_dry_run_result(
     replication_id: str,
     proxmox_resource: dict[str, object],
     vm_type: str = "qemu",
-) -> dict:
+) -> dict[str, object]:
     vm_record, _ = await ensure_vm_record(
         nb,
         px,
@@ -82,7 +94,7 @@ async def sync_replication_individual(
     vm_type: str = "qemu",
     auto_create_vm: bool = True,
     dry_run: bool = False,
-) -> dict:
+) -> dict[str, object]:
     """Sync a single Replication from Proxmox to NetBox.
 
     Args:
@@ -105,11 +117,7 @@ async def sync_replication_individual(
     except Exception:
         replications = []
 
-    target_replication = None
-    for rep in replications:
-        if str(rep.get("id", "")) == replication_id:
-            target_replication = rep
-            break
+    target_replication = _find_replication(replications, replication_id)
 
     if not target_replication:
         return {
@@ -139,6 +147,23 @@ async def sync_replication_individual(
         "replication_data": target_replication,
         "proxmox_last_updated": now.isoformat(),
     }
+
+    job_type = str(target_replication.get("type") or "").strip().lower()
+    if job_type not in _PLUGIN_REPLICATION_JOB_TYPES:
+        logger.warning(
+            "Skipping replication %s with unsupported job type %s",
+            replication_id,
+            job_type or "missing",
+        )
+        return build_sync_response(
+            object_type="replication",
+            action="skipped",
+            proxmox_resource=proxmox_resource,
+            netbox_object=None,
+            dry_run=dry_run,
+            dependencies_synced=[],
+            error=None,
+        )
 
     if dry_run:
         return await _build_replication_dry_run_result(
@@ -196,7 +221,7 @@ async def sync_replication_individual(
             "replication_id": target_replication.get("id"),
             "guest": target_replication.get("guest"),
             "target": target_replication.get("target"),
-            "job_type": target_replication.get("type"),
+            "job_type": job_type,
             "schedule": target_replication.get("schedule"),
             "rate": target_replication.get("rate"),
             "comment": target_replication.get("comment"),

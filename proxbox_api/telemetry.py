@@ -5,11 +5,19 @@ import threading
 from weakref import WeakSet
 
 from fastapi.telemetry import TelemetryConfig
-from opentelemetry import _logs, trace
-from opentelemetry._logs._internal import ProxyLoggerProvider
+from opentelemetry import trace
 from opentelemetry.context import Context
-from opentelemetry.sdk._logs import LoggerProvider, LogRecordProcessor, ReadWriteLogRecord
 from opentelemetry.sdk.trace import Span, SpanProcessor, TracerProvider
+
+try:
+    from opentelemetry import logs as otel_logs
+except ImportError:  # OpenTelemetry API before 1.46
+    from opentelemetry import _logs as otel_logs
+
+try:
+    from opentelemetry.sdk.logs import LoggerProvider, LogRecordProcessor, ReadWriteLogRecord
+except ImportError:  # OpenTelemetry SDK before 1.46
+    from opentelemetry.sdk._logs import LoggerProvider, LogRecordProcessor, ReadWriteLogRecord
 
 _log_providers: WeakSet[LoggerProvider] = WeakSet()
 _trace_providers: WeakSet[TracerProvider] = WeakSet()
@@ -28,7 +36,7 @@ class ExceptionPrivacyProcessor(LogRecordProcessor):
                 attributes.pop("exception.stacktrace", None)
                 log_record.log_record.attributes = attributes
 
-    def shutdown(self) -> None:
+    def shutdown(self, timeout_millis: int = 30000) -> None:  # noqa: ARG002
         """No resources are owned by this processor."""
 
     def force_flush(self, timeout_millis: int = 30000) -> bool:  # noqa: ARG002
@@ -46,7 +54,7 @@ class RequestPrivacyProcessor(SpanProcessor):
             if key in (span.attributes or {}):
                 span.set_attribute(key, "REDACTED")
 
-    def shutdown(self) -> None:
+    def shutdown(self, timeout_millis: int = 30000) -> None:  # noqa: ARG002
         """No resources are owned by this processor."""
 
     def force_flush(self, timeout_millis: int = 30000) -> bool:  # noqa: ARG002
@@ -76,12 +84,19 @@ def _environment_export(config: TelemetryConfig, signal: str) -> bool:
     )
 
 
+def _is_proxy_logger_provider(provider: object) -> bool:
+    """Identify the unconfigured provider without importing a private class."""
+    return type(provider).__name__ == "ProxyLoggerProvider"
+
+
 def _configure_logs(config: TelemetryConfig) -> None:
-    logger = config.get("logger_provider") or _logs.get_logger_provider()
-    if isinstance(logger, ProxyLoggerProvider) and _environment_export(config, "LOGS"):
+    logger = config.get("logger_provider")
+    if logger is None:
+        logger = otel_logs.get_logger_provider()
+    if _is_proxy_logger_provider(logger) and _environment_export(config, "LOGS"):
         logger = LoggerProvider()
-        _logs.set_logger_provider(logger)
-        logger = _logs.get_logger_provider()
+        otel_logs.set_logger_provider(logger)
+        logger = otel_logs.get_logger_provider()
     if isinstance(logger, LoggerProvider) and logger not in _log_providers:
         logger.add_log_record_processor(ExceptionPrivacyProcessor())
         _log_providers.add(logger)

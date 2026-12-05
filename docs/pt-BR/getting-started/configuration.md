@@ -272,7 +272,7 @@ pveum acl modify / --users netbox@pam --roles NetBoxReadOnly --propagate 1
 - A sessao NetBox e derivada do endpoint NetBox armazenado.
 - O valor `verify_ssl` do endpoint NetBox tambem e usado nas buscas de plugin settings, entao certificados self-signed funcionam de forma consistente quando a verificacao esta desabilitada.
 - As sessoes Proxmox usam por padrao registros de endpoint do banco local.
-- O modo legado (`source=netbox`) continua suportado na dependencia de sessoes Proxmox.
+- A aquisicao de sessoes Proxmox aceita somente a fonte de endpoints do banco de dados local. Requisicoes com `source=netbox` falham com HTTP 422 e `detail.reason=netbox_proxmox_credentials_unavailable`, pois o serializer de endpoints do plugin nunca retorna senhas nem valores de token do Proxmox.
 - `ProxmoxSessionsDep` usa aquisicao estrita de todos os endpoints. As leituras agregadas do resumo de firewall e dos modelos de CPU do datacenter usam aquisicao parcial: os dados dos endpoints saudaveis mantem o corpo como lista no nivel superior, enquanto `X-Proxbox-Endpoint-Errors` fornece a quantidade limitada de falhas e ate 20 IDs de endpoint, sem nomes ou mensagens. A falha de todos os endpoints continua retornando erro HTTP.
 
 ## Resolucao de tunaveis em runtime
@@ -461,6 +461,10 @@ export PROXBOX_ENCRYPTION_KEY="<cole a chave aqui>"
 
 Ou defina na pagina de configuracoes do plugin no NetBox em **Encryption** → **Encryption key**.
 
+### Atestacao do status de criptografia
+
+`GET /admin/encryption/status` retorna `configured` e `source` junto com a atestacao de rotacao de chave usada pelo netbox-proxbox. `attestation_version` e `1`. `active_key_source` identifica de forma fiel a fonte que forneceu a chave ativa (`env`, `plugin` ou `local`), ou e `null` quando nenhuma chave esta configurada. A rotacao da chave do plugin aceita somente as fontes independentes `env` e `local`; ela rejeita `plugin` e `null`. `encrypted_credentials_verified` e `true` somente quando toda credencial armazenada com prefixo `enc:` pode ser descriptografada com a chave ativa. Um conjunto vazio de credenciais criptografadas e considerado verificado. O campo e `false` quando qualquer ciphertext nao pode ser descriptografado ou quando existe ciphertext sem uma chave ativa. O plugin tambem exige que esse campo seja o booleano literal `true`. A resposta nunca contem material de chave nem valores de credenciais.
+
 ### Compatibilidade retroativa
 
 Se as credenciais ja estavam armazenadas em texto puro antes da criptografia ser ligada, elas continuam funcionando — `decrypt_value` retorna o valor inalterado quando nenhum prefixo `enc:` esta presente. Elas sao recriptografadas na proxima vez que o endpoint for salvo.
@@ -470,6 +474,8 @@ Se a chave de criptografia mudar depois das credenciais ja terem sido criptograf
 ## OpenTelemetry
 
 Todas as aplicações Python deste repositório usam `fastapi[standard]==0.143.0`, incluindo o backend, o agente Firecracker e o mock Proxmox independente. O FastAPI registra traces HTTP nativos, métricas de requisições, logs de validação/erros e traces e logs de WebSocket. Este projeto público não configura nenhum endpoint de coletor. A exportação automática nativa fica desativada por padrão. Ela exige uma ativação explícita e um endpoint OTLP HTTP/protobuf escolhido pelo operador antes da inicialização:
+
+O backend e o mock independente aceitam `opentelemetry-api>=1.44.0` e `opentelemetry-sdk>=1.44.0`. Eles preferem os namespaces públicos de logging das versões atuais e mantêm compatibilidade protegida com os namespaces legados das versões anteriores aceitas. O projeto não importa módulos `_internal` do OpenTelemetry. O CI verifica o piso declarado 1.44.0 e as versões mais novas permitidas pelos metadados do pacote. Esses testes do wheel são executados independentemente do arquivo de lock.
 
 ```sh
 export FASTAPI_OTEL_AUTO_CONFIGURE=true

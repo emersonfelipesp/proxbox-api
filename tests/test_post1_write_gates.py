@@ -551,6 +551,47 @@ def test_encryption_key_replacement_allowed_without_ciphertext(env, key_writes):
     assert key_writes.call_count == 2
 
 
+def test_encryption_status_attests_local_key_and_empty_credential_set(
+    env: SimpleNamespace,
+) -> None:
+    credentials.set_local_encryption_key("synthetic-local-attestation-key")
+
+    response = env.client.get("/admin/encryption/status")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "configured": True,
+        "source": "local",
+        "attestation_version": 1,
+        "active_key_source": "local",
+        "encrypted_credentials_verified": True,
+    }
+
+
+def test_encryption_status_fails_attestation_when_any_ciphertext_is_invalid(
+    env: SimpleNamespace,
+) -> None:
+    credentials.set_local_encryption_key("synthetic-local-attestation-key")
+    valid_ciphertext = credentials.encrypt_value("synthetic-valid-credential")
+    valid_id = _endpoint(env, "valid-attestation-row", False)
+    invalid_id = _endpoint(env, "invalid-attestation-row", False)
+    with Session(env.engine) as session:
+        valid_endpoint = session.get(ProxmoxEndpoint, valid_id)
+        invalid_endpoint = session.get(ProxmoxEndpoint, invalid_id)
+        assert valid_endpoint is not None and invalid_endpoint is not None
+        valid_endpoint.password = valid_ciphertext
+        invalid_endpoint.token_value = "enc:invalid-ciphertext"
+        session.add(valid_endpoint)
+        session.add(invalid_endpoint)
+        session.commit()
+
+    response = env.client.get("/admin/encryption/status")
+
+    assert response.status_code == 200
+    assert response.json()["encrypted_credentials_verified"] is False
+    assert response.json()["active_key_source"] == "local"
+
+
 def test_inflight_credential_commit_rejects_replaced_key(env, monkeypatch, tmp_path):
     key_file = tmp_path / "coordinated-encryption.key"
     monkeypatch.delenv("PROXBOX_ENCRYPTION_KEY", raising=False)

@@ -275,7 +275,7 @@ pveum acl modify / --users netbox@pam --roles NetBoxReadOnly --propagate 1
 - NetBox sessions are derived from the single stored NetBox endpoint.
 - The NetBox endpoint `verify_ssl` value is reused by plugin-settings fetches, so self-signed NetBox certificates work consistently when verification is disabled.
 - Proxmox sessions default to local database endpoint records.
-- Legacy source mode (`source=netbox`) is still supported in Proxmox session dependency behavior.
+- Proxmox session acquisition accepts only the local database endpoint source. Requests with `source=netbox` fail with HTTP 422 and `detail.reason=netbox_proxmox_credentials_unavailable`, because the plugin endpoint serializer intentionally never returns Proxmox passwords or token values.
 - `ProxmoxSessionsDep` uses strict all-endpoint acquisition. The firewall summary and datacenter CPU-model aggregate reads opt into partial acquisition: healthy endpoint data keeps the existing top-level list body, while `X-Proxbox-Endpoint-Errors` provides the bounded failure count and up to 20 endpoint IDs without names or messages. All-endpoint failure remains an HTTP error.
 
 ## Authentication
@@ -611,6 +611,10 @@ export PROXBOX_ENCRYPTION_KEY="<paste key here>"
 
 Or set it in the NetBox plugin settings page under **Encryption** → **Encryption key**.
 
+### Encryption status attestation
+
+`GET /admin/encryption/status` returns `configured` and `source` together with the key-rotation attestation consumed by netbox-proxbox. `attestation_version` is `1`. `active_key_source` truthfully identifies the source that supplied the active key (`env`, `plugin`, or `local`), or is `null` when no key is configured. Plugin key rotation accepts only the independent `env` and `local` sources; it rejects `plugin` and `null`. `encrypted_credentials_verified` is `true` only when every stored `enc:` credential decrypts with the active key. An empty encrypted-credential set is considered verified. The field is `false` when any ciphertext cannot be decrypted or ciphertext exists without an active key. The plugin additionally requires this field to be the boolean literal `true`. The response never contains key material or credential values.
+
 ### Backwards compatibility
 
 If credentials were stored in plaintext before encryption was enabled, they continue to work — `decrypt_value` returns them unchanged when no `enc:` prefix is found. They are re-encrypted the next time the endpoint is saved.
@@ -620,6 +624,8 @@ If the encryption key changes after credentials were already encrypted, proxbox-
 ## OpenTelemetry
 
 All Python applications in this repository use `fastapi[standard]==0.143.0`, including the backend, Firecracker host agent, and standalone Proxmox mock. FastAPI records native HTTP traces, request metrics, validation/error logs, and WebSocket traces and logs. No collector endpoint is configured by this public project. Native automatic export is disabled by default. It requires explicit native opt-in and an operator-selected OTLP HTTP/protobuf endpoint before startup:
+
+The backend and standalone mock support `opentelemetry-api>=1.44.0` and `opentelemetry-sdk>=1.44.0`. They prefer the public logging namespaces of current releases and retain guarded compatibility with the legacy namespaces of older supported releases. The project does not import OpenTelemetry `_internal` modules. CI verifies the declared 1.44.0 floor and the newest dependency versions allowed by package metadata. These wheel tests run independently of the lock file.
 
 ```sh
 export FASTAPI_OTEL_AUTO_CONFIGURE=true

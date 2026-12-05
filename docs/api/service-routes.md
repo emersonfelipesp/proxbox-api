@@ -331,6 +331,18 @@ reads only the network configuration from it.
 | `GET` | `/cloud/vm/templates` | Discover live QEMU Cloud-Init templates from Proxmox |
 | `GET` | `/cloud/vm/{vmid}/disks` | List parsed live QEMU disk configuration for one endpoint and node |
 | `POST` | `/cloud/vm/{vmid}/disks/move` | Move one QEMU disk with the Proxmox `move_disk` API and optionally wait for its task |
+| `POST` | `/cloud/vm/clone` | Clone a QEMU template without Cloud-Init configuration and leave it stopped |
+| `PATCH` | `/cloud/vm/{vmid}/hardware` | Edit allowlisted CPU, memory, agent, and network-device fields without lifecycle actions |
+| `GET` | `/cloud/vm/{vmid}/guest/identity` | Read guest-agent ping, host name, and interface inventory |
+| `POST` | `/cloud/vm/{vmid}/guest/identity` | Write fixed Debian ifupdown identity files while every virtual link is down |
+| `GET` | `/cloud/vm/{vmid}/guest/packages/versions` | Run fixed `pveversion --verbose` argv through the guest agent |
+| `POST` | `/cloud/vm/{vmid}/guest/packages/upgrade` | Start a tracked fixed-argv Debian package upgrade |
+| `GET` | `/cloud/vm/{vmid}/guest/packages/upgrade/{operation_id}` | Read package-upgrade state and its redacted 16 KiB output tail |
+| `GET` | `/cloud/cluster/{endpoint_id}/status` | Read normalized standalone or cluster status and version compatibility data |
+| `POST` | `/cloud/cluster/{endpoint_id}/create` | Create a cluster on a confirmed standalone endpoint |
+| `POST` | `/cloud/cluster/{endpoint_id}/join` | Join a guest-free standalone endpoint using a peer's stored password credential |
+| `GET` | `/cloud/cluster/operations/{operation_id}` | Reconcile an endpoint-bound durable cluster create or join operation |
+| `POST` | `/cloud/cluster/operations/{operation_id}/acknowledge` | Close a human-repaired `recovery_required` cluster operation without issuing a Proxmox write |
 | `GET` | `/cloud/nodes/{node}/network` | List node network interfaces and explicit staged changes |
 | `DELETE` | `/cloud/nodes/{node}/network/pending` | Discard staged node network changes after the endpoint write gate |
 | `POST` | `/cloud/nodes/{node}/network/{iface}/vlan-aware` | Stage and optionally apply a bridge VLAN-aware change |
@@ -389,6 +401,79 @@ and returns the bounded diff that was discarded. This contract depends on the
 full-response envelope API in `proxmox-sdk 0.0.16.post2`; release and install the
 SDK before releasing this proxbox-api change. The route does not add a database
 migration.
+The template clone route accepts no Cloud-Init payload and never writes a
+Cloud-Init key or drive. It reuses the provisioning route's source-node,
+cross-node storage, and disk-relocation rules. An omitted VMID is allocated
+through `cluster/nextid`; a collision at clone dispatch remains a typed conflict
+instead of being retried. The response reports the clone, relocation, and tag
+task UPIDs and always reports `status="stopped"`. The route does not invoke a
+start operation.
+
+Virtual hardware updates read the current QEMU status and configuration before
+writing. Every configuration PUT includes the digest returned by that read. A
+digest conflict returns HTTP 409 and is never retried. CPU model, core count,
+socket count, and memory changes require an explicit `stopped` status; missing,
+unknown, or malformed status is a refusal. Network edits parse the existing
+`netN` string, preserve the
+model and MAC identity token exactly, and replace only explicitly requested
+`link_down`, `bridge`, or `tag` options. A link-down change is permitted while
+the VM runs. Post-clone tag writes also re-read and submit the current digest.
+No hardware route stops or starts the VM.
+
+Guest identity writes require a running VM, a successful guest-agent ping,
+`link_down=1` in the `current=1` configuration for every configured `netN`, no
+pending network-device change, and Debian-family OS metadata. The route repeats
+the current and pending checks immediately before its first backup write. The
+server owns the complete templates and fixed paths for
+`/etc/network/interfaces`, `/etc/hosts`, `/etc/hostname`, and
+`/etc/resolv.conf`; callers cannot supply a command or path. One UUID4 operation
+identifier names a separate backup of every original file. If a replacement
+write or `hostnamectl` fails, the route attempts to restore every already-written
+file from its backup and returns per-file `written`, `restored`, and
+`restore_failed` evidence with backup paths and SHA-256 values, never file
+contents. A restore failure retains the durable guest blocker and requires
+out-of-band operator recovery; automatic retry remains disabled. Hostname
+application uses the fixed argv
+`["hostnamectl", "set-hostname", <validated hostname>]`. A clustered PVE node
+cannot be renamed. A hostname change requires a nonempty current hostname,
+absence of `/etc/pve/corosync.conf`, and either an explicitly absent executable
+`/usr/bin/pvecm` or `pvecm status` exit 255 containing the fixed standalone
+evidence `Cannot initialize CMAP service`. Timeouts, malformed results, generic
+nonzero exits, and lost agent connectivity refuse the rename. The route never
+re-enables a virtual link and explicitly reports that a reboot or network
+restart is still required.
+
+Guest package operations use only fixed argv. Version inventory runs
+`pveversion --verbose`. Upgrade runs `apt-get update` and then
+`apt-get --yes --option Dpkg::Options::=--force-confold dist-upgrade` with
+`DEBIAN_FRONTEND=noninteractive` supplied through the fixed `env` argv prefix,
+never a shell. The tracked operation exposes its state, exit code, a redacted
+output tail capped at 16 KiB, and whether the
+guest-agent can read `/var/run/reboot-required`. Operations and guest PIDs are
+durable in the operational SQLite database. The states are `running`,
+`recovery_required`, `succeeded`, and `failed`. Observation uses a two-hour
+budget without holding the initiating HTTP request open. A timeout,
+cancellation, restart, or lost guest-agent connection keeps the guest lease and
+sets `recovery_required`; a later endpoint-bound status read resumes
+`exec-status` observation of the stored PID. No second upgrade starts
+automatically.
+
+Cluster create and join use only the Proxmox API. Join refuses an already
+clustered node, any QEMU or LXC guest on the joining endpoint, incompatible
+cluster API versions, incompatible PVE major versions, and a confirmation that
+does not match the peer's live cluster name. The peer fingerprint, address, and
+cluster name come from its `cluster/config/join` response. The peer root
+password comes only from the stored endpoint credential. A token-only peer is
+refused, and no credential appears in responses, diagnostics, logs, or durable
+records. Create and join persist intent before dispatch and hold database-unique
+endpoint leases; join atomically owns both the joining and peer endpoints.
+Transport loss, cancellation, timeout, or an invalid response after dispatch
+sets `recovery_required`. `GET /cloud/cluster/operations/{operation_id}` hides
+cross-endpoint records with 404 and reconciles both nodes. Join succeeds only
+when the peer reports quorum and lists the joining node as a member, and the
+joining node reports the same quorate cluster. The write-gated acknowledge
+route requires the exact operation ID and only releases a human-repaired
+`recovery_required` record; it performs no Proxmox write.
 
 Cross-node QEMU provisioning reads the storage inventory once and requires the
 requested storage to exist on the target node with no explicit non-available

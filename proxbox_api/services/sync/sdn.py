@@ -12,7 +12,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from proxbox_api.exception import ProxboxException
 from proxbox_api.logger import logger
-from proxbox_api.netbox_rest import rest_first_async, rest_reconcile_async_with_status
+from proxbox_api.netbox_rest import (
+    rest_first_async,
+    rest_options_async,
+    rest_reconcile_async_with_status,
+)
 from proxbox_api.proxmox_async import resolve_async
 from proxbox_api.services.sync.backup_routines import _get_netbox_endpoint_id
 
@@ -26,6 +30,9 @@ _BGP_COMMUNITY_RE = re.compile(r"^(?P<left>\d{1,10}):(?P<right>\d{1,10})$")
 _MANAGED_L2VPN_TYPES = {"evpn": "vxlan-evpn", "vxlan": "vxlan"}
 _TERMINATION_TARGET_TYPES = {"virtualization.vminterface", "dcim.interface", "ipam.vlan"}
 _VALID_SYNC_MODES = frozenset({"always", "bootstrap_only", "disabled"})
+# Fabric types that every supported netbox-proxbox release accepts. A newer
+# plugin advertises more in its route metadata (see _plugin_fabric_type_choices).
+_PLUGIN_FABRIC_TYPE_CHOICES = frozenset({"wireguard", "bgp", "vxlan", "ospf"})
 _BGP_API_PEER_GROUPS = "/api/plugins/bgp/peer-group/"
 _BGP_API_SESSIONS = "/api/plugins/bgp/session/"
 _BGP_API_ROUTING_POLICIES = "/api/plugins/bgp/routing-policy/"
@@ -479,7 +486,7 @@ def _to_fabric(
         endpoint_id=endpoint_id,
         cluster_name=cluster_name,
         fabric=_text(data, "fabric", "id", "name"),
-        type=_text(data, "type"),
+        type=_text(data, "protocol"),
         advertise_subnets=_bool(data, "advertise-subnets", "advertise_subnets"),
         disable_arp_nd_suppression=_bool(
             data,
@@ -643,7 +650,131 @@ def _to_node_status(
     )
 
 
-async def collect_sdn_inventory_for_session(  # noqa: C901
+async def _collect_sdn_controllers(px: object, inventory: SdnInventory) -> None:
+    for row in await _fetch_rows(px, "cluster/sdn/controllers", inventory):
+        inventory.controllers.append(
+            _to_controller(inventory.cluster_name, row, inventory.endpoint_id)
+        )
+
+
+async def _collect_sdn_zones(px: object, inventory: SdnInventory) -> None:
+    for row in await _fetch_rows(px, "cluster/sdn/zones", inventory):
+        inventory.zones.append(_to_zone(inventory.cluster_name, row, inventory.endpoint_id))
+
+
+async def _collect_sdn_vnets(px: object, inventory: SdnInventory) -> None:
+    for row in await _fetch_rows(px, "cluster/sdn/vnets", inventory):
+        inventory.vnets.append(_to_vnet(inventory.cluster_name, row, inventory.endpoint_id))
+
+
+async def _collect_sdn_fabrics(px: object, inventory: SdnInventory) -> None:
+    for row in await _fetch_rows(px, "cluster/sdn/fabrics", inventory):
+        inventory.fabrics.append(_to_fabric(inventory.cluster_name, row, inventory.endpoint_id))
+
+
+async def _collect_sdn_route_maps(px: object, inventory: SdnInventory) -> None:
+    for row in await _fetch_rows(px, "cluster/sdn/route-maps", inventory):
+        inventory.route_maps.append(
+            _to_route_map(inventory.cluster_name, row, inventory.endpoint_id)
+        )
+
+
+async def _collect_sdn_prefix_lists(px: object, inventory: SdnInventory) -> None:
+    for row in await _fetch_rows(px, "cluster/sdn/prefix-lists", inventory):
+        inventory.prefix_lists.append(
+            _to_prefix_list(inventory.cluster_name, row, inventory.endpoint_id)
+        )
+
+
+async def _collect_sdn_subnets(px: object, inventory: SdnInventory) -> None:
+    for vnet in inventory.vnets:
+        if not vnet.vnet:
+            continue
+        path = f"cluster/sdn/vnets/{vnet.vnet}/subnets"
+        for row in await _fetch_rows(px, path, inventory):
+            inventory.subnets.append(
+                _to_subnet(
+                    inventory.cluster_name,
+                    vnet.vnet,
+                    vnet.zone,
+                    row,
+                    inventory.endpoint_id,
+                )
+            )
+
+
+async def _collect_sdn_node_zones(
+    px: object,
+    inventory: SdnInventory,
+    node: str,
+) -> None:
+    for row in await _fetch_rows(px, f"nodes/{node}/sdn/zones", inventory):
+        inventory.node_status.append(
+            _to_node_status(
+                cluster_name=inventory.cluster_name,
+                node=node,
+                kind="node-zone",
+                raw=row,
+                endpoint_id=inventory.endpoint_id,
+            )
+        )
+
+
+async def _collect_sdn_node_zone_runtime(
+    px: object,
+    inventory: SdnInventory,
+    node: str,
+) -> None:
+    for zone in [zone.zone for zone in inventory.zones if zone.zone]:
+        for kind, suffix in (
+            ("node-zone-bridge", "bridges"),
+            ("node-zone-content", "content"),
+            ("node-ip-vrf", "ip-vrf"),
+        ):
+            path = f"nodes/{node}/sdn/zones/{zone}/{suffix}"
+            for row in await _fetch_rows(px, path, inventory):
+                inventory.node_status.append(
+                    _to_node_status(
+                        cluster_name=inventory.cluster_name,
+                        node=node,
+                        zone=zone,
+                        kind=kind,
+                        raw=row,
+                        endpoint_id=inventory.endpoint_id,
+                    )
+                )
+
+
+async def _collect_sdn_node_vnet_runtime(
+    px: object,
+    inventory: SdnInventory,
+    node: str,
+) -> None:
+    vnet_zone = {vnet.vnet: vnet.zone for vnet in inventory.vnets if vnet.vnet}
+    for vnet in [vnet.vnet for vnet in inventory.vnets if vnet.vnet]:
+        path = f"nodes/{node}/sdn/vnets/{vnet}/mac-vrf"
+        for row in await _fetch_rows(px, path, inventory):
+            inventory.node_status.append(
+                _to_node_status(
+                    cluster_name=inventory.cluster_name,
+                    node=node,
+                    zone=vnet_zone.get(vnet),
+                    vnet=vnet,
+                    kind="node-mac-vrf",
+                    raw=row,
+                    endpoint_id=inventory.endpoint_id,
+                )
+            )
+
+
+async def _collect_sdn_node_runtime(px: object, inventory: SdnInventory) -> None:
+    for node in _node_names(px):
+        await _collect_sdn_node_zones(px, inventory, node)
+        await _collect_sdn_node_zone_runtime(px, inventory, node)
+        await _collect_sdn_node_vnet_runtime(px, inventory, node)
+
+
+async def collect_sdn_inventory_for_session(
     px: object,
     *,
     endpoint_id: int | None = None,
@@ -659,75 +790,18 @@ async def collect_sdn_inventory_for_session(  # noqa: C901
         cluster_name=cluster_name,
     )
 
-    for row in await _fetch_rows(px, "cluster/sdn/controllers", inventory):
-        inventory.controllers.append(_to_controller(cluster_name, row, endpoint_id))
-    for row in await _fetch_rows(px, "cluster/sdn/zones", inventory):
-        inventory.zones.append(_to_zone(cluster_name, row, endpoint_id))
-    for row in await _fetch_rows(px, "cluster/sdn/vnets", inventory):
-        inventory.vnets.append(_to_vnet(cluster_name, row, endpoint_id))
-    for row in await _fetch_rows(px, "cluster/sdn/fabrics", inventory):
-        inventory.fabrics.append(_to_fabric(cluster_name, row, endpoint_id))
-    for row in await _fetch_rows(px, "cluster/sdn/route-maps", inventory):
-        inventory.route_maps.append(_to_route_map(cluster_name, row, endpoint_id))
-    for row in await _fetch_rows(px, "cluster/sdn/prefix-lists", inventory):
-        inventory.prefix_lists.append(_to_prefix_list(cluster_name, row, endpoint_id))
-
-    vnet_zone = {vnet.vnet: vnet.zone for vnet in inventory.vnets if vnet.vnet}
-    for vnet in inventory.vnets:
-        if not vnet.vnet:
-            continue
-        path = f"cluster/sdn/vnets/{vnet.vnet}/subnets"
-        for row in await _fetch_rows(px, path, inventory):
-            inventory.subnets.append(
-                _to_subnet(cluster_name, vnet.vnet, vnet.zone, row, endpoint_id)
-            )
+    await _collect_sdn_controllers(px, inventory)
+    await _collect_sdn_zones(px, inventory)
+    await _collect_sdn_vnets(px, inventory)
+    await _collect_sdn_fabrics(px, inventory)
+    await _collect_sdn_route_maps(px, inventory)
+    await _collect_sdn_prefix_lists(px, inventory)
+    await _collect_sdn_subnets(px, inventory)
 
     if not include_node_runtime:
         return inventory
 
-    for node in _node_names(px):
-        for row in await _fetch_rows(px, f"nodes/{node}/sdn/zones", inventory):
-            inventory.node_status.append(
-                _to_node_status(
-                    cluster_name=cluster_name,
-                    node=node,
-                    kind="node-zone",
-                    raw=row,
-                    endpoint_id=endpoint_id,
-                )
-            )
-        for zone in [zone.zone for zone in inventory.zones if zone.zone]:
-            for kind, suffix in (
-                ("node-zone-bridge", "bridges"),
-                ("node-zone-content", "content"),
-                ("node-ip-vrf", "ip-vrf"),
-            ):
-                path = f"nodes/{node}/sdn/zones/{zone}/{suffix}"
-                for row in await _fetch_rows(px, path, inventory):
-                    inventory.node_status.append(
-                        _to_node_status(
-                            cluster_name=cluster_name,
-                            node=node,
-                            zone=zone,
-                            kind=kind,
-                            raw=row,
-                            endpoint_id=endpoint_id,
-                        )
-                    )
-        for vnet in [vnet.vnet for vnet in inventory.vnets if vnet.vnet]:
-            path = f"nodes/{node}/sdn/vnets/{vnet}/mac-vrf"
-            for row in await _fetch_rows(px, path, inventory):
-                inventory.node_status.append(
-                    _to_node_status(
-                        cluster_name=cluster_name,
-                        node=node,
-                        zone=vnet_zone.get(vnet),
-                        vnet=vnet,
-                        kind="node-mac-vrf",
-                        raw=row,
-                        endpoint_id=endpoint_id,
-                    )
-                )
+    await _collect_sdn_node_runtime(px, inventory)
 
     return inventory
 
@@ -1416,14 +1490,14 @@ async def _plugin_upsert_counted(
         counters.plugin_metadata += 1
 
 
-async def _sync_parent_scoped_plugin_inventory(
+async def _sync_plugin_route_maps(
     nb: object,
     inventory: SdnInventory,
     counters: SdnSyncCounters,
     *,
     endpoint_id: int,
 ) -> None:
-    """Sync plugin route maps and prefix lists without unscoped name fallback."""
+    """Sync plugin route maps without unscoped name fallback."""
     for route_map in inventory.route_maps:
         if not route_map.name:
             counters.skipped += 1
@@ -1468,6 +1542,15 @@ async def _sync_parent_scoped_plugin_inventory(
             strict_lookup=True,
         )
 
+
+async def _sync_plugin_prefix_lists(
+    nb: object,
+    inventory: SdnInventory,
+    counters: SdnSyncCounters,
+    *,
+    endpoint_id: int,
+) -> None:
+    """Sync plugin prefix lists without unscoped name fallback."""
     for prefix_list in inventory.prefix_lists:
         if not prefix_list.name:
             counters.skipped += 1
@@ -1511,19 +1594,13 @@ async def _sync_parent_scoped_plugin_inventory(
         )
 
 
-async def _sync_plugin_inventory(  # noqa: C901
+async def _sync_plugin_controllers(
     nb: object,
     inventory: SdnInventory,
     counters: SdnSyncCounters,
     *,
-    vnet_l2vpn_ids: dict[tuple[str, str], int],
-    subnet_prefix_ids: dict[tuple[str, str], int],
+    endpoint_id: int,
 ) -> None:
-    endpoint_id = inventory.endpoint_id
-    if endpoint_id is None:
-        counters.skipped += 1
-        return
-
     for controller in inventory.controllers:
         if not controller.controller:
             counters.skipped += 1
@@ -1568,9 +1645,66 @@ async def _sync_plugin_inventory(  # noqa: C901
             ),
         )
 
+
+def _advertised_choice_values(metadata: object, field_name: str) -> frozenset[str]:
+    """Return the choice values that DRF metadata advertises for one write field."""
+    if not isinstance(metadata, dict):
+        return frozenset()
+    actions = metadata.get("actions")
+    post = actions.get("POST") if isinstance(actions, dict) else None
+    field_info = post.get(field_name) if isinstance(post, dict) else None
+    choices = field_info.get("choices") if isinstance(field_info, dict) else None
+    if not isinstance(choices, list):
+        return frozenset()
+    return frozenset(
+        str(choice["value"]).strip().lower()
+        for choice in choices
+        if isinstance(choice, dict) and choice.get("value") not in (None, "")
+    )
+
+
+async def _plugin_fabric_type_choices(nb: object) -> frozenset[str]:
+    """Return the fabric types that the connected plugin accepts.
+
+    The plugin advertises its choice set in the route metadata. When the
+    metadata cannot be read, or does not list the field, the choice set of the
+    oldest supported plugin applies, so an invalid choice is never written.
+    """
+    try:
+        metadata = await rest_options_async(nb, "/api/plugins/proxbox/sdn-fabrics/")
+    except Exception as error:  # noqa: BLE001 - metadata is advisory; fall back to the floor
+        logger.debug("Could not read SDN fabric choices from the plugin: %s", error)
+        return _PLUGIN_FABRIC_TYPE_CHOICES
+    advertised = _advertised_choice_values(metadata, "fabric_type")
+    return advertised or _PLUGIN_FABRIC_TYPE_CHOICES
+
+
+async def _sync_plugin_fabrics(
+    nb: object,
+    inventory: SdnInventory,
+    counters: SdnSyncCounters,
+    *,
+    endpoint_id: int,
+) -> None:
+    accepted = _PLUGIN_FABRIC_TYPE_CHOICES
+    advertised_loaded = False
     for fabric in inventory.fabrics:
         if not fabric.fabric:
             counters.skipped += 1
+            continue
+        protocol = str(fabric.type or "unknown").strip().lower() or "unknown"
+        if protocol != "unknown" and protocol not in accepted and not advertised_loaded:
+            # Ask the connected plugin once before a fabric is skipped: a newer
+            # plugin can accept a protocol that the published floor set lacks.
+            accepted = await _plugin_fabric_type_choices(nb)
+            advertised_loaded = True
+        if protocol not in accepted:
+            counters.skipped += 1
+            logger.warning(
+                "Skipping SDN fabric %s with unsupported protocol %s",
+                fabric.fabric,
+                protocol,
+            )
             continue
         await _plugin_upsert_counted(
             nb,
@@ -1588,7 +1722,7 @@ async def _sync_plugin_inventory(  # noqa: C901
                 "endpoint": endpoint_id,
                 "cluster_name": inventory.cluster_name,
                 "fabric_name": fabric.fabric,
-                "fabric_type": fabric.type or "unknown",
+                "fabric_type": protocol,
                 "asn": fabric.asn,
                 "advertise_subnets": bool(fabric.advertise_subnets),
                 "disable_arp_nd_suppression": bool(fabric.disable_arp_nd_suppression),
@@ -1612,13 +1746,14 @@ async def _sync_plugin_inventory(  # noqa: C901
             ),
         )
 
-    await _sync_parent_scoped_plugin_inventory(
-        nb,
-        inventory,
-        counters,
-        endpoint_id=endpoint_id,
-    )
 
+async def _sync_plugin_zones(
+    nb: object,
+    inventory: SdnInventory,
+    counters: SdnSyncCounters,
+    *,
+    endpoint_id: int,
+) -> None:
     for zone in inventory.zones:
         if not zone.zone:
             counters.skipped += 1
@@ -1669,6 +1804,15 @@ async def _sync_plugin_inventory(  # noqa: C901
             ),
         )
 
+
+async def _sync_plugin_vnets(
+    nb: object,
+    inventory: SdnInventory,
+    counters: SdnSyncCounters,
+    *,
+    endpoint_id: int,
+    vnet_l2vpn_ids: dict[tuple[str, str], int],
+) -> None:
     for vnet in inventory.vnets:
         if not vnet.vnet:
             counters.skipped += 1
@@ -1716,6 +1860,15 @@ async def _sync_plugin_inventory(  # noqa: C901
             ),
         )
 
+
+async def _sync_plugin_subnets(
+    nb: object,
+    inventory: SdnInventory,
+    counters: SdnSyncCounters,
+    *,
+    endpoint_id: int,
+    subnet_prefix_ids: dict[tuple[str, str], int],
+) -> None:
     for subnet in inventory.subnets:
         if not subnet.vnet or not subnet.subnet:
             counters.skipped += 1
@@ -1767,6 +1920,14 @@ async def _sync_plugin_inventory(  # noqa: C901
             ),
         )
 
+
+async def _sync_plugin_bindings(
+    nb: object,
+    inventory: SdnInventory,
+    counters: SdnSyncCounters,
+    *,
+    endpoint_id: int,
+) -> None:
     for row in inventory.node_status:
         source = "/".join(
             part for part in (row.node, row.zone, row.vnet, row.kind, row.name) if part
@@ -1816,6 +1977,41 @@ async def _sync_plugin_inventory(  # noqa: C901
                 "raw_config",
             ),
         )
+
+
+async def _sync_plugin_inventory(
+    nb: object,
+    inventory: SdnInventory,
+    counters: SdnSyncCounters,
+    *,
+    vnet_l2vpn_ids: dict[tuple[str, str], int],
+    subnet_prefix_ids: dict[tuple[str, str], int],
+) -> None:
+    endpoint_id = inventory.endpoint_id
+    if endpoint_id is None:
+        counters.skipped += 1
+        return
+
+    await _sync_plugin_controllers(nb, inventory, counters, endpoint_id=endpoint_id)
+    await _sync_plugin_fabrics(nb, inventory, counters, endpoint_id=endpoint_id)
+    await _sync_plugin_route_maps(nb, inventory, counters, endpoint_id=endpoint_id)
+    await _sync_plugin_prefix_lists(nb, inventory, counters, endpoint_id=endpoint_id)
+    await _sync_plugin_zones(nb, inventory, counters, endpoint_id=endpoint_id)
+    await _sync_plugin_vnets(
+        nb,
+        inventory,
+        counters,
+        endpoint_id=endpoint_id,
+        vnet_l2vpn_ids=vnet_l2vpn_ids,
+    )
+    await _sync_plugin_subnets(
+        nb,
+        inventory,
+        counters,
+        endpoint_id=endpoint_id,
+        subnet_prefix_ids=subnet_prefix_ids,
+    )
+    await _sync_plugin_bindings(nb, inventory, counters, endpoint_id=endpoint_id)
 
 
 async def _sync_netbox_l2vpn_objects(  # noqa: C901

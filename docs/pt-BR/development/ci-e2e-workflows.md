@@ -54,7 +54,6 @@ pacotes e imagens continuam separados e mantem suas validacoes existentes.
 flowchart TD
     Push[Push / PR / execucao manual]
     Core[test\nruff + ty + compile + pytest]
-    Py311[test-py311-floor\ncompile + pytest core]
     Free[test-free-threaded\nregressao focada obrigatoria]
     Bind[Docker bind-host smoke\nraw + granian]
     Setup[setup\ngera matriz E2E]
@@ -65,7 +64,6 @@ flowchart TD
     E2E[e2e-docker\nmatriz transporte x versao NetBox]
 
     Push --> Core
-    Push --> Py311
     Push --> Free
     Push --> Bind
     Push --> Setup
@@ -176,7 +174,7 @@ sequenceDiagram
     Tag->>WF: vX.Y.ZrcN
     WF->>WF: Validar pyproject + uv.lock + tag
     WF->>TP: Publicar proxbox-api
-    WF->>TP: Reinstalar versao exata em Python 3.12 e 3.13
+    WF->>TP: Reinstalar a versao exata em Python 3.13
     WF->>WF: Rodar lint, tipos, compile, import, schema e pytest
 
     Tag->>WF: GitHub Release publicada para vX.Y.Z ou vX.Y.Z.postN

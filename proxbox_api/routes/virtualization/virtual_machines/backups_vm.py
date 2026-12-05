@@ -29,6 +29,12 @@ from proxbox_api.routes.proxmox.cluster import ClusterStatusDep
 from proxbox_api.routes.sync.branch_scope import NETBOX_BRANCH_SCOPE_DEPENDENCY
 from proxbox_api.runtime_settings import get_int
 from proxbox_api.services.proxmox_helpers import dump_models, get_node_storage_content
+from proxbox_api.services.sync.backup_normalization import (
+    normalize_backup_format as _normalize_backup_format,
+)
+from proxbox_api.services.sync.backup_normalization import (
+    normalize_backup_subtype as _normalize_backup_subtype,
+)
 from proxbox_api.services.sync.stage_result import (
     attach_skips_to_dict,
     attach_skips_to_list,
@@ -110,28 +116,6 @@ def _resolve_bulk_batch_delay_ms() -> int:
         minimum=0,
     )
 
-
-_BACKUP_SUBTYPE_ALIASES: dict[str, str] = {
-    "ct": "lxc",
-    "lxc": "lxc",
-    "qemu": "qemu",
-    "vm": "qemu",
-}
-
-_BACKUP_FORMAT_ALIASES: dict[str, str] = {
-    "zst": "tzst",
-    "vma.zst": "tzst",
-    "vma.zstd": "tzst",
-    "pbs-ct": "pbs-ct",
-    "pbs-vm": "pbs-vm",
-    "qcow2": "qcow2",
-    "raw": "raw",
-    "tgz": "tgz",
-    "tbz": "tbz",
-    "tar": "tar",
-    "iso": "iso",
-    "tzst": "tzst",
-}
 
 _BACKUP_ENDPOINT_ID_KEY = "_proxbox_endpoint_id"
 _BACKUP_CLUSTER_NAME_KEY = "_proxbox_cluster_name"
@@ -256,32 +240,6 @@ def _resolve_backup_virtual_machine(
     if vmid is None or vm_cache is None:
         return None
     return vm_cache.get(vmid)
-
-
-def _normalize_backup_subtype(raw_subtype: object, volume_id: object) -> str:
-    text = str(raw_subtype or "").strip().lower()
-    if text in _BACKUP_SUBTYPE_ALIASES:
-        return _BACKUP_SUBTYPE_ALIASES[text]
-
-    volid = str(volume_id or "").lower()
-    if "/ct/" in volid:
-        return "lxc"
-    if "/vm/" in volid:
-        return "qemu"
-    return "undefined"
-
-
-def _normalize_backup_format(raw_format: object, volume_id: object) -> str:
-    text = str(raw_format or "").strip().lower()
-    if text in _BACKUP_FORMAT_ALIASES:
-        return _BACKUP_FORMAT_ALIASES[text]
-
-    volid = str(volume_id or "").lower()
-    if "/ct/" in volid:
-        return "pbs-ct"
-    if "/vm/" in volid:
-        return "pbs-vm"
-    return "undefined"
 
 
 def _volids_from_proxmox_storage_backup_items(items: list[dict]) -> set[str]:

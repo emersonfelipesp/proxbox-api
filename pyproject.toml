@@ -10,12 +10,14 @@ proxbox_api = ["static/*", "static/**/*", "generated/**/*.json", "generated/**/*
 
 [project]
 name = "proxbox_api"
-version = "0.0.33.post3"
+version = "0.0.34"
 description = "Proxbox API service made using FastAPI"
 readme = "README.md"
-requires-python = ">=3.12,<3.14"
+requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi[standard]==0.143.0",
+    "opentelemetry-api>=1.44.0",
+    "opentelemetry-sdk>=1.44.0",
     "proxmox-sdk==0.0.16.post3",
     "netbox-sdk==0.0.13",
     "sqlmodel==0.0.38",
@@ -129,13 +131,15 @@ constraint-dependencies = ["pygments>=2.20.0", "pymdown-extensions>=10.21.3", "a
 "proxmox-mock-api" = { path = "proxmox-mock", editable = true }
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py313"
 line-length = 100
 extend-exclude = [
     "proxbox_api/generated",
     "site",
     "nextjs-ui",
     ".venv",
+    # Workspace-local uv-managed interpreter that the Gitea CI job installs.
+    ".uv-python",
     "venv",
 ]
 

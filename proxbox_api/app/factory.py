@@ -36,7 +36,10 @@ from proxbox_api.proxmox_to_netbox.proxmox_schema import quarantine_legacy_codeg
 from proxbox_api.routes.admin import router as admin_router
 from proxbox_api.routes.auth import router as auth_router
 from proxbox_api.routes.cloud import azure_vhd_imports_router as cloud_azure_vhd_imports_router
+from proxbox_api.routes.cloud import cluster_lifecycle_router as cloud_cluster_lifecycle_router
 from proxbox_api.routes.cloud import firecracker_router as cloud_firecracker_router
+from proxbox_api.routes.cloud import guest_identity_router as cloud_guest_identity_router
+from proxbox_api.routes.cloud import guest_packages_router as cloud_guest_packages_router
 from proxbox_api.routes.cloud import image_factory_router as cloud_image_factory_router
 from proxbox_api.routes.cloud import lxc_router as cloud_lxc_router
 from proxbox_api.routes.cloud import network_router as cloud_network_router
@@ -50,6 +53,8 @@ from proxbox_api.routes.cloud import storage_downloads_router as cloud_storage_d
 from proxbox_api.routes.cloud import template_images_router as cloud_template_images_router
 from proxbox_api.routes.cloud import templates_router as cloud_templates_router
 from proxbox_api.routes.cloud import versions_router as cloud_versions_router
+from proxbox_api.routes.cloud import vm_clone_router as cloud_vm_clone_router
+from proxbox_api.routes.cloud import vm_hardware_router as cloud_vm_hardware_router
 from proxbox_api.routes.dcim import router as dcim_router
 from proxbox_api.routes.extras import router as extras_router
 from proxbox_api.routes.intent import router as intent_router
@@ -532,6 +537,11 @@ def _include_core_routes(app: FastAPI) -> None:
     app.include_router(cloud_azure_vhd_imports_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_network_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_node_network_router, prefix="/cloud", tags=["cloud"])
+    app.include_router(cloud_vm_clone_router, prefix="/cloud", tags=["cloud"])
+    app.include_router(cloud_vm_hardware_router, prefix="/cloud", tags=["cloud"])
+    app.include_router(cloud_guest_identity_router, prefix="/cloud", tags=["cloud"])
+    app.include_router(cloud_guest_packages_router, prefix="/cloud", tags=["cloud"])
+    app.include_router(cloud_cluster_lifecycle_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_image_factory_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_storage_downloads_router, prefix="/cloud", tags=["cloud"])
     app.include_router(cloud_template_images_router, prefix="/cloud", tags=["cloud"])

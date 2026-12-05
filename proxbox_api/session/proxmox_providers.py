@@ -967,7 +967,17 @@ async def load_proxmox_session_schemas(
     """Load configured Proxmox endpoint schemas without creating Proxmox API sessions."""
 
     if source == "netbox":
-        return await _load_netbox_schemas(database_session, endpoint_ids)
+        raise ProxboxException(
+            message=(
+                "The netbox-proxbox plugin does not expose Proxmox credentials; "
+                "use the database endpoint source."
+            ),
+            detail={
+                "reason": "netbox_proxmox_credentials_unavailable",
+                "required_source": "database",
+            },
+            http_status_code=422,
+        )
     return await _load_database_schemas(database_session, endpoint_ids)
 
 

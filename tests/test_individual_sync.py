@@ -593,6 +593,127 @@ async def test_sync_vm_individual_applies_proxmox_rename_and_writes_sidecar_name
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("backup_format", "volume_id", "expected_subtype"),
+    (
+        ("pbs-vm", "pbs:backup/vm/101/2026-12-04T00:00:00Z", "qemu"),
+        ("pbs-ct", "pbs:backup/ct/101/2026-12-04T00:00:00Z", "lxc"),
+        ("zst", "local:backup/vzdump-qemu-101-2026_12_04-00_00_00.vma.zst", "undefined"),
+    ),
+)
+async def test_sync_backup_individual_normalizes_format_to_plugin_subtype(
+    monkeypatch: pytest.MonkeyPatch,
+    backup_format: str,
+    volume_id: str,
+    expected_subtype: str,
+) -> None:
+    from proxbox_api.services.sync.individual.backup_sync import sync_backup_individual
+
+    plugin_subtype_choices = {"undefined", "lxc", "ct", "qemu", "vm"}
+    captured_payload: dict[str, object] = {}
+
+    async def _fake_backups(*_args: object, **_kwargs: object) -> list[dict[str, object]]:
+        return [{"volid": volume_id, "format": backup_format}]
+
+    async def _fake_ensure_vm(*_args: object, **_kwargs: object) -> tuple[object, None]:
+        return SimpleNamespace(id=44), None
+
+    async def _fake_storage(*_args: object, **_kwargs: object) -> int:
+        return 33
+
+    async def _fake_list(*_args: object, **_kwargs: object) -> list[object]:
+        return []
+
+    async def _fake_reconcile(*_args: object, **kwargs: object) -> FakeRecord:
+        captured_payload.update(kwargs["payload"])
+        return FakeRecord(kwargs["payload"])
+
+    monkeypatch.setattr(
+        "proxbox_api.services.sync.individual.backup_sync.get_vm_backups_individual",
+        _fake_backups,
+    )
+    monkeypatch.setattr(
+        "proxbox_api.services.sync.individual.backup_sync.ensure_vm_record", _fake_ensure_vm
+    )
+    monkeypatch.setattr(
+        "proxbox_api.services.sync.individual.backup_sync._resolve_storage_id", _fake_storage
+    )
+    monkeypatch.setattr(
+        "proxbox_api.services.sync.individual.backup_sync.rest_list_async", _fake_list
+    )
+    monkeypatch.setattr(
+        "proxbox_api.services.sync.individual.backup_sync.rest_reconcile_async", _fake_reconcile
+    )
+
+    result = await sync_backup_individual(
+        nb=object(),
+        px=SimpleNamespace(name="lab"),
+        tag=SimpleNamespace(id=7),
+        node="pve01",
+        storage="backup-store",
+        vmid=101,
+        volid=volume_id,
+        auto_create_storage=False,
+    )
+
+    assert result["action"] == "created"
+    assert captured_payload["subtype"] == expected_subtype
+    assert captured_payload["subtype"] in plugin_subtype_choices
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("job_type", (None, "remote"))
+async def test_sync_replication_individual_skips_unknown_plugin_job_type(
+    monkeypatch: pytest.MonkeyPatch,
+    job_type: str | None,
+) -> None:
+    from proxbox_api.services.sync.individual.replication_sync import (
+        sync_replication_individual,
+    )
+
+    plugin_job_type_choices = {"local"}
+    replication = {"id": "101-0", "guest": 101, "type": job_type}
+    warnings: list[tuple[object, ...]] = []
+
+    async def _fake_replications(*_args: object, **_kwargs: object) -> list[dict[str, object]]:
+        return [replication]
+
+    async def _unexpected_reconcile(*_args: object, **_kwargs: object) -> object:
+        raise AssertionError("an unsupported replication type must not be written")
+
+    monkeypatch.setattr(
+        "proxbox_api.services.sync.individual.replication_sync.get_cluster_replication",
+        _fake_replications,
+    )
+    monkeypatch.setattr(
+        "proxbox_api.services.sync.individual.replication_sync.rest_reconcile_async",
+        _unexpected_reconcile,
+    )
+    monkeypatch.setattr(
+        "proxbox_api.services.sync.individual.replication_sync.logger.warning",
+        lambda *args: warnings.append(args),
+    )
+
+    result = await sync_replication_individual(
+        nb=object(),
+        px=SimpleNamespace(name="lab"),
+        tag=SimpleNamespace(id=7),
+        replication_id="101-0",
+    )
+
+    assert job_type not in plugin_job_type_choices
+    assert result["action"] == "skipped"
+    assert warnings == [
+        (
+            "Skipping replication %s with unsupported job type %s",
+            "101-0",
+            job_type or "missing",
+        )
+    ]
+    assert result["error"] is None
+
+
+@pytest.mark.asyncio
 async def test_sync_vm_individual_preserves_operator_name_when_sidecar_names_disagree(
     monkeypatch,
 ):

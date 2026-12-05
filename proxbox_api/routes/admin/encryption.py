@@ -29,6 +29,7 @@ from sqlmodel import Session, select
 from proxbox_api.credentials import (
     KeySource,
     clear_local_encryption_key,
+    decrypt_value,
     generate_encryption_key,
     get_encryption_source,
     is_encryption_enabled,
@@ -48,6 +49,8 @@ from proxbox_api.database import (
 
 router = APIRouter()
 
+_ENCRYPTION_ATTESTATION_VERSION = 1
+
 _KEY_REPLACEMENT_BUSY = (
     "Credential encryption key replacement is temporarily busy. Retry the request."
 )
@@ -56,6 +59,9 @@ _KEY_REPLACEMENT_BUSY = (
 class EncryptionStatus(BaseModel):
     configured: bool
     source: KeySource | None = None
+    attestation_version: int
+    active_key_source: KeySource | None = None
+    encrypted_credentials_verified: bool
 
 
 class EncryptionKeyRequest(BaseModel):
@@ -64,10 +70,6 @@ class EncryptionKeyRequest(BaseModel):
 
 class EncryptionKeyResponse(EncryptionStatus):
     key: str | None = None
-
-
-def _build_status() -> EncryptionStatus:
-    return EncryptionStatus(configured=is_encryption_enabled(), source=get_encryption_source())
 
 
 # Every table whose secret columns are encrypted with the shared key (``encrypt_value`` in
@@ -93,6 +95,38 @@ def _has_encrypted_values(session: Session) -> bool:
                 if isinstance(value, str) and value.startswith("enc:"):
                     return True
     return False
+
+
+def _encrypted_credentials_verified(session: Session, *, configured: bool) -> bool:
+    """Verify every stored ciphertext; an empty ciphertext set is valid."""
+    for model, columns in _ENCRYPTED_COLUMNS:
+        for row in session.scalars(select(model)).all():
+            for column in columns:
+                value = getattr(row, column, None)
+                if not isinstance(value, str) or not value.startswith("enc:"):
+                    continue
+                if not configured:
+                    return False
+                try:
+                    decrypt_value(value)
+                except Exception:  # noqa: BLE001 - any decryption failure rejects attestation
+                    return False
+    return True
+
+
+def _build_status(session: Session) -> EncryptionStatus:
+    configured = is_encryption_enabled()
+    source = get_encryption_source()
+    return EncryptionStatus(
+        configured=configured,
+        source=source,
+        attestation_version=_ENCRYPTION_ATTESTATION_VERSION,
+        active_key_source=source,
+        encrypted_credentials_verified=_encrypted_credentials_verified(
+            session,
+            configured=configured,
+        ),
+    )
 
 
 def _reject_if_encrypted_values(session: Session) -> None:
@@ -174,9 +208,11 @@ async def _run_key_replacement(session: Session, replacement: Callable[[], objec
 
 
 @router.get("/encryption/status", response_model=EncryptionStatus)
-async def get_encryption_status() -> EncryptionStatus:
+async def get_encryption_status(
+    session: Annotated[Session, Depends(get_session)],
+) -> EncryptionStatus:
     """Report whether a credential encryption key is configured and where it came from."""
-    return _build_status()
+    return _build_status(session)
 
 
 @router.post("/encryption/key", response_model=EncryptionStatus)
@@ -190,7 +226,7 @@ async def set_encryption_key(
     would strand those ciphertexts.
     """
     await _run_key_replacement(session, lambda: set_local_encryption_key(payload.key))
-    return _build_status()
+    return _build_status(session)
 
 
 @router.post("/encryption/generate", response_model=EncryptionKeyResponse)
@@ -203,8 +239,8 @@ async def generate_and_set_encryption_key(
     """
     new_key = generate_encryption_key()
     await _run_key_replacement(session, lambda: set_local_encryption_key(new_key))
-    status = _build_status()
-    return EncryptionKeyResponse(configured=status.configured, source=status.source, key=new_key)
+    status = _build_status(session)
+    return EncryptionKeyResponse(**status.model_dump(), key=new_key)
 
 
 @router.delete("/encryption/key", response_model=EncryptionStatus)
@@ -217,4 +253,4 @@ async def delete_encryption_key(
     the database, since dropping the key would strand those ciphertexts.
     """
     await _run_key_replacement(session, clear_local_encryption_key)
-    return _build_status()
+    return _build_status(session)

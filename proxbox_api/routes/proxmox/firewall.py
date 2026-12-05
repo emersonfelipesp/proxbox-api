@@ -15,6 +15,7 @@ Write endpoints are intentionally explicit operator actions. They are gated by
 from __future__ import annotations
 
 import asyncio
+import unicodedata
 
 from fastapi import APIRouter, Header, HTTPException, Query, status
 from fastapi.responses import JSONResponse
@@ -45,6 +46,8 @@ from proxbox_api.session.proxmox_providers import _parse_db_endpoint
 from proxbox_api.utils.async_compat import maybe_await as _maybe_await
 
 router = APIRouter()
+
+type FirewallResourcePath = str | tuple[str, ...]
 
 
 # ── Pydantic schemas ──────────────────────────────────────────────────────────
@@ -287,12 +290,13 @@ async def _firewall_write(
     endpoint_id: int | None,
     actor: str | None,
     method: str,
-    path: str,
+    path: FirewallResourcePath,
     payload: dict[str, object] | None = None,
     unsupported_reason: str = "firewall_write_not_supported",
     probe_supported: bool = False,
 ) -> FirewallWriteResponse | JSONResponse:
     """Dispatch one write through proxmox-sdk with gate and unsupported-surface handling."""
+    path_text = path if isinstance(path, str) else "/".join(path)
     actor_value = _require_actor(actor)
     endpoint_or_response = await _firewall_gate(db, endpoint_id)
     if isinstance(endpoint_or_response, JSONResponse):
@@ -313,7 +317,7 @@ async def _firewall_write(
         ) from exc
 
     try:
-        resource = proxmox.session(path)
+        resource = proxmox.session(path if isinstance(path, str) else list(path))
         try:
             if probe_supported:
                 await resolve_async(resource.get())
@@ -324,7 +328,7 @@ async def _firewall_write(
                 return _unsupported_response(
                     endpoint=endpoint,
                     actor=actor_value,
-                    path=path,
+                    path=path_text,
                     reason=unsupported_reason,
                     detail=f"Upstream Proxmox returned HTTP {exc.status_code}.",
                 )
@@ -335,21 +339,21 @@ async def _firewall_write(
             endpoint_id=endpoint.id,
             cluster_name=endpoint.name,
             actor=actor_value,
-            path=path,
+            path=path_text,
             proxmox_task_id=_task_id(raw),
             response=raw,
         )
     except HTTPException:
         raise
     except Exception as exc:
-        logger.exception("Firewall write failed for endpoint=%s path=%s", endpoint.id, path)
+        logger.exception("Firewall write failed for endpoint=%s path=%s", endpoint.id, path_text)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail={
                 "reason": "proxmox_firewall_write_failed",
                 "detail": str(exc),
                 "endpoint_id": endpoint.id,
-                "path": path,
+                "path": path_text,
             },
         ) from exc
     finally:
@@ -358,6 +362,25 @@ async def _firewall_write(
 
 def _rule_payload(payload: FirewallRuleWrite) -> dict[str, object]:
     return payload.pve_payload()
+
+
+def _ipset_entry_path(*prefix: str, cidr: str) -> tuple[str, ...]:
+    if (
+        ".." in cidr
+        or cidr.count("/") > 1
+        or any(unicodedata.category(character).startswith("C") for character in cidr)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "reason": "invalid_firewall_ipset_entry_key",
+                "detail": (
+                    "Firewall IP set entry keys must not contain path traversal, "
+                    "control characters, or more than one slash."
+                ),
+            },
+        )
+    return (*prefix, cidr)
 
 
 def _entry_payload(payload: FirewallIPSetEntryWrite) -> dict[str, object]:
@@ -757,13 +780,13 @@ async def update_datacenter_firewall_ipset_entry(
     db: SessionDep,
     endpoint_id: int | None = Query(default=None),
     actor: str | None = Header(default=None, alias="X-Proxbox-Actor"),
-):
+) -> FirewallWriteResponse | JSONResponse:
     return await _firewall_write(
         db=db,
         endpoint_id=endpoint_id,
         actor=actor,
         method="put",
-        path=f"cluster/firewall/ipset/{name}/{cidr}",
+        path=_ipset_entry_path("cluster", "firewall", "ipset", name, cidr=cidr),
         payload=_entry_payload(payload),
     )
 
@@ -778,13 +801,13 @@ async def delete_datacenter_firewall_ipset_entry(
     db: SessionDep,
     endpoint_id: int | None = Query(default=None),
     actor: str | None = Header(default=None, alias="X-Proxbox-Actor"),
-):
+) -> FirewallWriteResponse | JSONResponse:
     return await _firewall_write(
         db=db,
         endpoint_id=endpoint_id,
         actor=actor,
         method="delete",
-        path=f"cluster/firewall/ipset/{name}/{cidr}",
+        path=_ipset_entry_path("cluster", "firewall", "ipset", name, cidr=cidr),
     )
 
 
@@ -1238,13 +1261,14 @@ async def update_vm_firewall_ipset_entry(
     vm_type: FirewallVmType = Query(default="qemu"),
     endpoint_id: int | None = Query(default=None),
     actor: str | None = Header(default=None, alias="X-Proxbox-Actor"),
-):
+) -> FirewallWriteResponse | JSONResponse:
+    base_segments = tuple(_vm_firewall_base(node, vmid, vm_type).split("/"))
     return await _firewall_write(
         db=db,
         endpoint_id=endpoint_id,
         actor=actor,
         method="put",
-        path=f"{_vm_firewall_base(node, vmid, vm_type)}/ipset/{name}/{cidr}",
+        path=_ipset_entry_path(*base_segments, "ipset", name, cidr=cidr),
         payload=_entry_payload(payload),
     )
 
@@ -1262,13 +1286,14 @@ async def delete_vm_firewall_ipset_entry(
     vm_type: FirewallVmType = Query(default="qemu"),
     endpoint_id: int | None = Query(default=None),
     actor: str | None = Header(default=None, alias="X-Proxbox-Actor"),
-):
+) -> FirewallWriteResponse | JSONResponse:
+    base_segments = tuple(_vm_firewall_base(node, vmid, vm_type).split("/"))
     return await _firewall_write(
         db=db,
         endpoint_id=endpoint_id,
         actor=actor,
         method="delete",
-        path=f"{_vm_firewall_base(node, vmid, vm_type)}/ipset/{name}/{cidr}",
+        path=_ipset_entry_path(*base_segments, "ipset", name, cidr=cidr),
     )
 
 

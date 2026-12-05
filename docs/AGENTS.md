@@ -84,6 +84,12 @@ uv run mkdocs build
 ## Content Guidelines
 
 - Keep English (`docs/`) and Portuguese (`docs/pt-BR/`) files in sync when updating content.
+- The `0.0.34` release notes cover typed disk, network, and nested-node
+  operations, the Python 3.13 floor, OpenTelemetry compatibility, and the
+  published plugin contract fixes. The compatible published plugin is
+  `netbox-proxbox 0.0.33.post7`. Its reciprocal pairing release follows this
+  backend release. Keep the `proxmox-sdk 0.0.16.post3` pin and both language
+  versions aligned.
 - The `0.0.33.post3` release notes cover the plugin contract alignment:
   storage retention field names, NetBox branch scope on every synchronization
   route, strict parent-scoped lookups, and the intent apply payload fields. The

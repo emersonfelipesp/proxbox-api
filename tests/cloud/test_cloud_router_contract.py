@@ -54,6 +54,9 @@ def _iter_registered_routes(
 
 def test_cloud_package_exposes_registered_routers():
     assert cloud.azure_vhd_imports_router is not None
+    assert cloud.cluster_lifecycle_router is not None
+    assert cloud.guest_identity_router is not None
+    assert cloud.guest_packages_router is not None
     assert cloud.lxc_router is not None
     assert cloud.provision_router is not None
     assert cloud.provision_stream_router is not None
@@ -68,8 +71,13 @@ def test_cloud_package_exposes_registered_routers():
     assert cloud.qemu_disks_router is not None
     assert cloud.qemu_templates_router is not None
     assert cloud.versions_router is not None
+    assert cloud.vm_clone_router is not None
+    assert cloud.vm_hardware_router is not None
     assert cloud.__all__ == (
         "azure_vhd_imports_router",
+        "cluster_lifecycle_router",
+        "guest_identity_router",
+        "guest_packages_router",
         "lxc_router",
         "provision_router",
         "provision_stream_router",
@@ -84,6 +92,8 @@ def test_cloud_package_exposes_registered_routers():
         "template_images_router",
         "templates_router",
         "versions_router",
+        "vm_clone_router",
+        "vm_hardware_router",
     )
     assert cloud.azure_vhd_imports_router is not None
     assert cloud.lxc_router is not None
@@ -112,6 +122,19 @@ def test_cloud_routes_are_registered_on_app(monkeypatch):
         path == "/cloud/nodes/{node}/network/{iface}/vlan-aware" and "POST" in methods
         for path, methods in routes
     )
+    expected = {
+        ("/cloud/vm/clone", "POST"),
+        ("/cloud/vm/{vmid}/hardware", "PATCH"),
+        ("/cloud/vm/{vmid}/guest/identity", "GET"),
+        ("/cloud/vm/{vmid}/guest/identity", "POST"),
+        ("/cloud/vm/{vmid}/guest/packages/versions", "GET"),
+        ("/cloud/vm/{vmid}/guest/packages/upgrade", "POST"),
+        ("/cloud/vm/{vmid}/guest/packages/upgrade/{operation_id}", "GET"),
+        ("/cloud/cluster/{endpoint_id}/status", "GET"),
+        ("/cloud/cluster/{endpoint_id}/create", "POST"),
+        ("/cloud/cluster/{endpoint_id}/join", "POST"),
+    }
+    assert expected <= {(path, method) for path, methods in routes for method in methods}
 
 
 def test_cloud_provision_openapi_exposes_extra_disks_and_metadata(monkeypatch):
