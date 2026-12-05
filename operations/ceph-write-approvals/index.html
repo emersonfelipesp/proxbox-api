@@ -1,0 +1,3237 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="FastAPI backend for Proxmox and NetBox integration">
+      
+      
+      
+        <link rel="canonical" href="https://emersonfelipesp.github.io/proxbox-api/operations/ceph-write-approvals/">
+      
+      
+        <link rel="prev" href="../firecracker/">
+      
+      
+        <link rel="next" href="../../development/schema-management/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../pt-BR/operations/ceph-write-approvals/" hreflang="pt-BR">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Ceph v2 Write Approval - proxbox-api</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ceph-v2-write-approval-and-recovery" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="proxbox-api" class="md-header__button md-logo" aria-label="proxbox-api" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            proxbox-api
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Ceph v2 Write Approval
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../pt-BR/operations/ceph-write-approvals/" hreflang="pt-BR" class="md-select__link">
+              Portugues (Brasil)
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/emersonfelipesp/proxbox-api" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    emersonfelipesp/proxbox-api
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="proxbox-api" class="md-nav__button md-logo" aria-label="proxbox-api" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    proxbox-api
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/emersonfelipesp/proxbox-api" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    emersonfelipesp/proxbox-api
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Release Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.34/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.34
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.33.post3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.33.post3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.33.post2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.33.post2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.33.post1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.33.post1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.33/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.33
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.32/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.32
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.31/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.31
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.30.post2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.30.post2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.30.post1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.30.post1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.30/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.30
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.29
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.28.post1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.28.post1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.28/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.28
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.27.post4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.27.post4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.20
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/authentication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/http-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/console-sessions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxmox Console Sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/service-routes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Service Routes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/websocket-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WebSocket Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/cluster-ha/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cluster HA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Synchronization
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Synchronization
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/task-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task History
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/reconciliation-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VM Reconciliation Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/name-collision-resolver/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Name Collision Resolver
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/overwrite-flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overwrite Flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/scheduler-container/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduler Container
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operation-inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operation Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interactive-rpc-boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive RPC-Only Boundary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-fields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Field Retirement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hardware-discovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hardware Discovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../large-multi-cluster-deployments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Large Multi-Cluster Deployments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../firecracker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firecracker Host-Agent Provisioning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ceph v2 Write Approval
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ceph v2 Write Approval
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#security-boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security boundary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#durable-control-plane-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Durable control-plane records
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#required-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Required flow
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Required flow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-inspect-endpoint-scoped-capability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Inspect endpoint-scoped capability
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-create-the-canonical-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Create the canonical plan
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-obtain-independent-approval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Obtain independent approval
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-apply-exactly-once" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Apply exactly once
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#failure-and-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure and recovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reconciliation-is-read-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reconciliation is read-only
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#upgrade-and-rollback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade and rollback
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#npr-71502d-chapter-4-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NPR 7150.2D Chapter 4 evidence
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="NPR 7150.2D Chapter 4 evidence">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#evidence-produced-by-this-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence produced by this change
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#explicit-open-dispositions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Explicit open dispositions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/schema-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schema Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/ci-e2e-workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI and E2E Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/e2e-proxmox-service-matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E2E Proxmox Service Matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/refactoring-summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactoring Summary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/sync-fix-summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync Fix Summary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_8_10" id="__nav_8_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance & Concurrency
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance & Concurrency
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Async Architecture Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-semaphores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semaphore-Bounded Concurrency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-gather/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallel Gather Patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-two-phase-batch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two-Phase VM Batch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-timeout-scoping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scoped Timeout Widening
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-tunables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime Concurrency Tunables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#security-boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security boundary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#durable-control-plane-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Durable control-plane records
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#required-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Required flow
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Required flow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-inspect-endpoint-scoped-capability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Inspect endpoint-scoped capability
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-create-the-canonical-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Create the canonical plan
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-obtain-independent-approval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Obtain independent approval
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-apply-exactly-once" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Apply exactly once
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#failure-and-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure and recovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reconciliation-is-read-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reconciliation is read-only
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#upgrade-and-rollback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade and rollback
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#npr-71502d-chapter-4-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NPR 7150.2D Chapter 4 evidence
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="NPR 7150.2D Chapter 4 evidence">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#evidence-produced-by-this-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence produced by this change
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#explicit-open-dispositions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Explicit open dispositions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/emersonfelipesp/proxbox-api/edit/master/docs/operations/ceph-write-approvals.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="ceph-v2-write-approval-and-recovery">Ceph v2 Write Approval and Recovery<a class="headerlink" href="#ceph-v2-write-approval-and-recovery" title="Permanent link">&para;</a></h1>
+<p>Ceph v2 writes are fail-closed. A caller must create a durable plan for one
+explicit Proxmox endpoint, obtain approval from a different actor, and consume
+the returned one-time token before <code>proxbox-api</code> dispatches any mutation.
+Planning and reconciliation remain read-only.</p>
+<p>Write execution is also default-off at the service boundary. Both
+<code>PROXBOX_ENABLE_CEPH_V2_WRITES=true</code> and
+<code>PROXBOX_CEPH_TRUSTED_ACTOR_GATEWAY=true</code> are required before capability,
+approval, or apply can grant mutation authority. The second flag is an operator
+attestation that an authenticated gateway overwrites <code>X-Proxbox-Actor</code>; it is
+not a substitute for deploying and verifying that gateway.</p>
+<p>This guide covers the security contract introduced by issue #258. The v1
+<code>/ceph/*</code> inventory routes are unchanged.</p>
+<h2 id="security-boundary">Security boundary<a class="headerlink" href="#security-boundary" title="Permanent link">&para;</a></h2>
+<p>The write path protects against these failure modes:</p>
+<ul>
+<li>selecting the first available Proxmox session instead of the endpoint named
+  by the caller;</li>
+<li>advertising write capability when the endpoint is absent, disabled,
+  ambiguous, or has <code>allow_writes=false</code>;</li>
+<li>changing an endpoint's write authorization after approval but before a later
+  provider mutation;</li>
+<li>replacing the approved operations, branch, provider, endpoint, requester, or
+  canonical plan payload at apply time;</li>
+<li>predictable confirmation strings, token disclosure from the database,
+  expired approvals, replay, and concurrent duplicate delivery;</li>
+<li>one actor approving their own request; and</li>
+<li>losing the successful HTTP response and blindly issuing the mutation again.</li>
+</ul>
+<p>The service API key remains the outer authentication boundary.
+<code>X-Proxbox-Actor</code> is only a delegated assertion; this change does not
+authenticate the named human. A trusted, authenticated NetBox gateway must
+derive it from the authenticated principal and replace, rather than forward,
+an untrusted client-supplied value. <code>proxbox-api</code> requires the header for plan,
+approval, and apply, rejects blank values, and rejects a body <code>actor</code> that
+disagrees with the header.</p>
+<p><strong>Production rollout is blocked until that trusted gateway assertion is
+deployed and verified.</strong> Keep both Ceph execution flags false until then.
+Direct clients that can choose both the service API key and actor header do not
+satisfy independent two-person approval.</p>
+<p>Ceph v2 validation and provider-error boundaries return fixed diagnostics.
+Rejected input values, arbitrary extra-field names, and raw SDK/HTTP exception
+text are not reflected into API, SSE, audit, or log output. Structured payloads
+are recursively sanitized for normalized snake/camel/kebab/space variants of
+secret-field aliases, including <code>access_key</code>, <code>rgw_access_key</code>, <code>accessKey</code>,
+<code>apiKey</code>, <code>api_token</code>, <code>access_token</code>, <code>client_secret</code>, and <code>privateKey</code>;
+<code>credential_ref</code> is kept only when it is a valid opaque identifier. Exception
+objects and non-JSON provider values are converted only through the same
+redacting boundary, never by persisting their raw fallback strings. The logger
+recursively applies the same rule to deferred
+format arguments, structured extras, URL userinfo/query credentials, nested
+exception objects, and traceback text before a real handler renders them. The
+filter is attached idempotently to every handler, including the in-memory DEBUG
+admin buffer.</p>
+<h2 id="durable-control-plane-records">Durable control-plane records<a class="headerlink" href="#durable-control-plane-records" title="Permanent link">&para;</a></h2>
+<p>SQLite stores five related records:</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ceph_plan</code></td>
+<td>Canonical plan payload, SHA-256 digest, endpoint ID, stable server-keyed endpoint configuration revision, requester, branch, and 15-minute validity window. Apply reloads this record and verifies every duplicated identity field plus the digest.</td>
+</tr>
+<tr>
+<td><code>ceph_approval</code></td>
+<td>One approval authority per plan. Stores only a SHA-256 token hash, the bound plan digest, endpoint ID and configuration revision, requester, distinct approver, expiry, consumption timestamp, consumer, and operation-run ID.</td>
+</tr>
+<tr>
+<td><code>ceph_operation_run</code></td>
+<td>Durable execution result, endpoint revision, provider task references, and an in-flight lease plus an unexposed random lease-owner nonce. <code>lease_duration_seconds</code> is captured immutably when the run is created and governs every renewal, heartbeat cadence, and expiry decision for that run. The plan/endpoint/digest/requester/approver/approval identity fields are fixed when the run is created; lifecycle updates change only lease, status, and result fields.</td>
+</tr>
+<tr>
+<td><code>ceph_operation_event</code></td>
+<td>Ordered, append-only checkpoints. The engine records approval consumption, dispatch intent before each SDK call, UPID submission, and the observed terminal or <code>outcome_unknown</code> transition. <code>(run_id, sequence)</code> is unique.</td>
+</tr>
+<tr>
+<td><code>ceph_provider_task_claim</code></td>
+<td>Permanent provider-global ownership of each <code>(provider, provider_task_ref)</code>; <code>endpoint_id</code> remains audit context but is not part of identity. The unique constraint and first submission event commit atomically, so sequential or concurrent runs on the same or different endpoints cannot adopt and poll an earlier task as fresh execution evidence. The startup migration transactionally rebuilds collision-free endpoint-scoped legacy tables. If legacy rows/events contain the same provider reference on different endpoints, startup refuses with <code>ceph_provider_task_claim_cross_endpoint_collision</code> and leaves all evidence untouched for operator investigation.</td>
+</tr>
+</tbody>
+</table>
+<p>The raw approval token is returned only by the approval-creation response. It
+is never written to the database, operation summary, log payload, or replay
+response.</p>
+<p>Safety timing resolves once per provider adapter request as <strong>environment
+override → <code>ProxboxPluginSettings</code> value → built-in default</strong>. The paired
+plugin fields are <code>ceph_task_timeout</code> (300 seconds, range 1–3600),
+<code>ceph_task_poll_interval</code> (1 second, range 0.1–60), and
+<code>ceph_run_lease_seconds</code> (360 seconds, range 1–3600); the matching environment
+overrides are <code>PROXBOX_CEPH_TASK_TIMEOUT</code>,
+<code>PROXBOX_CEPH_TASK_POLL_INTERVAL</code>, and <code>PROXBOX_CEPH_RUN_LEASE_SECONDS</code>.
+Malformed or non-finite environment values fall back to the validated plugin
+value and then the default; finite out-of-range overrides are clamped to the
+documented bounds. If an environment override makes the polling interval longer
+than the task timeout, the immutable runtime snapshot clamps the interval to the
+timeout. The settings request runs off the event loop with a bounded timeout
+and does not cache an availability failure as authoritative configuration. An
+independent heartbeat renews the persisted per-run lease during provider gates,
+SDK dispatch, status calls, and polling sleeps, but it cannot reclaim the lease
+after expiry.</p>
+<p>Plan IDs and approval IDs are identifiers, not credentials. Legacy booleans,
+<code>confirm_destructive</code>, <code>confirmation_token</code>, and strings derived from a plan ID
+do not authorize a write.</p>
+<h2 id="required-flow">Required flow<a class="headerlink" href="#required-flow" title="Permanent link">&para;</a></h2>
+<h3 id="1-inspect-endpoint-scoped-capability">1. Inspect endpoint-scoped capability<a class="headerlink" href="#1-inspect-endpoint-scoped-capability" title="Permanent link">&para;</a></h3>
+<p>Call <code>GET /ceph/v2/capabilities?provider=proxmox&amp;endpoint_id=&lt;id&gt;</code>.
+<code>apply=true</code> is returned only when all of these conditions hold at that moment:</p>
+<ul>
+<li>both Ceph execution flags are true and the trusted actor gateway has been
+  operationally verified;</li>
+<li>the installed SDK exposes the required Ceph write surface;</li>
+<li>the endpoint exists and is enabled;</li>
+<li>exactly one enabled local database endpoint resolves by the durable ID and
+  exactly one request-private session is created from its full connection,
+  authentication, TLS, timeout, and retry schema; and</li>
+<li>the endpoint has <code>allow_writes=true</code>.</li>
+</ul>
+<p>An unscoped Proxmox capability request is read/plan-only and returns
+<code>apply=false</code>. Capability output is informational; the service repeats the
+authorization checks at approval, apply, and immediately before every provider
+mutation.</p>
+<h3 id="2-create-the-canonical-plan">2. Create the canonical plan<a class="headerlink" href="#2-create-the-canonical-plan" title="Permanent link">&para;</a></h3>
+<p>Send <code>POST /ceph/v2/plans</code> (or the <code>/ceph/v2/plan</code> alias) with:</p>
+<ul>
+<li>a non-empty <code>X-Proxbox-Actor</code> requester;</li>
+<li><code>provider="proxmox"</code>;</li>
+<li>an explicit positive <code>endpoint_id</code>; and</li>
+<li>the desired state or operations to plan.</li>
+</ul>
+<p><code>netbox-ceph</code> must resolve its plugin-side cluster endpoint to the canonical
+proxbox-api SQLite endpoint ID through
+<code>netbox_proxbox.views.backend_sync.resolve_backend_endpoint_id</code>; a NetBox plugin
+primary key is not interchangeable with this value. Its canonical request has
+top-level <code>provider="proxmox"</code> and <code>endpoint_id</code>, plus exactly one desired
+object with the immutable <code>node</code> above a strict typed <code>payload</code>. Missing or
+non-positive mappings stop before planning with <code>endpoint_id_required</code> or
+schema validation; they must never fall back to another endpoint.</p>
+<p>Every non-noop Proxmox operation in the resulting canonical plan must bind an
+exact node in its top-level <code>node</code> field. A legacy desired payload may supply
+<code>node</code>, but planning extracts it from the SDK argument payload and persists it
+as the immutable operation binding. The adapter rejects a missing node, a node
+that is not present in the selected endpoint, conflicting live/desired nodes,
+and multi-node ambiguity. It never selects the first endpoint node and never
+invents <code>localhost</code>. Delete operations retain the node binding even though the
+desired <code>after_summary</code> is empty.</p>
+<p>Planning validates <code>after_summary</code> against a strict Pydantic schema for the
+exact <code>(kind, action)</code> pair and the provider sink validates it again. Unknown
+keys and missing required fields block the plan instead of being filtered out
+at dispatch. For example, OSD create requires <code>dev</code>, while OSD update requires
+the boolean <code>in</code> field. Callers, including <code>netbox-ceph</code>, must therefore send
+the exact node and only the documented SDK arguments for the intended pair.</p>
+<p>The response includes <code>id</code>, <code>digest</code>, <code>endpoint_id</code>,
+<code>endpoint_config_revision</code>, <code>requester</code>, <code>created_at</code>, and <code>expires_at</code>. The
+revision is an opaque HMAC derived with the server credential-encryption key
+from the complete mutation-relevant endpoint configuration; no endpoint secret
+is persisted in it. The server persists the full response as the only apply
+authority. Apply rejects replacement operations, desired state, scope,
+provider, endpoint, endpoint revision, or branch values.</p>
+<h3 id="3-obtain-independent-approval">3. Obtain independent approval<a class="headerlink" href="#3-obtain-independent-approval" title="Permanent link">&para;</a></h3>
+<p>A different authenticated actor sends:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>POST /ceph/v2/plans/{plan_id}/approvals
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>X-Proxbox-Actor: &lt;approver&gt;
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>{&quot;endpoint_id&quot;: &lt;same endpoint id&gt;}
+</code></pre></div>
+<p>The plan must be current, valid, unblocked, and still write-authorized. One
+canonical plan can issue only one approval authority, enforced by a database
+unique constraint. The response is HTTP 201 and includes the opaque token once.
+The token expires no later than ten minutes after issue and never later than
+the plan itself.</p>
+<p>The requester and approver comparison is case-insensitive. A second approval
+POST returns HTTP 409 <code>approval_already_issued</code> with validated recovery metadata:
+the existing approval ID, exact plan ID/digest, endpoint ID/revision,
+requester/approver, and operation-run ID when consumed. It never returns the
+token or hash. Use that approval ID with the status route; a new attempt still
+requires a fresh plan.</p>
+<h3 id="4-apply-exactly-once">4. Apply exactly once<a class="headerlink" href="#4-apply-exactly-once" title="Permanent link">&para;</a></h3>
+<p>The original requester sends:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>POST /ceph/v2/plans/{plan_id}/apply
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>X-Proxbox-Actor: &lt;requester&gt;
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>{
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>  &quot;plan_id&quot;: &quot;&lt;same plan id&gt;&quot;,
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  &quot;endpoint_id&quot;: &lt;same endpoint id&gt;,
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  &quot;approval_token&quot;: &quot;&lt;opaque token&gt;&quot;
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>}
+</code></pre></div>
+<p><code>POST /ceph/v2/apply</code> accepts the same durable-plan envelope as a compatibility
+alias. Inline build-and-apply is closed.</p>
+<p>The engine consumes the approval with one conditional database update and
+creates the bound <code>running</code> audit record in the same transaction. Concurrent
+requests cannot both consume the token. Only the winner reaches the provider
+adapter.</p>
+<p>Immediately before each non-noop SDK call, the Proxmox adapter reloads the
+endpoint gate, compares the persisted stable endpoint revision, and uses
+constant-time HMAC comparisons against a per-request, never-persisted binding
+of the endpoint and actual session schemas. Revoking
+<code>allow_writes</code>, disabling/deleting the endpoint, or changing connection,
+credential, TLS, timeout, retry, or session fields stops the next mutation. A
+<code>noop</code> is not a provider mutation and does not invoke the write gate.
+The adapter also fetches and validates current <code>cluster/status</code> node membership
+for every mutation. It performs that potentially slow provider read first, then
+runs the local endpoint/session freshness check through a dedicated gate
+session. Cached session-bootstrap node membership is never write authority.</p>
+<p>Before every SDK call, the engine durably appends a <code>dispatching</code> intent while
+the run still owns a live lease. Provider preparation and dispatch are separate
+phases: an independent background heartbeat renews the lease during slow node
+and endpoint gates, then the engine performs another owner/expiry
+compare-and-swap before invoking the prepared mutation boundary. The uncached
+gate <code>AsyncSession</code> and durable audit/lease <code>AsyncSession</code> are independent, so
+gate rollback cannot expire or roll back the operation record and cannot block
+the heartbeat. Lease renewal and checkpoint compare-and-swap predicates use
+database wall-clock time evaluated after any row-lock wait; a delayed statement
+therefore cannot renew or checkpoint a lease that expired while it waited. The
+same independent heartbeat continues through the SDK await
+and provider-task polling. Every status request and sleep is capped by the
+remaining task-timeout budget. Every later checkpoint uses a compare-and-swap requiring
+the same unexposed lease-owner nonce and a non-expired lease; a late worker
+cannot append, terminalize, or reacquire a run it no longer owns. A process
+crash leaves a nonterminal, auditable <code>dispatching</code> run until lease expiry,
+when status/SSE recovery alone changes it to <code>outcome_unknown</code>. A returned UPID
+means only <code>submitted</code>. The adapter polls the same node through the same bound
+session: <code>stopped/OK</code> becomes <code>completed</code>, a non-OK terminal status becomes
+<code>failed</code>, and transport failure, timeout, or cancellation becomes
+<code>outcome_unknown</code>.</p>
+<p>Each task-based Proxmox mutation must return exactly one complete Proxmox UPID
+structure (node, three bounded hexadecimal time/process fields, task type, task
+ID, authenticated user, and optional comment). The returned result node and
+the UPID-embedded node must both equal the operation's immutable plan node, and
+the full UPID must never have been claimed by any run for that provider,
+regardless of endpoint. Missing, partial,
+multiple, reused, or node-inconsistent task references append
+<code>provider_task_binding_invalid</code> and make the run <code>outcome_unknown</code>; a string
+that merely starts with <code>UPID:</code> is not execution evidence. Absence of a task ID
+never means success. Only the proxmox-sdk-proven <code>flag:create</code>, <code>flag:update</code>,
+<code>flag:delete</code>, and <code>osd:update</code> pairs accept a successful <code>None</code> response as an
+explicit typed synchronous completion. Every other pair remains task-based;
+<code>None</code> is <code>outcome_unknown</code>. The task-claim/submission transaction and explicit
+synchronous-completion checkpoint are awaited through a repeated-cancellation
+shield: every additional <code>cancel()</code> is remembered, the inner durability task
+continues until terminal, and only then is cancellation re-raised. If
+cancellation arrives after provider acceptance, the engine finishes both the
+evidence and conservative <code>outcome_unknown</code> cancellation checkpoints first.</p>
+<h2 id="failure-and-recovery">Failure and recovery<a class="headerlink" href="#failure-and-recovery" title="Permanent link">&para;</a></h2>
+<p>Errors use a stable <code>detail.reason</code> value. Important cases include:</p>
+<table>
+<thead>
+<tr>
+<th>HTTP</th>
+<th>Reason</th>
+<th>Meaning / action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>503</td>
+<td><code>ceph_write_execution_disabled</code></td>
+<td>Keep approval/apply stopped. Deploy and verify the trusted actor gateway, then deliberately enable both service flags.</td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>actor_required</code></td>
+<td>Supply a non-empty trusted <code>X-Proxbox-Actor</code>.</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>endpoint_disabled</code>, <code>endpoint_writes_disabled</code></td>
+<td>Keep writes stopped; correct endpoint policy deliberately and create a fresh plan if needed.</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>approval_requester_mismatch</code></td>
+<td>Only the persisted plan requester may apply.</td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>endpoint_missing</code></td>
+<td>The durable selector no longer resolves.</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>endpoint_configuration_changed</code>, <code>endpoint_session_ambiguous</code>, <code>endpoint_session_binding_mismatch</code>, <code>endpoint_session_binding_changed</code></td>
+<td>The endpoint ID was retargeted or its exact endpoint/session schema drifted. Preserve the record and create a fresh plan after deliberate correction. Never fall back to a generic or colliding session.</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>plan_integrity_failed</code></td>
+<td>Treat the persisted plan as corrupt; preserve it for investigation and create a fresh plan.</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>two_person_approval_required</code></td>
+<td>Approval must come from a distinct actor.</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>approval_already_issued</code></td>
+<td>A plan has one approval authority. Use the validated recovery metadata and approval status route; create a fresh plan only for a deliberate new attempt.</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>approval_invalid</code>, <code>approval_plan_mismatch</code>, <code>approval_endpoint_mismatch</code></td>
+<td>The credential is absent, unknown, or bound to different authority. Do not dispatch.</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>approval_replayed</code></td>
+<td>The token was already consumed. Use the returned recovery IDs; do not retry the mutation.</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>canonical_plan_required</code>, <code>persisted_plan_required</code></td>
+<td>Legacy inline or payload-replacement apply is closed.</td>
+</tr>
+<tr>
+<td>410</td>
+<td><code>plan_expired</code>, <code>approval_expired</code></td>
+<td>Create and independently approve a fresh plan.</td>
+</tr>
+</tbody>
+</table>
+<p>When an apply response is lost, retrying the same request is safe: the service
+returns HTTP 409 <code>approval_replayed</code> with <code>approval_id</code>, <code>plan_id</code>, and
+<code>operation_run_id</code>. Read <code>GET /ceph/v2/operations/{operation_run_id}</code> and its
+ordered <code>events</code>, or stream <code>GET /ceph/v2/operations/{id}/events</code>, to recover
+the durable status. <code>GET /ceph/v2/approvals/{approval_id}</code> exposes only safe
+metadata and the linked run ID; it never exposes the raw token or token hash.
+The request must carry a non-empty trusted <code>X-Proxbox-Actor</code> matching the
+approval's requester or approver, compared case-insensitively. Missing actor
+identity is rejected by required-header validation; a blank identity returns
+<code>actor_required</code>. An unrelated actor receives the same 404 as an unknown
+approval so the lookup does not disclose approval existence or participant
+identities. The authenticated gateway must overwrite, not merely forward, this
+header.
+Never treat the 409 as permission to issue another mutation.</p>
+<p>If a <code>running</code>/<code>dispatching</code> run stops renewing its durable lease, the next
+status/SSE read atomically changes it to <code>outcome_unknown</code>, appends a
+<code>run_lease_expired</code> event, retains all task references, and returns an explicit
+operator recovery action. Recovery clears the lease owner. A late SDK or
+task-poll response cannot reacquire the expired lease, append a terminal event,
+or overwrite that recovery state with <code>completed</code>. While the lease is still
+live, lease loss never forces a premature terminal state: the authoritative
+worker or later expiry recovery owns that transition. <code>completed</code> is reported
+only after synchronous success or a terminal <code>stopped/OK</code> task observation. If
+it is <code>failed</code>, the provider reported a known failure. If it is
+<code>outcome_unknown</code>, do not retry: use read-only <code>POST /ceph/v2/reconcile</code> and the
+provider task reference to establish actual cluster state. A deliberate
+corrective write always starts with a new plan and a new independent approval.</p>
+<h2 id="reconciliation-is-read-only">Reconciliation is read-only<a class="headerlink" href="#reconciliation-is-read-only" title="Permanent link">&para;</a></h2>
+<p><code>POST /ceph/v2/reconcile</code> reads provider state and records a reconciliation
+summary. It does not call the Ceph writer and does not consume an approval.
+Keep this invariant when adding provider capabilities; any new mutation kind
+must pass through the common per-mutation write gate and the durable approval
+engine.</p>
+<p>Dashboard and external providers advertise <code>apply=false</code>,
+<code>destructive_operations=false</code>, and false mutation-kind capabilities. Their
+provider sinks also reject mutations. They remain closed until each provider
+has a durable selector, configuration revision, credential authority, and an
+equivalent fresh fail-closed write gate. Read, plan, metrics, and reconcile
+support do not imply mutation authority.</p>
+<h2 id="upgrade-and-rollback">Upgrade and rollback<a class="headerlink" href="#upgrade-and-rollback" title="Permanent link">&para;</a></h2>
+<p>The schema change is additive: startup creates <code>ceph_plan</code>, <code>ceph_approval</code>,
+<code>ceph_operation_event</code>, and <code>ceph_provider_task_claim</code>; adds endpoint configuration revisions to plan,
+approval, and run records; and adds the run lease, immutable
+<code>lease_duration_seconds</code>, plus nullable <code>lease_owner</code>
+to existing
+<code>ceph_operation_run</code> tables. Legacy Proxmox plans/approvals without a revision
+are invalid authority and fail closed. Existing task-bearing audit events are
+idempotently backfilled into permanent claims before new apply traffic. The migration does not change any
+endpoint's <code>allow_writes</code> value and does not delete old run history.</p>
+<p>Use this rollout order:</p>
+<ol>
+<li>Back up the SQLite database and keep Ceph <code>allow_writes=false</code> on all
+   endpoints.</li>
+<li>Deploy the backend and verify read, endpoint-scoped capability, plan, get,
+   and read-only reconcile in staging.</li>
+<li>Deploy the caller/UI that implements create → independent approve → apply
+   and recovery by approval/run ID. Update the caller to provide one exact node
+   and a strict per-kind/action payload for every Proxmox mutation. Verify that
+   the authenticated gateway
+   removes any client-supplied actor header and overwrites it from its trusted
+   principal.</li>
+<li>Set <code>PROXBOX_CEPH_TRUSTED_ACTOR_GATEWAY=true</code> only after that verification,
+   then set <code>PROXBOX_ENABLE_CEPH_V2_WRITES=true</code> on staging. Enable writes on
+   one staging endpoint, exercise a non-destructive plan, and
+   prove that replay produces no second SDK call.</li>
+<li>Complete the destructive-kind and authorization-revocation acceptance
+   matrix before enabling a production endpoint deliberately.</li>
+</ol>
+<p>For rollback, first block Ceph v2 approval/apply traffic and set endpoint write
+authority false while the hardened version is still running. Preserve the new
+tables and operation records. A pre-hardening binary must not be exposed to
+Ceph v2 apply traffic, because it does not enforce this contract; isolate or
+unmount the route before reverting application code. Additive columns and
+tables can remain in place for a later roll-forward.</p>
+<h2 id="npr-71502d-chapter-4-evidence">NPR 7150.2D Chapter 4 evidence<a class="headerlink" href="#npr-71502d-chapter-4-evidence" title="Permanent link">&para;</a></h2>
+<p>Issue #258 and this guide provide <strong>feature-level lifecycle evidence only</strong>.
+They do not establish project compliance, NASA certification/accreditation, a
+software classification, or satisfaction of any SWE requirement by themselves.
+The identifiers below are candidate trace links for a project authority to
+review against the official applicability matrix and approved plans.</p>
+<h3 id="evidence-produced-by-this-change">Evidence produced by this change<a class="headerlink" href="#evidence-produced-by-this-change" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Candidate SWE links</th>
+<th>Bounded artifact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Requirements and risk</td>
+<td>SWE-050, SWE-051, SWE-053, SWE-054, SWE-055, SWE-184</td>
+<td>Issue/change record, threat boundary, acceptance criteria, endpoint substitution/replay/secret/cancellation tests. This is not a complete project requirements baseline or bidirectional traceability matrix.</td>
+</tr>
+<tr>
+<td>Architecture and design</td>
+<td>SWE-057, SWE-058</td>
+<td>Documented plan → approval → atomic consumption → endpoint revision/session gate → event/lease state machine. No formal project architecture review or approved design baseline is claimed.</td>
+</tr>
+<tr>
+<td>Implementation</td>
+<td>SWE-060, SWE-061, SWE-062, SWE-135, SWE-136, SWE-186</td>
+<td>Typed Pydantic/SQLModel implementation, additive migration, Ruff/compile/test commands, pinned dependency lock, and concurrency tests. Tool accreditation and project-wide coding/analysis records remain outside this change.</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td>SWE-065, SWE-066, SWE-068, SWE-071, SWE-187, SWE-189, SWE-190, SWE-191, SWE-192, SWE-193, SWE-211</td>
+<td>Focused unit/HTTP/concurrency/migration/security canaries, including exact node binding, canonical node-free no-op comparison, strict payload rejection, post-gate lease-owner CAS/non-resurrection, independent gate/heartbeat sessions, deadline-bounded status polling, durable sequential/concurrent task-claim uniqueness, cancellation-safe task/synchronous checkpoints, explicit synchronous-pair completion, recursive API/SSE/persistence/log redaction through a real handler, and recorded local results. This is not target-platform qualification, a project hazard matrix, full coverage disposition, or release acceptance.</td>
+</tr>
+<tr>
+<td>Operations and maintenance</td>
+<td>SWE-075, SWE-077, SWE-194, SWE-195, SWE-196</td>
+<td>Rollout, rollback, fail-closed recovery, audit fields, and operator gates are documented. Delivery approval, archive ownership/access, retention execution, and retirement records are not established here.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="explicit-open-dispositions">Explicit open dispositions<a class="headerlink" href="#explicit-open-dispositions" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Applicability/classification:</strong> a responsible project authority must assign
+  the software classification and determine applicable SWE requirements. This
+  branch does not mark SWE-143 or any other requirement N/A.</li>
+<li><strong>Independent lifecycle records:</strong> no approved project software management
+  plan, requirements baseline, architecture/design review minutes,
+  configuration status accounting report, tool qualification/accreditation
+  record, or project-level requirements-test matrix is supplied by this branch.</li>
+<li><strong>Verification:</strong> the Python 3.12 <code>AsyncSession</code> race, full repository CI,
+  branch coverage report/disposition, independent adversarial re-review, and
+  trusted-gateway/staging validation remain pre-merge or pre-delivery gates.</li>
+<li><strong>Target operation:</strong> no live Ceph mutation or target-platform qualification
+  was performed. Production execution remains disabled.</li>
+<li><strong>Release/delivery/archive:</strong> SWE-063 release description, delivery approval,
+  defect closure, archive custody/access, maintenance execution, and retirement
+  evidence belong to the controlled release/project process and remain open.</li>
+</ul>
+<p>Release evidence should record the exact test commands and results, reviewed
+diff, migration backup, staging endpoint ID, approval/run IDs with secrets
+redacted, and the operator decision that enabled production writes.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "content.code.copy", "content.action.edit"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

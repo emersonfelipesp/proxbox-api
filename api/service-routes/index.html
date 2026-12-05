@@ -1,0 +1,3774 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="FastAPI backend for Proxmox and NetBox integration">
+      
+      
+      
+        <link rel="canonical" href="https://emersonfelipesp.github.io/proxbox-api/api/service-routes/">
+      
+      
+        <link rel="prev" href="../console-sessions/">
+      
+      
+        <link rel="next" href="../websocket-reference/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../pt-BR/api/service-routes/" hreflang="pt-BR">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Service Routes - proxbox-api</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#service-route-groups" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="proxbox-api" class="md-header__button md-logo" aria-label="proxbox-api" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            proxbox-api
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Service Routes
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../pt-BR/api/service-routes/" hreflang="pt-BR" class="md-select__link">
+              Portugues (Brasil)
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/emersonfelipesp/proxbox-api" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    emersonfelipesp/proxbox-api
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="proxbox-api" class="md-nav__button md-logo" aria-label="proxbox-api" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    proxbox-api
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/emersonfelipesp/proxbox-api" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    emersonfelipesp/proxbox-api
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Release Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.34/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.34
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.33.post3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.33.post3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.33.post2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.33.post2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.33.post1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.33.post1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.33/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.33
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.32/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.32
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.31/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.31
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.30.post2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.30.post2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.30.post1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.30.post1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.30/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.30
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.29
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.28.post1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.28.post1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.28/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.28
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.27.post4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.27.post4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/version-0.0.20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version 0.0.20
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/authentication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../http-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../console-sessions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxmox Console Sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Service Routes
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Service Routes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#mounting-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mounting Model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#route-group-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Route Group Index
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pbs-pbs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PBS (/pbs)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pdm-pdm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PDM (/pdm)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ceph-ceph-and-cephv2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ceph (/ceph and /ceph/v2)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#intent-intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent (/intent)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Intent (/intent)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#apply-payload-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apply payload fields
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proxmox-service-monitoring-proxmox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proxmox Service Monitoring (/proxmox)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#metrics-queries-proxmoxmetrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Metrics queries (/proxmox/metrics)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cloud-cloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cloud (/cloud)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ssh-ssh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SSH (/ssh)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../websocket-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WebSocket Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cluster-ha/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cluster HA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Synchronization
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Synchronization
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/task-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task History
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/reconciliation-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VM Reconciliation Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/name-collision-resolver/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Name Collision Resolver
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/overwrite-flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overwrite Flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/scheduler-container/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduler Container
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/operation-inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operation Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/interactive-rpc-boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive RPC-Only Boundary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/custom-fields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Field Retirement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/hardware-discovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hardware Discovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/large-multi-cluster-deployments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Large Multi-Cluster Deployments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/firecracker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firecracker Host-Agent Provisioning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/ceph-write-approvals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ceph v2 Write Approval
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/schema-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schema Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/ci-e2e-workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI and E2E Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/e2e-proxmox-service-matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E2E Proxmox Service Matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/refactoring-summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactoring Summary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/sync-fix-summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync Fix Summary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_8_10" id="__nav_8_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance & Concurrency
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance & Concurrency
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Async Architecture Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-semaphores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semaphore-Bounded Concurrency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-gather/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallel Gather Patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-two-phase-batch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two-Phase VM Batch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-timeout-scoping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scoped Timeout Widening
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/async-tunables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime Concurrency Tunables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#mounting-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mounting Model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#route-group-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Route Group Index
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pbs-pbs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PBS (/pbs)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pdm-pdm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PDM (/pdm)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ceph-ceph-and-cephv2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ceph (/ceph and /ceph/v2)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#intent-intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent (/intent)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Intent (/intent)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#apply-payload-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apply payload fields
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proxmox-service-monitoring-proxmox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proxmox Service Monitoring (/proxmox)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#metrics-queries-proxmoxmetrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Metrics queries (/proxmox/metrics)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cloud-cloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cloud (/cloud)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ssh-ssh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SSH (/ssh)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/emersonfelipesp/proxbox-api/edit/master/docs/api/service-routes.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="service-route-groups">Service Route Groups<a class="headerlink" href="#service-route-groups" title="Permanent link">&para;</a></h1>
+<p>This page documents the authored FastAPI route groups that sit outside the
+generated Proxmox API viewer surface. Use the runtime OpenAPI at <code>/docs</code> for
+full request and response schemas.</p>
+<h2 id="mounting-model">Mounting Model<a class="headerlink" href="#mounting-model" title="Permanent link">&para;</a></h2>
+<p><code>proxbox-api</code> always mounts root metadata and <code>/auth</code> bootstrap/key-management
+routes. The rest of the route surface depends on <code>PROXBOX_FEATURES</code>:</p>
+<table>
+<thead>
+<tr>
+<th><code>PROXBOX_FEATURES</code> value</th>
+<th>Mounted route surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>unset or empty</td>
+<td>Core Proxmox, NetBox, sync, cloud, intent, WebSocket, cache, admin, plus optional PBS/Ceph/PDM route groups when their packages import successfully</td>
+</tr>
+<tr>
+<td>subset of <code>pbs,ceph,pdm</code></td>
+<td>Sidecar-only mode: only the listed optional service groups are mounted, along with root metadata and auth</td>
+</tr>
+</tbody>
+</table>
+<p>Optional service imports fail open. If the PBS, Ceph, or PDM subpackage is not
+available, the corresponding route group is skipped and the app logs the reason.</p>
+<p>All non-bootstrap HTTP routes require <code>X-Proxbox-API-Key</code>. Write-capable
+Proxmox, cloud, and intent routes also depend on the relevant
+<code>ProxmoxEndpoint.allow_writes</code> or route-specific execution flag.</p>
+<h2 id="route-group-index">Route Group Index<a class="headerlink" href="#route-group-index" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/cloud</code></td>
+<td>cloud management VM, LXC, template, image-factory, Azure VHD import, and Firecracker provisioning workflows</td>
+</tr>
+<tr>
+<td><code>/intent</code></td>
+<td>NetBox-to-Proxmox intent planning, apply, deletion-request approval chain, and pending-deletion tag helpers</td>
+</tr>
+<tr>
+<td><code>/pbs</code></td>
+<td>Proxmox Backup Server endpoint configuration, status probes, and read-only sync summaries</td>
+</tr>
+<tr>
+<td><code>/pdm</code></td>
+<td>Proxmox Datacenter Manager endpoint configuration, status probes, and read-only sync summaries</td>
+</tr>
+<tr>
+<td><code>/ceph</code></td>
+<td>Read-only Proxmox-managed Ceph status and sync summary routes</td>
+</tr>
+<tr>
+<td><code>/ceph/v2</code></td>
+<td>Desired-state Ceph plan/apply/reconcile surface used by <code>netbox-ceph</code></td>
+</tr>
+<tr>
+<td><code>/ssh</code></td>
+<td>Short-lived SSH terminal sessions and WebSocket transport</td>
+</tr>
+<tr>
+<td><code>/proxmox/services</code></td>
+<td>Read-only agentless systemd service-monitoring over SSH for a Proxmox endpoint</td>
+</tr>
+<tr>
+<td><code>/proxmox/metrics</code></td>
+<td>Authenticated bounded InfluxDB v2 and direct Proxmox metrics query transports</td>
+</tr>
+</tbody>
+</table>
+<h2 id="pbs-pbs">PBS (<code>/pbs</code>)<a class="headerlink" href="#pbs-pbs" title="Permanent link">&para;</a></h2>
+<p>PBS routes operate on locally stored <code>PBSEndpoint</code> records. The sync routes
+fetch data and return summary envelopes; v1 does not issue NetBox writes. Each
+sync route accepts optional <code>netbox_branch_schema_id</code> so branch-aware writes can
+reuse the same surface when persistence is added.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/pbs/endpoints</code></td>
+<td>Create a PBS endpoint record</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pbs/endpoints</code></td>
+<td>List configured PBS endpoints</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pbs/endpoints/{endpoint_id}</code></td>
+<td>Read one PBS endpoint</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/pbs/endpoints/{endpoint_id}</code></td>
+<td>Update one PBS endpoint</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/pbs/endpoints/{endpoint_id}</code></td>
+<td>Delete one PBS endpoint</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pbs/status</code></td>
+<td>Probe reachability and version for enabled endpoints</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pbs/sync/full</code></td>
+<td>Fetch datastore, snapshot, job, and node summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pbs/sync/datastores</code></td>
+<td>Fetch datastore summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pbs/sync/snapshots</code></td>
+<td>Fetch snapshot summaries by datastore</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pbs/sync/jobs</code></td>
+<td>Fetch backup job summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pbs/sync/node</code></td>
+<td>Fetch node status summary</td>
+</tr>
+</tbody>
+</table>
+<h2 id="pdm-pdm">PDM (<code>/pdm</code>)<a class="headerlink" href="#pdm-pdm" title="Permanent link">&para;</a></h2>
+<p>PDM routes operate on locally stored <code>PDMEndpoint</code> records. As with PBS, the v1
+sync routes fetch and summarize remote data without writing to NetBox. Each sync
+route accepts optional <code>netbox_branch_schema_id</code> for the future branch-aware
+write contract.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/pdm/endpoints</code></td>
+<td>Create a PDM endpoint record</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pdm/endpoints</code></td>
+<td>List configured PDM endpoints</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pdm/endpoints/{endpoint_id}</code></td>
+<td>Read one PDM endpoint</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/pdm/endpoints/{endpoint_id}</code></td>
+<td>Update one PDM endpoint</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/pdm/endpoints/{endpoint_id}</code></td>
+<td>Delete one PDM endpoint</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pdm/status</code></td>
+<td>Probe reachability and version for enabled endpoints</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pdm/sync/full</code></td>
+<td>Fetch remote, guest, datastore, and resource summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pdm/sync/remotes</code></td>
+<td>Fetch remote summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pdm/sync/guests</code></td>
+<td>Fetch VM and CT summaries from the global resources endpoint</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pdm/sync/datastores</code></td>
+<td>Fetch PBS datastore summaries across PDM remotes</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/pdm/sync/resources</code></td>
+<td>Fetch all resource summaries</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ceph-ceph-and-cephv2">Ceph (<code>/ceph</code> and <code>/ceph/v2</code>)<a class="headerlink" href="#ceph-ceph-and-cephv2" title="Permanent link">&para;</a></h2>
+<p>The v1 <code>/ceph</code> routes read Proxmox-managed Ceph state through resolved Proxmox
+sessions. They return the standard <code>CephSyncResponse</code> summary envelope. RGW and
+RBD syncs also include reflected inventory in <code>raw</code> for <code>netbox-ceph</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/status</code></td>
+<td>Probe Ceph reachability and health per Proxmox endpoint</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/sync/full</code></td>
+<td>Fetch all v1 Ceph summary categories</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/sync/status</code></td>
+<td>Fetch cluster status and metadata summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/sync/daemons</code></td>
+<td>Fetch monitor, manager, and metadata-server summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/sync/osds</code></td>
+<td>Fetch OSD summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/sync/pools</code></td>
+<td>Fetch pool summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/sync/filesystems</code></td>
+<td>Fetch filesystem summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/sync/crush</code></td>
+<td>Fetch CRUSH map and rule summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/sync/flags</code></td>
+<td>Fetch cluster flag summaries</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/sync/rgw</code></td>
+<td>Fetch RGW realm, zonegroup, zone, placement target, user, bucket, and RGW-pool inventory</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/sync/rbd</code></td>
+<td>Fetch RBD pool, image, and snapshot inventory</td>
+</tr>
+</tbody>
+</table>
+<p><code>GET /ceph/status</code> returns HTTP 404 with
+<code>detail.reason=ceph_endpoint_not_configured</code> when no Proxmox endpoint is
+configured. If a configured endpoint cannot establish a Proxmox session, the
+route returns HTTP 502, or the upstream Proxmox HTTP error status when one is
+available, with <code>detail.reason=proxmox_session_acquisition_failed</code>. The
+<code>python_exception</code> field contains only the sanitized exception class name;
+internal exception text remains hidden unless <code>PROXBOX_EXPOSE_INTERNAL_ERRORS</code>
+is explicitly enabled.</p>
+<p>The v2 <code>/ceph/v2</code> routes are the desired-state orchestration surface. They can
+validate payloads, persist endpoint-bound plans, issue independent approvals,
+apply approved operations, stream operation events, reconcile state, and manage
+external metric/dashboard provider records. See
+<a href="../../operations/ceph-write-approvals/">Ceph v2 Write Approval and Recovery</a> for
+the security contract and rollout procedure. Proxmox mutations require one
+exact plan-bound node, a strict payload for the <code>(kind, action)</code> pair, a live
+owner-bound run lease, and one new node-consistent full UPID. Dashboard and
+external provider records remain read/plan/reconcile-only; their apply and
+destructive capabilities are false until durable provider authority exists.
+Task references are unique globally within a provider, not merely within an
+endpoint. Repeated cancellation cannot interrupt task-claim, completion, or
+cancellation evidence once its durability task starts.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/v2/capabilities</code></td>
+<td>Report endpoint-scoped provider capabilities for UI gating</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/validate</code></td>
+<td>Validate one desired object or a full desired-state bundle</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/plans</code></td>
+<td>Build and persist a canonical endpoint-bound plan</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/v2/plans/{plan_id}</code></td>
+<td>Inspect a persisted plan</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/plans/{plan_id}/approvals</code></td>
+<td>Issue one short-lived approval to an actor distinct from the requester</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/v2/approvals/{approval_id}</code></td>
+<td>Recover safe approval/linked-run metadata without exposing token/hash</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/plans/{plan_id}/apply</code></td>
+<td>Atomically consume approval and apply the persisted plan</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/plan</code></td>
+<td>Compatibility alias for <code>POST /ceph/v2/plans</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/apply</code></td>
+<td>Compatibility alias requiring a persisted plan ID and approval token; inline apply is closed</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/v2/operations/{operation_id}</code></td>
+<td>Inspect an operation run</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/v2/operations/{operation_id}/events</code></td>
+<td>Stream operation progress as SSE</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/reconcile</code></td>
+<td>Reconcile desired state against provider state</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/v2/metrics</code></td>
+<td>Return Ceph metrics</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/v2/metrics/sources</code></td>
+<td>List Prometheus metric sources</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/metrics/sources</code></td>
+<td>Create a Prometheus metric source</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/metrics/sources/{source_id}/validate</code></td>
+<td>Validate a Prometheus metric source</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/v2/dashboard/endpoints</code></td>
+<td>List dashboard endpoints</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/dashboard/endpoints</code></td>
+<td>Create a dashboard endpoint</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/dashboard/endpoints/{endpoint_id}/validate</code></td>
+<td>Validate dashboard reachability</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/ceph/v2/external/clusters</code></td>
+<td>List external Ceph clusters</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/external/clusters</code></td>
+<td>Create an external Ceph cluster</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ceph/v2/external/clusters/{cluster_id}/capabilities</code></td>
+<td>Probe capabilities for an external cluster</td>
+</tr>
+</tbody>
+</table>
+<p>Proxmox plan/approval/apply requires an explicit local endpoint ID and exactly
+one request-private session created from it. <code>netbox-ceph</code> obtains this backend
+ID through its durable netbox-proxbox endpoint mapping; the NetBox plugin PK is
+not accepted as an equivalent selector. A stable server-keyed revision of
+the full mutation-relevant endpoint schema is persisted with the plan,
+approval, and run. That revision, the endpoint/session schema, <code>enabled</code>, and
+<code>allow_writes</code> are checked again immediately before every SDK mutation. Both
+<code>PROXBOX_ENABLE_CEPH_V2_WRITES</code> and
+<code>PROXBOX_CEPH_TRUSTED_ACTOR_GATEWAY</code> default false and must be explicitly true
+before capability/approval/apply can authorize a mutation. Dispatch intent is
+durable before the call; a syntactically valid UPID is submitted until terminal
+polling proves completed/failed, otherwise the run is <code>outcome_unknown</code>.
+Expired in-flight leases are atomically recovered to the same conservative
+state. The raw approval token is returned once and stored only as a hash.
+Reconcile is read-only, and non-Proxmox apply remains closed until an equivalent
+durable selector and fresh write gate exist.</p>
+<h2 id="intent-intent">Intent (<code>/intent</code>)<a class="headerlink" href="#intent-intent" title="Permanent link">&para;</a></h2>
+<p>Intent routes support the NetBox-to-Proxmox branch workflow. Planning is
+read-only. Applying diffs, tagging guests, approving deletion requests, and
+executing approved deletion requests are gated by the same write boundary used
+by VM operational verbs.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/intent/plan</code></td>
+<td>Validate NetBox branch diffs before merge confirmation</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/intent/apply</code></td>
+<td>Apply permitted QEMU, LXC, or firewall diffs</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/intent/deletion-requests/{deletion_request_id}/approve</code></td>
+<td>Approve a pending deletion request</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/intent/deletion-requests/{deletion_request_id}/reject</code></td>
+<td>Reject a deletion request</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/intent/deletion-requests/{deletion_request_id}/execute</code></td>
+<td>Execute an approved deletion request</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/intent/tag-pending-deletion</code></td>
+<td>Add the pending-deletion Proxmox tag without destroying a guest</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/intent/untag-pending-deletion</code></td>
+<td>Remove the pending-deletion Proxmox tag</td>
+</tr>
+</tbody>
+</table>
+<h3 id="apply-payload-fields">Apply payload fields<a class="headerlink" href="#apply-payload-fields" title="Permanent link">&para;</a></h3>
+<p><code>POST /intent/apply</code> carries one payload per QEMU or LXC diff. The table lists
+what each field does. A field that is absent or null requests no change.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Kind</th>
+<th>Create</th>
+<th>Update</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vmid</code>, <code>node</code></td>
+<td>both</td>
+<td>Target identity</td>
+<td>Routing only. A <code>node</code> that is not the guest's current node fails with <code>toctou_mismatch</code>; an update never migrates a guest.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>QEMU</td>
+<td>Applied</td>
+<td>Applied</td>
+</tr>
+<tr>
+<td><code>hostname</code></td>
+<td>LXC</td>
+<td>Applied (required)</td>
+<td>Applied</td>
+</tr>
+<tr>
+<td><code>cores</code>, <code>memory_mib</code></td>
+<td>both</td>
+<td>Applied</td>
+<td>Applied. Refused with <code>update_requires_vm_stop</code> while the guest runs.</td>
+</tr>
+<tr>
+<td><code>swap</code></td>
+<td>LXC</td>
+<td>Applied</td>
+<td>Applied</td>
+</tr>
+<tr>
+<td><code>tags</code>, <code>description</code></td>
+<td>both</td>
+<td>Applied</td>
+<td>Applied</td>
+</tr>
+<tr>
+<td><code>cloud_init</code></td>
+<td>both</td>
+<td>Applied</td>
+<td>Applied</td>
+</tr>
+<tr>
+<td><code>disks</code>, <code>nics</code></td>
+<td>both</td>
+<td>Applied per slot</td>
+<td>Applied per slot</td>
+</tr>
+<tr>
+<td><code>storage</code></td>
+<td>LXC</td>
+<td>Applied</td>
+<td>Not applied</td>
+</tr>
+<tr>
+<td><code>ostemplate</code>, <code>rootfs</code>, <code>password</code></td>
+<td>LXC</td>
+<td>Applied</td>
+<td>Not applied</td>
+</tr>
+<tr>
+<td><code>iso</code></td>
+<td>QEMU</td>
+<td>Attached as <code>ide2</code> with <code>media=cdrom</code></td>
+<td>Not applied</td>
+</tr>
+<tr>
+<td><code>template_vmid</code></td>
+<td>QEMU</td>
+<td>Returns <code>not_implemented</code></td>
+<td>Not applied</td>
+</tr>
+<tr>
+<td><code>disk_gb</code></td>
+<td>both</td>
+<td>Never applied</td>
+<td>Never applied</td>
+</tr>
+</tbody>
+</table>
+<p>Two keys from older <code>netbox-proxbox</code> releases stay accepted as aliases:
+<code>memory</code> for <code>memory_mib</code>, and on LXC payloads <code>name</code> for <code>hostname</code>.</p>
+<p>The schema keeps unknown keys instead of discarding them. When a request
+provides <code>disk_gb</code> or any unknown key with a value, the per-diff result
+<code>message</code> ends with <code>Not applied (unsupported fields): &lt;names&gt;</code>. The
+description comparison ignores the trailing newline that Proxmox appends, so
+an unchanged description does not produce a write.</p>
+<h2 id="proxmox-service-monitoring-proxmox">Proxmox Service Monitoring (<code>/proxmox</code>)<a class="headerlink" href="#proxmox-service-monitoring-proxmox" title="Permanent link">&para;</a></h2>
+<p>Read-only, agentless systemd service-monitoring for a Proxmox endpoint, pulled
+over SSH using the endpoint's own registered SSH credential — no Proxmox-side
+agent required. <code>endpoint_id</code> is the <strong>NetBox-side</strong> <code>ProxmoxEndpoint</code> id (the
+same id space the browser SSH terminal uses), not proxbox-api's own SQLite
+endpoint id used by the Cloud Image Build Pipeline / Azure VHD import.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/proxmox/services/systemd</code></td>
+<td>Read current <code>systemctl show</code> state for one or more systemd units on a Proxmox endpoint</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Request:</strong> <code>endpoint_id</code> (required, NetBox <code>ProxmoxEndpoint</code> id) and an
+optional repeated and/or comma-separated <code>units</code> query parameter. When <code>units</code>
+is omitted, the endpoint's NetBox <code>service_monitoring_units</code> value is used,
+falling back to the default 11-unit Proxmox set (<code>pve-cluster.service</code>,
+<code>corosync.service</code>, <code>pvedaemon.service</code>, <code>pveproxy.service</code>,
+<code>pvestatd.service</code>, <code>pve-firewall.service</code>, <code>pvescheduler.service</code>,
+<code>spiceproxy.service</code>, <code>qmeventd.service</code>, <code>pve-ha-lrm.service</code>,
+<code>pve-ha-crm.service</code>) when that value is also empty. Unit names are validated
+against <code>^[A-Za-z0-9_][A-Za-z0-9_.@:-]*$</code>, must not contain <code>..</code>, are capped
+at 100 characters each, and at most 32 units may be requested per call.</p>
+<p><strong>Response (<code>ProxmoxServicesResponse</code>):</strong> <code>endpoint_id</code>, <code>host</code>,
+<code>collected_at</code>, <code>reachable</code>, <code>services</code> (list of <code>ProxmoxServiceRecord</code>:
+<code>unit</code>, <code>id</code>, <code>load_state</code>, <code>active_state</code>, <code>sub_state</code>, <code>result</code>, <code>main_pid</code>,
+<code>exec_main_code</code>, <code>exec_main_status</code>, <code>n_restarts</code>,
+<code>active_enter_timestamp</code>, <code>unit_file_state</code>), and an optional <code>error</code>
+(<code>reason</code>, <code>detail</code>). <code>reachable=false</code> (SSH transport could not be reached —
+connect timeout, refused, or authentication failure) is a legitimate
+monitoring result and is returned as HTTP 200 with empty <code>services</code> and a
+populated <code>error</code>, not as an HTTP error.</p>
+<p><strong>Eligibility gate:</strong> the route refuses to fetch SSH credentials or run any
+command unless the NetBox <code>ProxmoxEndpoint</code> is <code>enabled</code>,
+<code>service_monitoring_enabled=true</code>, <code>allow_writes=true</code>,
+<code>access_methods="api_ssh"</code>, has complete registered SSH credentials, and
+netbox-rpc is not disabled for the endpoint. Failing this gate returns <code>403</code>
+with a <code>reason</code> such as <code>service_monitoring_endpoint_disabled</code>,
+<code>service_monitoring_disabled</code>, or <code>service_monitoring_ineligible</code>. Unknown
+<code>endpoint_id</code> returns <code>404</code>; malformed <code>units</code> returns <code>422</code>.</p>
+<p><strong>Execution:</strong> the SSH command is a fixed-argv <code>systemctl show --no-pager -p
+&lt;prop&gt; ... -- &lt;unit&gt; ...</code> (no <code>sudo</code> required); each unit name is additionally
+<code>shlex.quote</code>'d as defense in depth even though it was already regex-validated.
+The SSH call is bounded by a 10-second timeout — a timeout is reported via
+<code>error.reason="command_timeout"</code> with <code>reachable=true</code>, not raised as an
+exception.</p>
+<p>Called by trusted-relay-service's <code>@rpc_handler("os.linux_proxmox.show_systemctl_services")</code>,
+itself dispatched by the matching netbox-rpc procedure; not intended to be
+called directly by end users.</p>
+<h2 id="metrics-queries-proxmoxmetrics">Metrics queries (<code>/proxmox/metrics</code>)<a class="headerlink" href="#metrics-queries-proxmoxmetrics" title="Permanent link">&para;</a></h2>
+<p>The standalone metrics route accepts one authenticated, short-lived query
+request and does not persist InfluxDB credentials or read Proxmox metric-server
+configuration. The caller supplies the InfluxDB v2 URL, organization, bucket,
+token, time window, measurement, optional field/tag predicates, optional
+aggregate-window function, and explicit row/response limits.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/proxmox/metrics/influx/query</code></td>
+<td>Execute a bounded structured Flux query and normalize annotated CSV or supported JSON into one stable response</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/proxmox/metrics/pull/query</code></td>
+<td>Resolve one configured endpoint, call only <code>cluster/metrics/export</code>, and normalize bounded canonical samples</td>
+</tr>
+</tbody>
+</table>
+<p>The request has no raw Flux field. URL values must be HTTPS without embedded
+credentials, query strings, or fragments. The backend validates the resolved
+destination with the shared SSRF policy and pins the validated IP for the
+outbound connection; redirects and proxy environment variables are disabled.
+TLS verification remains required unless <code>PROXBOX_ALLOW_INSECURE_INFLUX_TLS</code> is
+explicitly enabled by the operator. Relative Influx durations and
+timezone-qualified RFC3339 timestamps are accepted for <code>start</code>/<code>stop</code>; timeout,
+row, filter, upstream response-byte, and normalized response-byte bounds are
+enforced by the schema and client.
+The response contains <code>columns</code>, <code>rows</code>, <code>row_count</code>, <code>truncated</code>,
+<code>query_window</code>, <code>captured_at</code>, and <code>response_format</code>. Upstream failures return
+stable <code>reason</code> values without upstream bodies, URLs, or credentials.</p>
+<p>The pull request accepts an exact endpoint ID or one selector and bounded time, object, metric,
+row, and byte filters. <code>history=true</code> requires <code>start_time</code>. Callers cannot
+supply a Proxmox path. The response uses canonical <code>object_id</code>, <code>metric</code>,
+<code>timestamp</code>, <code>value</code>, <code>metric_type</code>, and <code>source</code> fields and reports collapsed
+exact duplicates. Provider failures and malformed or conflicting rows map to
+secret-safe typed errors.</p>
+<p>The response byte bound is applied during the authenticated upstream stream,
+before JSON decoding. Identity encoding is required and automatic transport
+decompression is disabled. Redirects are rejected before an authenticated
+request can leave the selected endpoint, and boolean query parameters are
+encoded as Proxmox-compatible <code>0</code> or <code>1</code> values. The service reads through the
+pinned SDK's public bounded-read method (<code>proxmox-sdk==0.0.16.post2</code>), which owns the
+byte limit, encoding, and redirect guarantees.</p>
+<p>This transport contract is intentionally separate from any metric-server
+configuration route. Configuration persistence, encryption, permissions, and
+consumer-specific proxy behavior remain outside proxbox-api.</p>
+<h2 id="cloud-cloud">Cloud (<code>/cloud</code>)<a class="headerlink" href="#cloud-cloud" title="Permanent link">&para;</a></h2>
+<p>Cloud routes power the cloud management portal. Most routes that touch Proxmox writes
+require <code>ProxmoxEndpoint.allow_writes=true</code>; remote SSH execution for the cloud
+image build pipeline also requires <code>PROXBOX_ENABLE_CLOUD_IMAGE_EXECUTION=true</code>.
+PVE product builds in the catalog use <code>provider="proxmox_iso"</code> with official
+Proxmox VE installer ISO media; <code>debian_cloud_image</code> is rejected for PVE.
+Generated PVE setup uses graphical VGA for noVNC, while serial-only
+<code>serial0</code>/<code>vga serial0</code> remains limited to serial appliance products such as
+pfSense and OPNsense.
+Talos uses the direct Proxmox API build path: its nocloud qcow2 is imported
+unmodified with the standard cloud-init drive. The request must name the image
+with an explicit <code>image_url</code>; the default image URL is never used for Talos.
+proxbox-api generates no product user-data and writes no snippet. Proxmox still
+writes its own default cloud-config to the drive, which Talos ignores; Talos
+reads only the network configuration from it.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/templates</code></td>
+<td>List active NetBox cloud templates</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/templates/versions</code></td>
+<td>List product/version catalog entries for cloud image builds</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/vm/templates</code></td>
+<td>Discover live QEMU Cloud-Init templates from Proxmox</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/vm/{vmid}/disks</code></td>
+<td>List parsed live QEMU disk configuration for one endpoint and node</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/vm/{vmid}/disks/move</code></td>
+<td>Move one QEMU disk with the Proxmox <code>move_disk</code> API and optionally wait for its task</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/vm/clone</code></td>
+<td>Clone a QEMU template without Cloud-Init configuration and leave it stopped</td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><code>/cloud/vm/{vmid}/hardware</code></td>
+<td>Edit allowlisted CPU, memory, agent, and network-device fields without lifecycle actions</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/vm/{vmid}/guest/identity</code></td>
+<td>Read guest-agent ping, host name, and interface inventory</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/vm/{vmid}/guest/identity</code></td>
+<td>Write fixed Debian ifupdown identity files while every virtual link is down</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/vm/{vmid}/guest/packages/versions</code></td>
+<td>Run fixed <code>pveversion --verbose</code> argv through the guest agent</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/vm/{vmid}/guest/packages/upgrade</code></td>
+<td>Start a tracked fixed-argv Debian package upgrade</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/vm/{vmid}/guest/packages/upgrade/{operation_id}</code></td>
+<td>Read package-upgrade state and its redacted 16 KiB output tail</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/cluster/{endpoint_id}/status</code></td>
+<td>Read normalized standalone or cluster status and version compatibility data</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/cluster/{endpoint_id}/create</code></td>
+<td>Create a cluster on a confirmed standalone endpoint</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/cluster/{endpoint_id}/join</code></td>
+<td>Join a guest-free standalone endpoint using a peer's stored password credential</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/cluster/operations/{operation_id}</code></td>
+<td>Reconcile an endpoint-bound durable cluster create or join operation</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/cluster/operations/{operation_id}/acknowledge</code></td>
+<td>Close a human-repaired <code>recovery_required</code> cluster operation without issuing a Proxmox write</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/nodes/{node}/network</code></td>
+<td>List node network interfaces and explicit staged changes</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/cloud/nodes/{node}/network/pending</code></td>
+<td>Discard staged node network changes after the endpoint write gate</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/nodes/{node}/network/{iface}/vlan-aware</code></td>
+<td>Stage and optionally apply a bridge VLAN-aware change</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/vm/provision</code></td>
+<td>Clone/configure a QEMU VM from a template and return JSON</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/vm/provision/stream</code></td>
+<td>Clone/configure a QEMU VM and stream progress as SSE</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/lxc/templates</code></td>
+<td>List LXC templates from Proxmox storage</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/lxc/provision</code></td>
+<td>Create an LXC container</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/templates/images</code></td>
+<td>Build a bootable Proxmox template from a cloud image URL or render the remote pipeline response</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/templates/pve</code></td>
+<td>Render PVE installer cloud-init payloads and optionally create the VM</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/proxmox-endpoint/by-url</code></td>
+<td>Resolve a stored Proxmox endpoint by URL</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/image-factory/builds</code></td>
+<td>Create or dry-run a Packer image factory build</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/image-factory/builds/{build_id}</code></td>
+<td>Inspect an active image factory build</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/cloud/image-factory/builds/{build_id}/stream</code></td>
+<td>Stream image factory build progress as SSE</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/image-factory/builds/{build_id}/cancel</code></td>
+<td>Cancel an active image factory build</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/image-factory/validate</code></td>
+<td>Validate an image factory build request without registering a live run</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/azure/vhd-imports</code></td>
+<td>Plan or execute an Azure-exported VHD import into a Proxmox VM shell</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/firecracker/provision</code></td>
+<td>Provision a Firecracker micro-VM through a host-agent</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/cloud/firecracker/provision/stream</code></td>
+<td>Provision a Firecracker micro-VM and stream host-agent progress as SSE</td>
+</tr>
+</tbody>
+</table>
+<p>The QEMU disk inventory recognizes <code>scsi</code>, <code>virtio</code>, <code>sata</code>, <code>ide</code>,
+<code>efidisk</code>, <code>tpmstate</code>, and <code>unused</code> configuration keys. It excludes CD-ROM
+media and <code>none</code> entries, and reports template or unused disks as non-movable.
+The move route accepts only movable disk keys, a validated target storage, an
+optional <code>raw</code> or <code>qcow2</code> format, and an explicit source-retention choice. It
+submits exactly one Proxmox <code>POST /nodes/{node}/qemu/{vmid}/move_disk</code> request;
+the route never retries that POST. When <code>wait=true</code>, it polls the returned UPID
+until the task stops or the bounded timeout expires and returns the final task
+status and exit status.</p>
+<p>The node network inventory reads the full bounded Proxmox response envelope.
+Proxmox reports the <code>interfaces</code> versus <code>interfaces.new</code> unified diff in the
+top-level <code>changes</code> response attribute, not in individual interface rows. The
+response exposes a bounded <code>pending_diff</code>, <code>has_pending</code>, and parsed interface
+and field summaries. An absent attribute remains compatible and reports no
+pending changes.</p>
+<p>The node network write accepts a strict endpoint-scoped request. It changes
+only Linux bridges and validates <code>bridge_vids</code> as a space-separated list of
+VLAN IDs or ranges from 2 through 4094. Unless the caller explicitly sets
+<code>allow_other_pending=true</code>, applying is refused when the diff touches another
+interface or any target-interface key other than <code>bridge-vlan-aware</code> and
+<code>bridge-vids</code>. A retry with <code>apply=true</code> applies a previously staged matching
+target change without issuing a redundant interface update; the response marks
+that path with <code>staged_only_applied=true</code>.</p>
+<p>The Proxmox update schema requires <code>type</code> and makes every bridge setting
+optional. The route sends <code>type=bridge</code> plus only the changed
+<code>bridge_vlan_aware</code> and <code>bridge_vids</code> keys. Omitted interface settings remain
+unchanged. Proxmox stages the update in <code>interfaces.new</code>. When <code>apply=true</code>,
+the route calls the node network reload API and can wait for its UPID. Proxmox
+requires <code>Sys.Modify</code> on <code>/nodes/{node}</code> for both update and apply.</p>
+<p><code>DELETE /cloud/nodes/{node}/network/pending</code> uses the same persisted endpoint
+write gate as the VLAN-aware route, calls the Proxmox network revert operation,
+and returns the bounded diff that was discarded. This contract depends on the
+full-response envelope API in <code>proxmox-sdk 0.0.16.post2</code>; release and install the
+SDK before releasing this proxbox-api change. The route does not add a database
+migration.
+The template clone route accepts no Cloud-Init payload and never writes a
+Cloud-Init key or drive. It reuses the provisioning route's source-node,
+cross-node storage, and disk-relocation rules. An omitted VMID is allocated
+through <code>cluster/nextid</code>; a collision at clone dispatch remains a typed conflict
+instead of being retried. The response reports the clone, relocation, and tag
+task UPIDs and always reports <code>status="stopped"</code>. The route does not invoke a
+start operation.</p>
+<p>Virtual hardware updates read the current QEMU status and configuration before
+writing. Every configuration PUT includes the digest returned by that read. A
+digest conflict returns HTTP 409 and is never retried. CPU model, core count,
+socket count, and memory changes require an explicit <code>stopped</code> status; missing,
+unknown, or malformed status is a refusal. Network edits parse the existing
+<code>netN</code> string, preserve the
+model and MAC identity token exactly, and replace only explicitly requested
+<code>link_down</code>, <code>bridge</code>, or <code>tag</code> options. A link-down change is permitted while
+the VM runs. Post-clone tag writes also re-read and submit the current digest.
+No hardware route stops or starts the VM.</p>
+<p>Guest identity writes require a running VM, a successful guest-agent ping,
+<code>link_down=1</code> in the <code>current=1</code> configuration for every configured <code>netN</code>, no
+pending network-device change, and Debian-family OS metadata. The route repeats
+the current and pending checks immediately before its first backup write. The
+server owns the complete templates and fixed paths for
+<code>/etc/network/interfaces</code>, <code>/etc/hosts</code>, <code>/etc/hostname</code>, and
+<code>/etc/resolv.conf</code>; callers cannot supply a command or path. One UUID4 operation
+identifier names a separate backup of every original file. If a replacement
+write or <code>hostnamectl</code> fails, the route attempts to restore every already-written
+file from its backup and returns per-file <code>written</code>, <code>restored</code>, and
+<code>restore_failed</code> evidence with backup paths and SHA-256 values, never file
+contents. A restore failure retains the durable guest blocker and requires
+out-of-band operator recovery; automatic retry remains disabled. Hostname
+application uses the fixed argv
+<code>["hostnamectl", "set-hostname", &lt;validated hostname&gt;]</code>. A clustered PVE node
+cannot be renamed. A hostname change requires a nonempty current hostname,
+absence of <code>/etc/pve/corosync.conf</code>, and either an explicitly absent executable
+<code>/usr/bin/pvecm</code> or <code>pvecm status</code> exit 255 containing the fixed standalone
+evidence <code>Cannot initialize CMAP service</code>. Timeouts, malformed results, generic
+nonzero exits, and lost agent connectivity refuse the rename. The route never
+re-enables a virtual link and explicitly reports that a reboot or network
+restart is still required.</p>
+<p>Guest package operations use only fixed argv. Version inventory runs
+<code>pveversion --verbose</code>. Upgrade runs <code>apt-get update</code> and then
+<code>apt-get --yes --option Dpkg::Options::=--force-confold dist-upgrade</code> with
+<code>DEBIAN_FRONTEND=noninteractive</code> supplied through the fixed <code>env</code> argv prefix,
+never a shell. The tracked operation exposes its state, exit code, a redacted
+output tail capped at 16 KiB, and whether the
+guest-agent can read <code>/var/run/reboot-required</code>. Operations and guest PIDs are
+durable in the operational SQLite database. The states are <code>running</code>,
+<code>recovery_required</code>, <code>succeeded</code>, and <code>failed</code>. Observation uses a two-hour
+budget without holding the initiating HTTP request open. A timeout,
+cancellation, restart, or lost guest-agent connection keeps the guest lease and
+sets <code>recovery_required</code>; a later endpoint-bound status read resumes
+<code>exec-status</code> observation of the stored PID. No second upgrade starts
+automatically.</p>
+<p>Cluster create and join use only the Proxmox API. Join refuses an already
+clustered node, any QEMU or LXC guest on the joining endpoint, incompatible
+cluster API versions, incompatible PVE major versions, and a confirmation that
+does not match the peer's live cluster name. The peer fingerprint, address, and
+cluster name come from its <code>cluster/config/join</code> response. The peer root
+password comes only from the stored endpoint credential. A token-only peer is
+refused, and no credential appears in responses, diagnostics, logs, or durable
+records. Create and join persist intent before dispatch and hold database-unique
+endpoint leases; join atomically owns both the joining and peer endpoints.
+Transport loss, cancellation, timeout, or an invalid response after dispatch
+sets <code>recovery_required</code>. <code>GET /cloud/cluster/operations/{operation_id}</code> hides
+cross-endpoint records with 404 and reconciles both nodes. Join succeeds only
+when the peer reports quorum and lists the joining node as a member, and the
+joining node reports the same quorate cluster. The write-gated acknowledge
+route requires the exact operation ID and only releases a human-repaired
+<code>recovery_required</code> record; it performs no Proxmox write.</p>
+<p>Cross-node QEMU provisioning reads the storage inventory once and requires the
+requested storage to exist on the target node with no explicit non-available
+status. A missing or unavailable destination is refused with
+<code>target_storage_unavailable</code>, and an inventory lookup failure is refused with
+<code>storage_lookup_failed</code>, before the clone is created. Shared storage present on
+the template node is passed directly to the clone. Otherwise, proxbox-api clones
+without a storage override and runs disk relocation as a separate REST
+<code>relocate_disk</code> step. It moves each non-Cloud-Init, non-CD-ROM data disk on the
+target node with <code>delete=0</code>; the source volumes remain as unused disks. JSON
+success responses return those task IDs in dispatch order in <code>relocate_upids</code>.
+If a move dispatch or task wait fails, <code>relocate_disk_failed</code> includes the
+failed disk and the per-disk UPIDs already dispatched. A failed or malformed
+read of the cloned VM config, or a config that lists no disk, returns the same
+refusal with <code>failed_disk</code> set to <code>null</code> before configuration or start. SSE error and completion
+events carry the same partial evidence. Requests may define up to eight <code>extra_networks</code> at
+<code>net1</code> through <code>net31</code>; existing MAC addresses are preserved. Extra networks
+are rejected with HTTP 422 when <code>enforce_cloud_network=true</code>, because the
+managed tenant network policy owns NIC placement. They also require a readable
+VM config; otherwise the request fails with HTTP 502 <code>config_read_failed</code>.</p>
+<h2 id="ssh-ssh">SSH (<code>/ssh</code>)<a class="headerlink" href="#ssh-ssh" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/ssh/sessions</code></td>
+<td>Create a short-lived SSH terminal session</td>
+</tr>
+<tr>
+<td><code>WS</code></td>
+<td><code>/ssh/sessions/{session_id}/ws</code></td>
+<td>Attach to the terminal session over WebSocket</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "content.code.copy", "content.action.edit"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
