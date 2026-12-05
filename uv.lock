@@ -1306,7 +1306,7 @@ wheels = [
 
 [[package]]
 name = "proxbox-api"
-version = "0.0.34rc2"
+version = "0.0.34"
 source = { editable = "." }
 dependencies = [
     { name = "aiosqlite" },
