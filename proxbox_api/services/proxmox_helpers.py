@@ -425,6 +425,21 @@ def _merge_interface_addresses(
             canonical_addresses.append(addr)
 
 
+def _coerce_prefix(value: object) -> object:
+    """Return a numeric-string prefix length as an int; leave anything else as is.
+
+    PVE serializes ``prefix`` in ``/nodes/{node}/lxc/{vmid}/interfaces`` as a JSON
+    string (``"24"``) because pve-container also uses the value in a string
+    concatenation. Downstream helpers accept only ints, so without this the
+    address loses its prefix length and stale-IP cleanup deletes the real IP.
+    """
+    if isinstance(value, str):
+        stripped = value.strip()
+        if stripped.isdecimal():
+            return int(stripped)
+    return value
+
+
 def _normalize_guest_agent_interfaces(payload: object) -> list[dict[str, object]]:
     if isinstance(payload, dict):
         raw_interfaces = payload.get("result") or payload.get("interfaces") or []
@@ -450,7 +465,7 @@ def _normalize_guest_agent_interfaces(payload: object) -> list[dict[str, object]
             addresses.append(
                 {
                     "ip_address": str(ip_address),
-                    "prefix": addr.get("prefix"),
+                    "prefix": _coerce_prefix(addr.get("prefix")),
                     "ip_address_type": addr.get("ip-address-type") or addr.get("ip_address_type"),
                 }
             )

@@ -52,6 +52,39 @@ async def test_lxc_runtime_addresses_normalize_and_filter(legacy):
     assert all_guest_agent_ips(result.interfaces[0], True) == []
 
 
+async def test_lxc_runtime_string_prefix_keeps_prefix_length():
+    """PVE 9 sends ``prefix`` as a string; it must not collapse the address to /32."""
+    session, *_ = _session(
+        [
+            {
+                "name": "eth0",
+                "hardware-address": "02:00:00:00:00:01",
+                "inet": "192.0.2.10/24",
+                "ip-addresses": [
+                    {"ip-address": "192.0.2.10", "prefix": "24", "ip-address-type": "inet"},
+                    {"ip-address": "2001:db8::10", "prefix": "64", "ip-address-type": "inet6"},
+                ],
+            }
+        ]
+    )
+    result = await fetch_lxc_network_interfaces(session, "pve01", 110)
+    assert [a["prefix"] for a in result.interfaces[0]["ip_addresses"]] == [24, 64]
+    assert all_guest_agent_ips(result.interfaces[0], True) == [
+        "192.0.2.10/24",
+        "2001:db8::10/64",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(24, 24), ("24", 24), (" 64 ", 64), ("", ""), ("abc", "abc"), ("-1", "-1"), (None, None)],
+)
+def test_coerce_prefix(raw, expected):
+    from proxbox_api.services.proxmox_helpers import _coerce_prefix
+
+    assert _coerce_prefix(raw) == expected
+
+
 @pytest.mark.parametrize("payload", [[], [{"name": "eth0", "inet": "invalid"}]])
 async def test_lxc_runtime_empty_or_invalid_address_does_not_invent_ip(payload):
     session, *_ = _session(payload)
