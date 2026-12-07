@@ -191,6 +191,11 @@ a guest agent. `services/proxmox_helpers.py` validates responses with the pinned
 proxmox-sdk models and adapts both `ip-addresses` and legacy `inet`/`inet6` CIDRs
 to the existing guest-interface shape. Existing MAC/name matching, IP filtering,
 NetBox interface ownership, and core IP reconciliation remain authoritative.
+The shared guest-interface normalizer converts decimal string prefix lengths
+to integers before address aggregation. Proxmox 8 legacy CIDRs and integer
+prefixes remain supported alongside Proxmox 9 and later runtime payloads with
+string prefixes. Preserve this normalization before guest-address key generation
+and stale-IP cleanup so matching NetBox IPv4 and IPv6 records retain their CIDRs.
 Unavailable or malformed runtime data logs a secret-free warning and preserves
 static-config fallback; cancellation propagates. No new API parameters, settings,
 database migrations, or netbox-proxbox compatibility-floor changes are required.

@@ -726,6 +726,14 @@ endereco do netbox-proxbox para containers em execucao, e a estrategia
 depreciada `legacy_rename` pode renomear a VMInterface core de um container para
 o nome da interface dentro do container.
 
+Comprimentos de prefixo recebidos como strings decimais, como `"24"` ou `"64"`,
+sao normalizados para inteiros antes da comparacao dos enderecos. Isso preserva
+o CIDR completo de IPv4 ou IPv6 durante a sincronizacao e impede que a limpeza
+de IPs obsoletos remova um endereco correspondente existente no NetBox.
+Prefixos inteiros e os formatos antigos `inet`/`inet6` do Proxmox 8 continuam
+aceitos. A normalizacao tambem se aplica ao Proxmox 9 e a versoes posteriores
+que usam esses formatos de resposta.
+
 Um container que os recursos do cluster informam como parado e ignorado sem
 requisicao, porque o Proxmox serve esse endpoint apenas para containers em
 execucao. Quando a leitura falha ou retorna dados malformados, o estagio registra

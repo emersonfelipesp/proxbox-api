@@ -52,6 +52,78 @@ async def test_lxc_runtime_addresses_normalize_and_filter(legacy):
     assert all_guest_agent_ips(result.interfaces[0], True) == []
 
 
+async def test_lxc_runtime_string_prefix_keeps_prefix_length():
+    """PVE 9 sends ``prefix`` as a string; it must not collapse the address to /32."""
+    session, *_ = _session(
+        [
+            {
+                "name": "eth0",
+                "hardware-address": "02:00:00:00:00:01",
+                "inet": "192.0.2.10/24",
+                "ip-addresses": [
+                    {"ip-address": "192.0.2.10", "prefix": "24", "ip-address-type": "inet"},
+                    {"ip-address": "2001:db8::10", "prefix": "64", "ip-address-type": "inet6"},
+                ],
+            }
+        ]
+    )
+    result = await fetch_lxc_network_interfaces(session, "pve01", 110)
+    assert [a["prefix"] for a in result.interfaces[0]["ip_addresses"]] == [24, 64]
+    assert all_guest_agent_ips(result.interfaces[0], True) == [
+        "192.0.2.10/24",
+        "2001:db8::10/64",
+    ]
+
+
+@pytest.mark.parametrize("string_prefix", [False, True])
+async def test_lxc_runtime_prefix_preserves_existing_netbox_ips(monkeypatch, string_prefix):
+    """Runtime addresses must retain existing NetBox records during stale-IP cleanup."""
+    from proxbox_api.services.sync import network
+    from proxbox_api.services.sync.guest_vm_interface import _guest_ip_keys
+
+    session, *_ = _session(
+        [
+            {
+                "name": "eth0",
+                "ip-addresses": [
+                    {"ip-address": "192.0.2.10", "prefix": "24" if string_prefix else 24},
+                    {"ip-address": "2001:db8::10", "prefix": "64" if string_prefix else 64},
+                ],
+            }
+        ]
+    )
+    result = await fetch_lxc_network_interfaces(session, "pve01", 110)
+    interface = result.interfaces[0]
+    expected = {"192.0.2.10/24", "2001:db8::10/64"}
+    current = set(all_guest_agent_ips(interface, True))
+    assert current == expected
+    assert set(_guest_ip_keys(interface)) == expected
+    monkeypatch.setattr(
+        network,
+        "rest_list_async",
+        AsyncMock(
+            return_value=[
+                {"id": 93, "address": "192.0.2.10/24"},
+                {"id": 94, "address": "2001:db8::10/64"},
+            ]
+        ),
+    )
+    delete = AsyncMock()
+    monkeypatch.setattr(network, "rest_bulk_delete_async", delete)
+    assert await network.cleanup_stale_ips_for_interface(object(), 42, current) == 0
+    delete.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(24, 24), ("24", 24), (" 64 ", 64), ("", ""), ("abc", "abc"), ("-1", "-1"), (None, None)],
+)
+def test_coerce_prefix(raw, expected):
+    from proxbox_api.services.proxmox_helpers import _coerce_prefix
+
+    assert _coerce_prefix(raw) == expected
+
+
 @pytest.mark.parametrize("payload", [[], [{"name": "eth0", "inet": "invalid"}]])
 async def test_lxc_runtime_empty_or_invalid_address_does_not_invent_ip(payload):
     session, *_ = _session(payload)

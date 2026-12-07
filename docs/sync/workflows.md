@@ -858,6 +858,13 @@ data, the default `guest_os_model` strategy also writes netbox-proxbox
 `legacy_rename` strategy may rename a container's core VMInterface to its
 in-container interface name.
 
+Prefix lengths reported as decimal strings, such as `"24"` or `"64"`, are
+normalized to integers before address comparison. This preserves the complete
+IPv4 or IPv6 CIDR during synchronization and prevents stale-IP cleanup from
+removing an existing matching NetBox address. Integer prefixes and the legacy
+`inet`/`inet6` payloads used by Proxmox 8 remain supported. The normalization
+also applies to Proxmox 9 and later versions that use these response shapes.
+
 A container that cluster resources report as not running is skipped without a
 request, because Proxmox serves this endpoint only for running containers. When
 the read fails or returns malformed data, the stage logs a warning without the
