@@ -40,11 +40,11 @@ PVE conserva os sete transportes, mantendo a matriz abaixo do limite rigido de
 |---|---|---|
 | `base` (combinacao de transporte) | `scripts/ci_e2e_matrix.py` | 7 combinacoes cobrindo `http_manage`, `https_nginx`, `https_granian` e dual-stack IPv6 |
 | `netbox_proxbox_mode` | Input `INPUT_NETBOX_PROXBOX_MODE` e o tipo de evento | `dev` em push/PR, `[dev, pypi]` em release |
-| `netbox_version` | `.github/netbox-versions.json` | Tags NetBox certificadas: `v4.5.8`, `v4.5.9` e `v4.6.0` ate `v4.6.6` |
+| `netbox_version` | `.github/netbox-versions.json` | Tags NetBox certificadas: `v4.6.0` ate `v4.6.6`. As imagens oficiais do NetBox 4.5.x usam Python 3.12 e o `netbox-proxbox` 0.0.34 exige Python 3.13 ou superior, entao elas nao conseguem instalar o plugin |
 | `proxmox_service` | `scripts/ci_e2e_matrix.py` | PVE em cada transporte; PBS/PDM em cada celula push/manual e no transporte base de release |
 
-Push/manual usam **7 × 1 × 9 × 3 = 189 celulas**. Release usa **2 modos × 9
-versoes do NetBox × (7 transportes PVE + 1 base × 2 servicos sidecar) = 162
+Push/manual usam **7 × 1 × 7 × 3 = 147 celulas**. Release usa **2 modos × 7
+versoes do NetBox × (7 transportes PVE + 1 base × 2 servicos sidecar) = 126
 celulas**. A regressao executavel rejeita qualquer matriz de evento acima de
 256 jobs.
 Cada celula usa `fail-fast: false`, entao a falha de uma celula nao aborta o
