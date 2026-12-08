@@ -51,7 +51,7 @@ BODY_CONTRACT_TARGETS = (
 )
 DYNAMIC_PATH_ALLOWLIST: dict[str, str] = {}
 NON_EXECUTABLE_LITERAL_ALLOWLIST = {
-    "proxbox_api/proxmox_to_netbox/models.py:552": "model URL emitted for a later transport",
+    "proxbox_api/proxmox_to_netbox/models.py:558": "model URL emitted for a later transport",
     "proxbox_api/services/sync/cloudinit.py:1": "module documentation names the audited route",
     "proxbox_api/services/hardware_discovery.py:66": "credential transport documentation names the audited route",
 }
