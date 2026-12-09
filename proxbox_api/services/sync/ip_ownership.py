@@ -72,6 +72,19 @@ def _host_address(ip_addr: str) -> str:
     return ip_addr.split("/", 1)[0]
 
 
+def is_shared_ip(record: object) -> bool:
+    role = _record_field(record, "role")
+    if isinstance(role, dict):
+        role = role.get("value")
+    return _record_field(record, "assigned_object_type") == "ipam.fhrpgroup" or role in (
+        "vip",
+        "vrrp",
+        "carp",
+        "hsrp",
+        "glbp",
+    )
+
+
 async def _reconcile_interface_ip(
     nb,
     *,
@@ -109,18 +122,14 @@ async def _reconcile_interface_ip(
         existing = await rest_list_async(
             nb,
             "/api/ipam/ip-addresses/",
-            query={"address": _host_address(ip_addr), "limit": 50},
+            query={"address": _host_address(ip_addr), "vrf_id": "null", "limit": 50},
         )
     except Exception as list_exc:
-        # If ownership cannot be resolved, fall back to the interface-scoped
-        # create path below (which still never matches a foreign address)
-        # rather than aborting the whole IP sync.
-        logger.debug(
-            "Ownership lookup for IP %s failed (%s); using interface-scoped create",
-            ip_addr,
-            list_exc,
-        )
-        existing = []
+        logger.warning("Skipping IP %s: ownership lookup failed: %s", ip_addr, list_exc)
+        return None
+
+    if any(is_shared_ip(record) for record in existing or []):
+        return None
 
     own_record: object | None = None
     adoptable_record: object | None = None
@@ -167,7 +176,7 @@ async def _reconcile_interface_ip(
             reconciled = await rest_reconcile_async(
                 nb,
                 "/api/ipam/ip-addresses/",
-                lookup={"address": ip_addr, interface_lookup_field: interface_id},
+                lookup={"address": ip_addr, interface_lookup_field: interface_id, "vrf_id": "null"},
                 payload=payload,
                 schema=NetBoxIpAddressSyncState,
                 current_normalizer=_ip_address_current_normalizer,

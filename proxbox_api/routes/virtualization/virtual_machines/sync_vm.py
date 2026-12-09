@@ -9,6 +9,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from itertools import batched
 from typing import Literal, TypeVar, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -93,6 +94,7 @@ from proxbox_api.services.sync.guest_vm_interface import (
     should_use_guest_agent_core_interface_name,
     warn_legacy_vm_interface_strategy,
 )
+from proxbox_api.services.sync.ip_ownership import is_shared_ip
 from proxbox_api.services.sync.network import (
     _resolve_vm_interface_identity,
     normalize_vm_interface_name,
@@ -6689,16 +6691,13 @@ def _append_vm_ip_payloads(
         if payload is None:
             continue
         ip_payloads.append(payload)
-        addr_is_ipv6 = ":" in interface_ip
-        family_tracked = any((":" in entry["address"]) == addr_is_ipv6 for entry in first_ips)
-        if not family_tracked:
-            first_ips.append(
-                {
-                    "vm_id": source.netbox_vm.get("id"),
-                    "netbox_vm": source.netbox_vm,
-                    "address": interface_ip,
-                }
-            )
+        first_ips.append(
+            {
+                "netbox_vm": source.netbox_vm,
+                "interface_id": interface_id,
+                "address": payload["address"],
+            }
+        )
         ip_info[(payload["address"], int(cast("int | str", interface_id)))] = {
             "address": payload["address"],
             "interface_name": resolved_name,
@@ -7098,11 +7097,9 @@ async def _cleanup_stale_vm_interface_ips(context: _VMIPAddressSyncContext) -> N
     from proxbox_api.services.sync.network import cleanup_stale_ips_for_interface
 
     interface_current_ips: dict[int, set[str]] = {}
-    for payload in context.all_ip_payloads:
-        iface_id = payload.get("assigned_object_id")
-        address = payload.get("address")
-        if iface_id and address:
-            interface_current_ips.setdefault(int(iface_id), set()).add(str(address))
+    # Cleanup follows what the guest reported, including IPs excluded from writes.
+    for address, iface_id in context.all_ip_info:
+        interface_current_ips.setdefault(iface_id, set()).add(address)
     for iface_id, current_set in interface_current_ips.items():
         try:
             await cleanup_stale_ips_for_interface(context.nb, iface_id, current_set)
@@ -7151,6 +7148,37 @@ async def _bulk_reconcile_vm_ips(
     return results or [], None
 
 
+async def _exclude_shared_vm_ips(context: _VMIPAddressSyncContext) -> None:
+    from proxbox_api.netbox_rest import rest_list_async
+
+    # VM payloads have no VRF. Query only the reported hosts in the global table,
+    # without masks so a NetBox /32 also matches a guest reporting a /24.
+    hosts = {entry["address"].split("/", 1)[0] for entry in context.all_ip_payloads}
+    shared = set()
+    for chunk in batched(sorted(hosts), 64):
+        records = await rest_list_async(
+            context.nb, "/api/ipam/ip-addresses/", query={"address": list(chunk), "vrf_id": "null"}
+        )
+        shared.update(
+            record.get("address").split("/", 1)[0]
+            for record in records
+            if record.get("vrf") is None and is_shared_ip(record)
+        )
+    if shared:
+        context.all_ip_payloads = [
+            p for p in context.all_ip_payloads if p["address"].split("/", 1)[0] not in shared
+        ]
+    seen = set()
+    primary = []
+    for entry in context.vms_with_first_ips:
+        address = entry["address"]
+        family = (entry["netbox_vm"]["id"], ":" in address)
+        if family not in seen and address.split("/", 1)[0] not in shared:
+            primary.append(entry)
+            seen.add(family)
+    context.vms_with_first_ips = primary
+
+
 async def _assign_vm_primary_ips(context: _VMIPAddressSyncContext) -> None:
     if not context.vms_with_first_ips:
         return
@@ -7164,7 +7192,12 @@ async def _assign_vm_primary_ips(context: _VMIPAddressSyncContext) -> None:
             ip_record = await rest_first_async(
                 context.nb,
                 "/api/ipam/ip-addresses/",
-                query={"address": vm_info.get("address"), "limit": 1},
+                query={
+                    "address": vm_info["address"],
+                    "vminterface_id": vm_info["interface_id"],
+                    "vrf_id": "null",
+                    "limit": 1,
+                },
             )
             if not ip_record:
                 continue
@@ -7268,6 +7301,7 @@ async def create_only_vm_ip_addresses(
     )
 
     await _collect_vm_ip_payloads(context)
+    await _exclude_shared_vm_ips(context)
     results, bulk_error = await _bulk_reconcile_vm_ips(context)
     await _assign_vm_primary_ips(context)
 
