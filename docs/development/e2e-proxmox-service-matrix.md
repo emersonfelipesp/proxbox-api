@@ -40,12 +40,12 @@ GitHub's hard 256-job matrix limit.
 |---|---|---|
 | `base` (transport bundle) | `scripts/ci_e2e_matrix.py` | 7 transport combinations covering `http_manage`, `https_nginx`, `https_granian`, and IPv6 dual-stack |
 | `netbox_proxbox_mode` | `INPUT_NETBOX_PROXBOX_MODE` (workflow input) and the event type | `dev` for push/PR, `[dev, pypi]` on release |
-| `netbox_version` | `.github/netbox-versions.json` | Certified NetBox tags: `v4.5.8`, `v4.5.9`, and `v4.6.0` through `v4.6.6` |
+| `netbox_version` | `.github/netbox-versions.json` | Certified NetBox tags: `v4.6.0` through `v4.6.6`. Official NetBox 4.5.x images run Python 3.12, and `netbox-proxbox` 0.0.34 requires Python 3.13 or later, so they cannot install the plugin |
 | `proxmox_service` | `scripts/ci_e2e_matrix.py` | PVE on every transport; PBS/PDM on every push/manual cell and the baseline release transport |
 
-Push/manual runs use **7 × 1 × 9 × 3 = 189 cells**. Release runs use
-**2 modes × 9 NetBox versions × (7 PVE transports + 1 baseline × 2 sidecar
-services) = 162 cells**. The executable regression rejects every event matrix
+Push/manual runs use **7 × 1 × 7 × 3 = 147 cells**. Release runs use
+**2 modes × 7 NetBox versions × (7 PVE transports + 1 baseline × 2 sidecar
+services) = 126 cells**. The executable regression rejects every event matrix
 above 256 jobs.
 Each cell uses `fail-fast: false`, so an unrelated cell failure does not abort
 the rest of the run.
