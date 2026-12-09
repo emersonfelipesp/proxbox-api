@@ -16,6 +16,7 @@ from proxbox_api.proxmox_to_netbox.models import (
     NetBoxVirtualMachineTypeSyncState,
     ProxmoxVmConfigInput,
     ProxmoxVmResourceInput,
+    proxmox_vm_name,
 )
 from proxbox_api.schemas.proxmox import ClusterStatusSchemaList
 from proxbox_api.schemas.sync import SyncOverwriteFlags
@@ -427,6 +428,9 @@ async def create_or_update_virtual_machine(
     existing_record = (
         to_mapping(existing_resolution.record) if existing_resolution is not None else None
     )
+    observed_name = proxmox_vm_name(proxmox_resource, proxmox_config)
+    if existing_record and existing_record.get("name") and not observed_name:
+        payload["name"] = existing_record["name"]
     snapshot_read = (
         await resolve_snapshot_read(netbox_session, existing_record)
         if existing_record is not None
@@ -492,11 +496,7 @@ async def create_or_update_virtual_machine(
                 overwrite_custom_fields=(
                     overwrite_flags is None or overwrite_flags.overwrite_vm_custom_fields
                 ),
-                proxmox_vm_name=(
-                    proxmox_resource.get("name")
-                    if isinstance(proxmox_resource, dict)
-                    else proxmox_resource.name
-                ),
+                proxmox_vm_name=observed_name,
                 proxmox_last_synced_role_id=(
                     role_decision.snapshot_value if role_decision.write_snapshot else None
                 ),

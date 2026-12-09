@@ -46,6 +46,7 @@ from proxbox_api.proxmox_to_netbox.models import (
     ProxmoxVmConfigInput,
     ProxmoxVmResourceInput,
     _parse_proxmox_kv_flag,
+    proxmox_vm_name,
 )
 from proxbox_api.routes.proxmox import get_vm_config
 from proxbox_api.routes.proxmox.cluster import ClusterResourcesDep, ClusterStatusDep
@@ -1816,6 +1817,12 @@ async def _resolve_prepared_vm_name(
         )
         return None
     existing = _select_prepared_existing_vm(prepared, cluster_id, vmid, indexes)
+    if (
+        existing
+        and existing.get("name")
+        and not proxmox_vm_name(prepared.resource, prepared.vm_config)
+    ):
+        candidate = prepared.desired_payload["name"] = str(existing["name"])
     return await resolve_unique_vm_name(
         None,
         netbox_cluster_id=cluster_id,
@@ -2182,6 +2189,10 @@ async def _dispatch_vm_operation_queue(
                             **recovery_flags,
                         )
                         recovery_patch_payload = dict(recovery_operation[0].patch_payload)
+                        if existing_record.get("name") and not proxmox_vm_name(
+                            operation.prepared.resource, operation.prepared.vm_config
+                        ):
+                            recovery_patch_payload.pop("name", None)
                         decision = _role_decision(operation, existing_record)
                         if decision.write_role:
                             recovery_patch_payload["role"] = decision.role_value
@@ -2964,7 +2975,9 @@ class _VMCreateContext:
     platform_cache: dict[str, int | None] = field(default_factory=dict)
     tag_color_map_by_cluster: dict[str, dict[str, str]] = field(default_factory=dict)
     tag_color_map_locks: dict[str, asyncio.Lock] = field(default_factory=dict)
-    default_resolved_vm_names: dict[tuple[str, int, str], str] = field(default_factory=dict)
+    default_resolved_vm_names: dict[tuple[int | None, str, int, str], str] = field(
+        default_factory=dict
+    )
     network_role_snapshot_scan: object | None = None
     required_suboperation_failures: int = 0
 
@@ -3690,7 +3703,9 @@ async def _persist_one_full_update_vm(
                 virtual_machine_id=vm_record.get("id"),
                 custom_fields=operation.prepared.sync_state_fields,
                 overwrite_custom_fields=context.overwrite_vm_custom_fields,
-                proxmox_vm_name=operation.prepared.resource.get("name"),
+                proxmox_vm_name=proxmox_vm_name(
+                    operation.prepared.resource, operation.prepared.vm_config
+                ),
                 proxmox_last_synced_role_id=operation.role_snapshot_id_to_write,
             ),
             virtual_machine_id=_relation_id(vm_record.get("id")),
@@ -3990,14 +4005,15 @@ def _network_name_prepass_vm(
         vmid = int(resource.get("vmid") or 0)
     except (TypeError, ValueError):
         vmid = 0
-    if vmid <= 0:
+    name = proxmox_vm_name(resource, None)
+    if vmid <= 0 or name is None:
         return None
     return _PreparedVMState(
         cluster_name=cluster_name,
         resource=resource,
         vm_config={},
         vm_config_obj=ProxmoxVmConfigInput.model_validate({}),
-        desired_payload={"name": str(resource.get("name") or ""), "cluster": cluster_id},
+        desired_payload={"name": name, "cluster": cluster_id},
         lookup=_missing_vm_lookup(),
         now=now,
         vm_type=vm_type,
@@ -4026,7 +4042,10 @@ async def _resolve_network_vm_names(context: _VMCreateContext) -> None:
     )
     await _resolve_vm_names_pre_pass(prepared_vms, snapshot, context.bridge, context.nb)
     context.default_resolved_vm_names = {
-        _prepared_vm_result_key(prepared): resolved_name
+        (
+            extract_proxmox_endpoint_id(prepared.sync_state_fields),
+            *_prepared_vm_result_key(prepared),
+        ): resolved_name
         for prepared in prepared_vms
         if isinstance((resolved_name := prepared.desired_payload.get("name")), str)
         and resolved_name
@@ -4304,7 +4323,7 @@ async def _build_vm_task_payload(
     # Off the event loop: payload validation can resolve the NetBox schema
     # contract, which may download the NetBox OpenAPI document or wait for
     # another worker that is downloading it.
-    payload = await asyncio.to_thread(
+    return await asyncio.to_thread(
         build_netbox_virtual_machine_payload,
         proxmox_resource=resource,
         proxmox_config=vm_config,
@@ -4323,12 +4342,6 @@ async def _build_vm_task_payload(
         parse_description_metadata=context.behavior_flags.parse_description_metadata,
         overwrite_flags=context.effective_vm_overwrite_flags,
     )
-    resolved_name = context.default_resolved_vm_names.get(
-        _vm_task_result_key(cluster_name, resource)
-    )
-    if resolved_name:
-        payload["name"] = resolved_name
-    return payload
 
 
 def _vm_task_result_key(cluster_name: str, resource: dict) -> tuple[str, int, str]:
@@ -4392,6 +4405,8 @@ async def _reconcile_vm_task_record(
     existing_record = (
         _to_mapping(existing_resolution.record) if existing_resolution is not None else None
     )
+    if existing_record and existing_record.get("name") and not proxmox_vm_name(resource, vm_config):
+        payload["name"] = existing_record["name"]
     snapshot_read = resolve_snapshot_read_from_scan(
         context.network_role_snapshot_scan,
         existing_record,
@@ -4476,7 +4491,7 @@ async def _persist_network_vm_state(
             virtual_machine_id=virtual_machine_id,
             custom_fields=sync_state_fields,
             overwrite_custom_fields=context.overwrite_vm_custom_fields,
-            proxmox_vm_name=resource.get("name"),
+            proxmox_vm_name=proxmox_vm_name(resource, vm_config),
             proxmox_last_synced_role_id=(
                 role_decision.snapshot_value if role_decision.write_snapshot else None
             ),
@@ -5009,7 +5024,7 @@ async def _create_network_vm_task(
     if vm_type_key not in VM_ROLE_MAPPINGS:
         vm_type_key = "undefined"
     vm_config, vm_config_obj = await _network_vm_config(context, resource, px_source)
-    vm_name = str(resource.get("name") or resource.get("vmid") or "unknown")
+    vm_name = proxmox_vm_name(resource, vm_config) or f"vm-{resource.get('vmid')}"
     timing_key = f"vm_{cluster_name}_{resource.get('vmid')}"
     await _emit_vm_task_start(context, cluster_name, resource, vm_name, timing_key)
     dependencies = await _resolve_vm_task_dependencies(
@@ -5033,6 +5048,9 @@ async def _create_network_vm_task(
         vm_type_key=vm_type_key,
         px_source=px_source,
     )
+    name_key = (endpoint_id, *_vm_task_result_key(cluster_name_text, resource))
+    if resolved_name := context.default_resolved_vm_names.get(name_key):
+        payload["name"] = resolved_name
     virtual_machine = await _reconcile_vm_task_record(
         context,
         cluster_name=cluster_name_text,
@@ -5521,7 +5539,10 @@ def _find_vm_resource_by_name_and_type(
             if str(candidate_name) != cluster_name or not isinstance(resources, list):
                 continue
             for resource in resources:
-                if resource.get("name", "").strip() == vm_name and resource.get("type") == vm_type:
+                if (
+                    str(resource.get("name") or "").strip() == vm_name
+                    and resource.get("type") == vm_type
+                ):
                     return resource
     return None
 
