@@ -5176,7 +5176,9 @@ def _log_network_vm_task_failures(result_list: list) -> None:
             if isinstance(result, Exception):
                 logger.warning(
                     "VM sub-task failed: %s",
-                    getattr(result, "python_exception", str(result)),
+                    getattr(result, "python_exception", None)
+                    or getattr(result, "message", None)
+                    or repr(result),
                 )
 
 
