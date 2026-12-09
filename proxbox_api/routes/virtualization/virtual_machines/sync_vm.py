@@ -6844,7 +6844,15 @@ async def _collect_vm_ip_networks(
                 config_dict=config_dict,
                 guest_iface=guest_iface,
             )
-            interface_id = interface_name_to_id.get(resolved_name)
+            interface_id = (
+                interface_name_to_id.get(resolved_name)
+                or interface_name_to_id.get(
+                    normalize_vm_interface_name(config_interface_name, vm_name=source.vm_name)
+                )
+                or interface_name_to_id.get(
+                    normalize_vm_interface_name(iface_name, vm_name=source.vm_name)
+                )
+            )
             if not interface_id:
                 missing_interface_count += 1
                 logger.warning(
