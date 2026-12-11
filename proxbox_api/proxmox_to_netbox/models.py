@@ -876,7 +876,7 @@ class ProxmoxVmResourceInput(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     vmid: int
-    name: str
+    name: str | None = None
     node: str
     status: str = "stopped"
     type: Literal["qemu", "lxc", "unknown"] = "unknown"
@@ -891,31 +891,6 @@ class ProxmoxVmResourceInput(BaseModel):
         if text in {"qemu", "lxc"}:
             return text
         return "unknown"
-
-    @model_validator(mode="after")
-    def ensure_name(self) -> "ProxmoxVmResourceInput":
-        """Guarantee a non-empty VM name.
-
-        Proxmox can briefly report an empty ``name`` (for example mid-rename or
-        in a transient resource state). NetBox's ``VirtualMachine.name`` is a
-        required field, and persisting a blank name produces a record that the
-        single-VM sync route can never match back to Proxmox. Fall back to a
-        deterministic ``vm-<vmid>`` so a row is never created nameless.
-        """
-        if not str(self.name or "").strip():
-            fallback = f"vm-{self.vmid}"
-            from proxbox_api.logger import logger
-
-            logger.warning(
-                "Proxmox VM resource vmid=%s on node %r has no name; using "
-                "deterministic fallback %r so the NetBox record is not created "
-                "nameless.",
-                self.vmid,
-                self.node,
-                fallback,
-            )
-            self.name = fallback
-        return self
 
     @computed_field(return_type=int)
     @property
@@ -1213,6 +1188,20 @@ class NetBoxPlatformSyncState(BaseModel):
     tags: list[NetBoxTagRef] = Field(default_factory=list)
 
 
+def proxmox_vm_name(
+    resource: ProxmoxVmResourceInput | dict,
+    config: ProxmoxVmConfigInput | dict | None,
+) -> str | None:
+    """Return a name reported by Proxmox, including the per-guest config."""
+    name = resource.get("name") if isinstance(resource, dict) else resource.name
+    if isinstance(name, str) and name.strip():
+        return name
+    vm_type = resource.get("type") if isinstance(resource, dict) else resource.type
+    key = "hostname" if vm_type == "lxc" else "name"
+    name = config.get(key) if isinstance(config, dict) else getattr(config, key, None)
+    return name if isinstance(name, str) and name.strip() else None
+
+
 class ProxmoxToNetBoxVirtualMachine(BaseModel):
     """Schema-driven transform object for Proxmox input to NetBox VM create payload."""
 
@@ -1388,7 +1377,7 @@ class ProxmoxToNetBoxVirtualMachine(BaseModel):
         )
 
         body_kwargs: dict[str, object] = dict(
-            name=self.resource.name,
+            name=proxmox_vm_name(self.resource, self.config) or f"vm-{self.resource.vmid}",
             status=self.resource.status,
             cluster=self.cluster_id,
             device=self.device_id,

@@ -9,6 +9,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from itertools import batched
 from typing import Literal, TypeVar, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -46,6 +47,7 @@ from proxbox_api.proxmox_to_netbox.models import (
     ProxmoxVmConfigInput,
     ProxmoxVmResourceInput,
     _parse_proxmox_kv_flag,
+    proxmox_vm_name,
 )
 from proxbox_api.routes.proxmox import get_vm_config
 from proxbox_api.routes.proxmox.cluster import ClusterResourcesDep, ClusterStatusDep
@@ -96,6 +98,7 @@ from proxbox_api.services.sync.guest_vm_interface import (
     should_use_guest_agent_core_interface_name,
     warn_legacy_vm_interface_strategy,
 )
+from proxbox_api.services.sync.ip_ownership import is_shared_ip
 from proxbox_api.services.sync.network import (
     _resolve_vm_interface_identity,
     normalize_vm_interface_name,
@@ -1820,6 +1823,12 @@ async def _resolve_prepared_vm_name(
         )
         return None
     existing = _select_prepared_existing_vm(prepared, cluster_id, vmid, indexes)
+    if (
+        existing
+        and existing.get("name")
+        and not proxmox_vm_name(prepared.resource, prepared.vm_config)
+    ):
+        candidate = prepared.desired_payload["name"] = str(existing["name"])
     return await resolve_unique_vm_name(
         None,
         netbox_cluster_id=cluster_id,
@@ -2186,6 +2195,10 @@ async def _dispatch_vm_operation_queue(
                             **recovery_flags,
                         )
                         recovery_patch_payload = dict(recovery_operation[0].patch_payload)
+                        if existing_record.get("name") and not proxmox_vm_name(
+                            operation.prepared.resource, operation.prepared.vm_config
+                        ):
+                            recovery_patch_payload.pop("name", None)
                         decision = _role_decision(operation, existing_record)
                         if decision.write_role:
                             recovery_patch_payload["role"] = decision.role_value
@@ -2969,7 +2982,9 @@ class _VMCreateContext:
     platform_cache: dict[str, int | None] = field(default_factory=dict)
     tag_color_map_by_cluster: dict[str, dict[str, str]] = field(default_factory=dict)
     tag_color_map_locks: dict[str, asyncio.Lock] = field(default_factory=dict)
-    default_resolved_vm_names: dict[tuple[str, int, str], str] = field(default_factory=dict)
+    default_resolved_vm_names: dict[tuple[int | None, str, int, str], str] = field(
+        default_factory=dict
+    )
     network_role_snapshot_scan: object | None = None
     required_suboperation_failures: int = 0
 
@@ -3695,7 +3710,9 @@ async def _persist_one_full_update_vm(
                 virtual_machine_id=vm_record.get("id"),
                 custom_fields=operation.prepared.sync_state_fields,
                 overwrite_custom_fields=context.overwrite_vm_custom_fields,
-                proxmox_vm_name=operation.prepared.resource.get("name"),
+                proxmox_vm_name=proxmox_vm_name(
+                    operation.prepared.resource, operation.prepared.vm_config
+                ),
                 proxmox_last_synced_role_id=operation.role_snapshot_id_to_write,
             ),
             virtual_machine_id=_relation_id(vm_record.get("id")),
@@ -3995,14 +4012,15 @@ def _network_name_prepass_vm(
         vmid = int(resource.get("vmid") or 0)
     except (TypeError, ValueError):
         vmid = 0
-    if vmid <= 0:
+    name = proxmox_vm_name(resource, None)
+    if vmid <= 0 or name is None:
         return None
     return _PreparedVMState(
         cluster_name=cluster_name,
         resource=resource,
         vm_config={},
         vm_config_obj=ProxmoxVmConfigInput.model_validate({}),
-        desired_payload={"name": str(resource.get("name") or ""), "cluster": cluster_id},
+        desired_payload={"name": name, "cluster": cluster_id},
         lookup=_missing_vm_lookup(),
         now=now,
         vm_type=vm_type,
@@ -4031,7 +4049,10 @@ async def _resolve_network_vm_names(context: _VMCreateContext) -> None:
     )
     await _resolve_vm_names_pre_pass(prepared_vms, snapshot, context.bridge, context.nb)
     context.default_resolved_vm_names = {
-        _prepared_vm_result_key(prepared): resolved_name
+        (
+            extract_proxmox_endpoint_id(prepared.sync_state_fields),
+            *_prepared_vm_result_key(prepared),
+        ): resolved_name
         for prepared in prepared_vms
         if isinstance((resolved_name := prepared.desired_payload.get("name")), str)
         and resolved_name
@@ -4309,7 +4330,7 @@ async def _build_vm_task_payload(
     # Off the event loop: payload validation can resolve the NetBox schema
     # contract, which may download the NetBox OpenAPI document or wait for
     # another worker that is downloading it.
-    payload = await asyncio.to_thread(
+    return await asyncio.to_thread(
         build_netbox_virtual_machine_payload,
         proxmox_resource=resource,
         proxmox_config=vm_config,
@@ -4328,12 +4349,6 @@ async def _build_vm_task_payload(
         parse_description_metadata=context.behavior_flags.parse_description_metadata,
         overwrite_flags=context.effective_vm_overwrite_flags,
     )
-    resolved_name = context.default_resolved_vm_names.get(
-        _vm_task_result_key(cluster_name, resource)
-    )
-    if resolved_name:
-        payload["name"] = resolved_name
-    return payload
 
 
 def _vm_task_result_key(cluster_name: str, resource: dict) -> tuple[str, int, str]:
@@ -4397,6 +4412,8 @@ async def _reconcile_vm_task_record(
     existing_record = (
         _to_mapping(existing_resolution.record) if existing_resolution is not None else None
     )
+    if existing_record and existing_record.get("name") and not proxmox_vm_name(resource, vm_config):
+        payload["name"] = existing_record["name"]
     snapshot_read = resolve_snapshot_read_from_scan(
         context.network_role_snapshot_scan,
         existing_record,
@@ -4481,7 +4498,7 @@ async def _persist_network_vm_state(
             virtual_machine_id=virtual_machine_id,
             custom_fields=sync_state_fields,
             overwrite_custom_fields=context.overwrite_vm_custom_fields,
-            proxmox_vm_name=resource.get("name"),
+            proxmox_vm_name=proxmox_vm_name(resource, vm_config),
             proxmox_last_synced_role_id=(
                 role_decision.snapshot_value if role_decision.write_snapshot else None
             ),
@@ -5014,7 +5031,7 @@ async def _create_network_vm_task(
     if vm_type_key not in VM_ROLE_MAPPINGS:
         vm_type_key = "undefined"
     vm_config, vm_config_obj = await _network_vm_config(context, resource, px_source)
-    vm_name = str(resource.get("name") or resource.get("vmid") or "unknown")
+    vm_name = proxmox_vm_name(resource, vm_config) or f"vm-{resource.get('vmid')}"
     timing_key = f"vm_{cluster_name}_{resource.get('vmid')}"
     await _emit_vm_task_start(context, cluster_name, resource, vm_name, timing_key)
     dependencies = await _resolve_vm_task_dependencies(
@@ -5038,6 +5055,9 @@ async def _create_network_vm_task(
         vm_type_key=vm_type_key,
         px_source=px_source,
     )
+    name_key = (endpoint_id, *_vm_task_result_key(cluster_name_text, resource))
+    if resolved_name := context.default_resolved_vm_names.get(name_key):
+        payload["name"] = resolved_name
     virtual_machine = await _reconcile_vm_task_record(
         context,
         cluster_name=cluster_name_text,
@@ -5163,7 +5183,9 @@ def _log_network_vm_task_failures(result_list: list) -> None:
             if isinstance(result, Exception):
                 logger.warning(
                     "VM sub-task failed: %s",
-                    getattr(result, "python_exception", str(result)),
+                    getattr(result, "python_exception", None)
+                    or getattr(result, "message", None)
+                    or repr(result),
                 )
 
 
@@ -5526,7 +5548,10 @@ def _find_vm_resource_by_name_and_type(
             if str(candidate_name) != cluster_name or not isinstance(resources, list):
                 continue
             for resource in resources:
-                if resource.get("name", "").strip() == vm_name and resource.get("type") == vm_type:
+                if (
+                    str(resource.get("name") or "").strip() == vm_name
+                    and resource.get("type") == vm_type
+                ):
                     return resource
     return None
 
@@ -6675,16 +6700,13 @@ def _append_vm_ip_payloads(
         if payload is None:
             continue
         ip_payloads.append(payload)
-        addr_is_ipv6 = ":" in interface_ip
-        family_tracked = any((":" in entry["address"]) == addr_is_ipv6 for entry in first_ips)
-        if not family_tracked:
-            first_ips.append(
-                {
-                    "vm_id": source.netbox_vm.get("id"),
-                    "netbox_vm": source.netbox_vm,
-                    "address": interface_ip,
-                }
-            )
+        first_ips.append(
+            {
+                "netbox_vm": source.netbox_vm,
+                "interface_id": interface_id,
+                "address": payload["address"],
+            }
+        )
         ip_info[(payload["address"], int(cast("int | str", interface_id)))] = {
             "address": payload["address"],
             "interface_name": resolved_name,
@@ -6830,7 +6852,15 @@ async def _collect_vm_ip_networks(
                 config_dict=config_dict,
                 guest_iface=guest_iface,
             )
-            interface_id = interface_name_to_id.get(resolved_name)
+            interface_id = (
+                interface_name_to_id.get(resolved_name)
+                or interface_name_to_id.get(
+                    normalize_vm_interface_name(config_interface_name, vm_name=source.vm_name)
+                )
+                or interface_name_to_id.get(
+                    normalize_vm_interface_name(iface_name, vm_name=source.vm_name)
+                )
+            )
             if not interface_id:
                 missing_interface_count += 1
                 logger.warning(
@@ -7076,11 +7106,9 @@ async def _cleanup_stale_vm_interface_ips(context: _VMIPAddressSyncContext) -> N
     from proxbox_api.services.sync.network import cleanup_stale_ips_for_interface
 
     interface_current_ips: dict[int, set[str]] = {}
-    for payload in context.all_ip_payloads:
-        iface_id = payload.get("assigned_object_id")
-        address = payload.get("address")
-        if iface_id and address:
-            interface_current_ips.setdefault(int(iface_id), set()).add(str(address))
+    # Cleanup follows what the guest reported, including IPs excluded from writes.
+    for address, iface_id in context.all_ip_info:
+        interface_current_ips.setdefault(iface_id, set()).add(address)
     for iface_id, current_set in interface_current_ips.items():
         try:
             await cleanup_stale_ips_for_interface(context.nb, iface_id, current_set)
@@ -7129,6 +7157,37 @@ async def _bulk_reconcile_vm_ips(
     return results or [], None
 
 
+async def _exclude_shared_vm_ips(context: _VMIPAddressSyncContext) -> None:
+    from proxbox_api.netbox_rest import rest_list_async
+
+    # VM payloads have no VRF. Query only the reported hosts in the global table,
+    # without masks so a NetBox /32 also matches a guest reporting a /24.
+    hosts = {entry["address"].split("/", 1)[0] for entry in context.all_ip_payloads}
+    shared = set()
+    for chunk in batched(sorted(hosts), 64):
+        records = await rest_list_async(
+            context.nb, "/api/ipam/ip-addresses/", query={"address": list(chunk), "vrf_id": "null"}
+        )
+        shared.update(
+            record.get("address").split("/", 1)[0]
+            for record in records
+            if record.get("vrf") is None and is_shared_ip(record)
+        )
+    if shared:
+        context.all_ip_payloads = [
+            p for p in context.all_ip_payloads if p["address"].split("/", 1)[0] not in shared
+        ]
+    seen = set()
+    primary = []
+    for entry in context.vms_with_first_ips:
+        address = entry["address"]
+        family = (entry["netbox_vm"]["id"], ":" in address)
+        if family not in seen and address.split("/", 1)[0] not in shared:
+            primary.append(entry)
+            seen.add(family)
+    context.vms_with_first_ips = primary
+
+
 async def _assign_vm_primary_ips(context: _VMIPAddressSyncContext) -> None:
     if not context.vms_with_first_ips:
         return
@@ -7142,7 +7201,12 @@ async def _assign_vm_primary_ips(context: _VMIPAddressSyncContext) -> None:
             ip_record = await rest_first_async(
                 context.nb,
                 "/api/ipam/ip-addresses/",
-                query={"address": vm_info.get("address"), "limit": 1},
+                query={
+                    "address": vm_info["address"],
+                    "vminterface_id": vm_info["interface_id"],
+                    "vrf_id": "null",
+                    "limit": 1,
+                },
             )
             if not ip_record:
                 continue
@@ -7246,6 +7310,7 @@ async def create_only_vm_ip_addresses(
     )
 
     await _collect_vm_ip_payloads(context)
+    await _exclude_shared_vm_ips(context)
     results, bulk_error = await _bulk_reconcile_vm_ips(context)
     await _assign_vm_primary_ips(context)
 
