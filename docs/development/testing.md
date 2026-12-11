@@ -38,7 +38,7 @@ pytest tests/test_generated_proxmox_routes.py tests/test_proxmox_codegen_docs.py
 
 `tests/test_plugin_rest_contract.py` parses `proxbox_api/` with Python's `ast`
 module and checks plugin route paths and query keys against
-`tests/fixtures/netbox_proxbox_0_0_32_post1_contract.json`. The fixture comes
+`tests/fixtures/netbox_proxbox_0_0_34_post1_contract.json`. The fixture comes
 from `manage.py spectacular` inside the published netbox-proxbox testing
 appliance, after a real NetBox database migration. It is not derived from the
 plugin's Python source because NetBox base filter sets and lookup suffixes are

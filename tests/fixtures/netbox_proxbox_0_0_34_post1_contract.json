@@ -1,12 +1,12 @@
 {
   "metadata": {
-    "generation_command": "docker run netboxcommunity/netbox:v4.7.0-5.1.0@sha256:a2cdf00fab61d2ae37e4f987adaa403fad5c4049a63bc960768b7bbf804e2cb6 with the 0.0.33.post7 reference checkout installed; run 'python manage.py spectacular --format openapi-json --file /var/tmp/netbox-proxbox-post7-openapi.json --skip-checks' after migrations",
-    "generation_date": "2026-12-04",
-    "image": "netboxcommunity/netbox:v4.7.0-5.1.0",
-    "image_digest": "sha256:a2cdf00fab61d2ae37e4f987adaa403fad5c4049a63bc960768b7bbf804e2cb6",
+    "generation_command": "docker exec proxbox-contract-0-0-34-post1 /bin/sh -c 'cd /opt/netbox/netbox && python manage.py spectacular --format openapi-json --file /var/tmp/netbox-openapi.json --skip-checks'; docker cp proxbox-contract-0-0-34-post1:/var/tmp/netbox-openapi.json /tmp/netbox-proxbox-0.0.34.post1-openapi.json",
+    "generation_date": "2026-12-11",
+    "image": "emersonfelipesp/netbox-proxbox:netbox-4.7.0-proxbox-0.0.34.post1-api-0.0.34-4f9aa776bc15cda6418d2c51ee9337b90b080f26",
+    "image_digest": "sha256:3c9a10b8d46c8897b0b450bbb35ccadd74592f69463d5aa951866dd8c8523a5f",
     "netbox_version": "4.7.0 (OpenAPI info.version 4.7.0-Docker-5.1.0)",
-    "plugin_version": "0.0.33.post7",
-    "plugin_wheel_sha256": "81fd72cb257a8e50122141db606e3bf0f5d0a59679ddb4c56f4996f5fa174cba"
+    "plugin_version": "0.0.34.post1",
+    "plugin_wheel_sha256": "82da00e1cc98d99811ec338e8be3d7ef5365d1e712934f87bc1b131d47c0ccc8"
   },
   "paths": {
     "/api/plugins/proxbox/apply-jobs/": {

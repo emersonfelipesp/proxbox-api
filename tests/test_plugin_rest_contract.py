@@ -16,11 +16,11 @@ import pytest
 
 PREFIX = "/api/plugins/proxbox/"
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests/fixtures/netbox_proxbox_0_0_33_post7_contract.json"
+FIXTURE = ROOT / "tests/fixtures/netbox_proxbox_0_0_34_post1_contract.json"
 EXPECTED_METADATA = {
-    "plugin_version": "0.0.33.post7",
-    "plugin_wheel_sha256": "81fd72cb257a8e50122141db606e3bf0f5d0a59679ddb4c56f4996f5fa174cba",
-    "image_digest": "sha256:a2cdf00fab61d2ae37e4f987adaa403fad5c4049a63bc960768b7bbf804e2cb6",
+    "plugin_version": "0.0.34.post1",
+    "plugin_wheel_sha256": "82da00e1cc98d99811ec338e8be3d7ef5365d1e712934f87bc1b131d47c0ccc8",
+    "image_digest": "sha256:3c9a10b8d46c8897b0b450bbb35ccadd74592f69463d5aa951866dd8c8523a5f",
 }
 
 BODY_CONTRACT_TARGETS = (

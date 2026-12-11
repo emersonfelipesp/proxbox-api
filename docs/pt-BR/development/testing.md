@@ -347,7 +347,7 @@ uv run python -c "from proxbox_api.testing import MockProxmoxContext"
 
 `tests/test_plugin_rest_contract.py` analisa `proxbox_api/` com o módulo `ast`
 do Python e verifica os caminhos de rota e as chaves de consulta do plugin
-contra `tests/fixtures/netbox_proxbox_0_0_32_post1_contract.json`. O fixture é
+contra `tests/fixtures/netbox_proxbox_0_0_34_post1_contract.json`. O fixture é
 gerado por `manage.py spectacular` dentro do appliance de testes publicado do
 netbox-proxbox, depois de uma migração real do banco do NetBox. Ele não é
 derivado do código Python do plugin, porque os filtros base do NetBox e os
