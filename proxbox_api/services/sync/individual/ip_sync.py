@@ -187,6 +187,7 @@ async def _resolve_interface_id(
     proxmox_vmid: int,
     resolved_interface: str | None,
     auto_create_interface: bool,
+    overwrite_flags: SyncOverwriteFlags | None = None,
 ) -> int | None:
     if not resolved_interface:
         return None
@@ -214,6 +215,7 @@ async def _resolve_interface_id(
         resolved_interface,
         auto_create_vm=False,
         dry_run=False,
+        overwrite_flags=overwrite_flags,
     )
     netbox_object = iface_result.get("netbox_object")
     if isinstance(netbox_object, dict):
@@ -361,6 +363,7 @@ async def sync_ip_individual(
             proxmox_vmid=vmid,
             resolved_interface=resolved_interface,
             auto_create_interface=auto_create_interface,
+            overwrite_flags=overwrite_flags,
         )
 
         existing_ips = await rest_list_async(

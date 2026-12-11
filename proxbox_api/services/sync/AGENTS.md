@@ -361,6 +361,16 @@ Synchronization services responsible for NetBox object creation from Proxmox dat
   `false` preserve operator-managed NetBox platform assignments; the resolved
   platform remains part of the create payload for new VMs.
 
+- **VLAN overwrite is explicit and default-off.** Every reconcile against
+  `/api/ipam/vlans/` must pass
+  `patchable_fields=vlan_patchable_fields(overwrite_flags)`. Missing flags and
+  `overwrite_vlan=false` produce an empty patch allowlist, so an existing VLAN
+  retains its operator-managed name, status, and tags while a missing VLAN is
+  still created as `VLAN <vid>`. `overwrite_vlan=true` returns the reconciler's
+  unrestricted patch policy and restores the historical updates. Thread the
+  effective flags from each route or orchestrator; legacy paths without an
+  overwrite contract pass `None` and remain create-only.
+
 ## Endpoint scope of estate VM stages
 
 **What changed.** `create_virtual_disks` and `create_virtual_machine_snapshots`

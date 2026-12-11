@@ -10,6 +10,7 @@ from proxbox_api.proxmox_to_netbox.models import (
     NetBoxVirtualMachineInterfaceSyncState,
     NetBoxVlanSyncState,
 )
+from proxbox_api.schemas.sync import SyncOverwriteFlags, vlan_patchable_fields
 from proxbox_api.services.proxmox_helpers import (
     get_qemu_guest_agent_network_interfaces,
     get_vm_config_individual,
@@ -78,6 +79,7 @@ async def _resolve_vlan_id(
     *,
     now: datetime,
     interface_name: str,
+    overwrite_flags: SyncOverwriteFlags | None = None,
 ) -> int | None:
     if vlan_tag_raw is None:
         return None
@@ -94,6 +96,7 @@ async def _resolve_vlan_id(
                 "tags": tag_refs,
             },
             schema=NetBoxVlanSyncState,
+            patchable_fields=vlan_patchable_fields(overwrite_flags),
             current_normalizer=lambda record: {
                 "vid": record.get("vid"),
                 "name": record.get("name"),
@@ -128,6 +131,7 @@ async def sync_interface_individual(  # noqa: C901
     interface_name: str,
     auto_create_vm: bool = True,
     dry_run: bool = False,
+    overwrite_flags: SyncOverwriteFlags | None = None,
 ) -> dict:
     """Sync a single Interface from Proxmox to NetBox.
 
@@ -265,6 +269,7 @@ async def sync_interface_individual(  # noqa: C901
             vlan_tag_raw,
             now=now,
             interface_name=interface_name,
+            overwrite_flags=overwrite_flags,
         )
 
         # Resolve node device and create bridge interfaces (dcim on node + VMInterface on VM)

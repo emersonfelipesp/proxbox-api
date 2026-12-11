@@ -1216,6 +1216,14 @@ netbox-proxbox's `constants.OVERWRITE_FIELDS`) and must remain aligned with the 
 global setting and per-endpoint tri-state override. Do not change its name, order, or
 default in only one repository.
 
+VLANs are create-only by default because Proxmox supplies only the VID. Every
+VLAN reconciliation path must call `vlan_patchable_fields(overwrite_flags)`.
+When `SyncOverwriteFlags.overwrite_vlan` is false or the flags are absent, an
+existing VLAN retains its operator-managed name, status, and tags; a missing
+VLAN is still created as `VLAN <vid>`. Only an explicit `overwrite_vlan=true`
+restores patching of those fields. Keep this default-false flag last in the
+cross-repository overwrite contract.
+
 ## Public Repository Boundary
 
 Keep public documentation limited to contracts a public contributor can inspect and

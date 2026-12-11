@@ -1008,10 +1008,14 @@ Every VM stream endpoint listed above (`/virtualization/virtual-machines/...crea
 
 - `overwrite_vm_tags`, `overwrite_vm_role`, `overwrite_vm_platform`, `overwrite_vm_description`, `overwrite_vm_custom_fields`
 - `overwrite_cluster_tags`, `overwrite_storage_tags`, `overwrite_node_interface_tags`, `overwrite_ip_tags`
+- `overwrite_vlan`
 
 `overwrite_vm_platform` defaults to `false`. Enable it explicitly to reconcile an
 existing VM's NetBox platform from the Proxmox guest operating system; when it is
 false or omitted, platform remains operator-managed after initial VM creation.
+`overwrite_vlan` also defaults to `false`. A missing VLAN is created as
+`VLAN <vid>`, but an existing VLAN keeps its operator-managed name, status, and
+tags unless the flag is explicitly enabled.
 
 - `sync_vm_network` - when `false`, skips the VM-network sub-step.
 - `sync_task_history` - defaults to `true`; when `false`, skips the single

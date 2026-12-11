@@ -161,6 +161,15 @@ interface and try to move it, which NetBox refuses with
 `Components cannot be moved to a different device.` When a node's interface
 does not exist yet, the stage creates it on that node.
 
+VLAN writes are create-only by default. Proxmox only knows a VLAN by its VID, so
+when a node or VM interface carries a VID that is missing from NetBox, the sync
+creates `VLAN <vid>`. When a VLAN with that VID already exists, the default
+behavior links the interface to it without changing the operator-managed name,
+status, or tags. Set `overwrite_vlan=true` to restore reconciliation of those
+three fields from the generated VLAN payload. Every VLAN reconcile uses the
+shared overwrite-policy helper, and `tests/test_vlan_reconcile_create_only.py`
+guards new call sites.
+
 ## Virtual Machine Sync Flow
 
 Primary endpoint:

@@ -246,6 +246,26 @@ class SyncOverwriteFlags(ProxboxBaseModel):
         ),
     )
 
+    # VLAN
+    overwrite_vlan: bool = Field(
+        default=False,
+        title="Overwrite VLAN",
+        description=(
+            "When true, VLAN names, statuses, and tags are patched on existing NetBox "
+            "VLANs. The default false preserves operator-managed VLAN names, statuses, "
+            "and tags; a missing VLAN is still created as VLAN <vid>."
+        ),
+    )
+
+
+def vlan_patchable_fields(
+    overwrite_flags: SyncOverwriteFlags | None,
+) -> frozenset[str] | None:
+    """Return the VLAN fields allowed to change for the selected overwrite policy."""
+    if overwrite_flags is None or not overwrite_flags.overwrite_vlan:
+        return frozenset()
+    return None
+
 
 def overwrite_flags_from_query_params(
     query_params: Mapping[str, object],

@@ -56,7 +56,11 @@ from proxbox_api.routes.virtualization.virtual_machines.helpers import (
     resolve_vm_sync_concurrency,
 )
 from proxbox_api.schemas.stream_messages import ErrorCategory, ItemOperation, SubstepStatus
-from proxbox_api.schemas.sync import SyncBehaviorFlags, SyncOverwriteFlags
+from proxbox_api.schemas.sync import (
+    SyncBehaviorFlags,
+    SyncOverwriteFlags,
+    vlan_patchable_fields,
+)
 from proxbox_api.services.name_collision import (
     NameResolution,
     resolve_unique_vm_name,
@@ -2588,6 +2592,7 @@ async def _create_vm_interface_parallel(
                     "tags": tag_refs,
                 },
                 schema=NetBoxVlanSyncState,
+                patchable_fields=vlan_patchable_fields(overwrite_flags),
                 current_normalizer=lambda record: {
                     "vid": record.get("vid"),
                     "name": record.get("name"),
@@ -5922,7 +5927,11 @@ async def _reconcile_vm_interface_vlans(
             )
             for vid, site_id, tenant_id in context.all_vlan_tags
         ]
-        result = await bulk_reconcile_vlans(context.nb, vlan_payloads)
+        result = await bulk_reconcile_vlans(
+            context.nb,
+            vlan_payloads,
+            overwrite_flags=context.overwrite_flags,
+        )
         logger.info("Bulk VLAN reconciliation completed: %d VLANs processed", len(vlan_payloads))
         return result
     except Exception as exc:

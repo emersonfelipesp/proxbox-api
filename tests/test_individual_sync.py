@@ -781,8 +781,18 @@ async def test_sync_vm_with_related_gathers_interfaces_and_task_history(monkeypa
         return {"object_type": "vm", "action": "created", "dependencies_synced": []}
 
     async def _fake_sync_interface_individual(
-        nb, px, tag, node, vm_type, vmid, interface_name, auto_create_vm, dry_run
+        nb,
+        px,
+        tag,
+        node,
+        vm_type,
+        vmid,
+        interface_name,
+        auto_create_vm,
+        dry_run,
+        overwrite_flags,
     ):
+        assert overwrite_flags is None
         interface_calls.append(interface_name)
         return {
             "object_type": "interface",

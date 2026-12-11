@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 
 from proxbox_api.dependencies import NetBoxSessionDep
 from proxbox_api.logger import logger
-from proxbox_api.netbox_rest import rest_reconcile_async
-from proxbox_api.proxmox_to_netbox.models import NetBoxVlanSyncState
+from proxbox_api.schemas.sync import SyncOverwriteFlags
+from proxbox_api.services.sync.network import _resolve_vm_interface_vlan
 from proxbox_api.services.sync.vm_helpers import merged_guest_iface_from_mac_index
 
 
@@ -24,6 +24,7 @@ async def process_vm_network_interface(  # noqa: C901
     now: datetime | None = None,
     device: dict | None = None,
     vm_interface_sync_strategy: object = "guest_os_model",
+    overwrite_flags: SyncOverwriteFlags | None = None,
 ) -> dict[str, object] | None:
     """Process a single VM network interface with flattened logic (no deep nesting).
 
@@ -110,36 +111,13 @@ async def process_vm_network_interface(  # noqa: C901
         except Exception as e:
             logger.warning(f"Failed to create bridge {bridge_name}: {e}")
 
-    # Process VLAN tag if present
-    vlan_tag_raw = interface_config.get("tag")
-    if vlan_tag_raw is not None:
-        try:
-            vlan_tag = int(vlan_tag_raw)
-            vlan_record = await rest_reconcile_async(
-                nb,
-                "/api/ipam/vlans/",
-                lookup={"vid": vlan_tag},
-                payload={
-                    "vid": vlan_tag,
-                    "name": f"VLAN {vlan_tag}",
-                    "status": "active",
-                    "tags": tag_refs,
-                },
-                schema=NetBoxVlanSyncState,
-                current_normalizer=lambda record: {
-                    "vid": record.get("vid"),
-                    "name": record.get("name"),
-                    "status": record.get("status"),
-                    "tags": record.get("tags"),
-                },
-            )
-            if vlan_record:
-                result["vlan_id"] = (
-                    vlan_record.get("id")
-                    if isinstance(vlan_record, dict)
-                    else getattr(vlan_record, "id", None)
-                )
-        except Exception as e:
-            logger.warning(f"Failed to create VLAN {vlan_tag_raw}: {e}")
+    result["vlan_id"] = await _resolve_vm_interface_vlan(
+        nb,
+        tag_refs,
+        interface_config,
+        now=now,
+        interface_name=resolved_interface_name,
+        overwrite_flags=overwrite_flags,
+    )
 
     return result

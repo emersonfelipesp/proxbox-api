@@ -17,7 +17,6 @@ from proxbox_api.netbox_rest import (
 from proxbox_api.proxmox_to_netbox.models import (
     NetBoxVirtualDiskSyncState,
     NetBoxVirtualMachineInterfaceSyncState,
-    NetBoxVlanSyncState,
 )
 from proxbox_api.schemas.sync import SyncOverwriteFlags
 from proxbox_api.services.sync.guest_vm_interface import (
@@ -27,6 +26,7 @@ from proxbox_api.services.sync.guest_vm_interface import (
 )
 from proxbox_api.services.sync.network import (
     _resolve_vm_interface_ips,
+    _resolve_vm_interface_vlan,
     normalize_vm_interface_name,
 )
 from proxbox_api.services.sync.storage_links import find_storage_record, storage_name_from_volume_id
@@ -61,7 +61,90 @@ def _primary_field_from_ip_address(address: object) -> str | None:
     return "primary_ip4" if parsed_ip.version == 4 else "primary_ip6"
 
 
-async def sync_vm_interfaces(  # noqa: C901
+def _matching_guest_interface(
+    config_dict: dict[str, object],
+    config_interface_name: str,
+    guest_by_mac: dict[str, list[dict[str, object]]],
+    guest_by_name: dict[str, dict[str, object]],
+) -> dict[str, object] | None:
+    interface_mac = config_dict.get("virtio") or config_dict.get("hwaddr")
+    guest_iface = None
+    if interface_mac:
+        guest_iface = merged_guest_iface_from_mac_index(guest_by_mac, interface_mac)
+    if guest_iface is None:
+        guest_iface = guest_by_name.get(config_interface_name.lower())
+    return guest_iface
+
+
+async def _resolve_vm_bridge_id(
+    nb: object,
+    device: dict | None,
+    vm_id: object,
+    bridge_name: object,
+    tag_refs: list[dict[str, object]],
+    now: datetime,
+) -> int | None:
+    if not bridge_name or not vm_id:
+        return None
+    from proxbox_api.services.sync.bridge_interfaces import ensure_bridge_interfaces
+
+    device_id = (
+        (device.get("id") if isinstance(device, dict) else getattr(device, "id", None))
+        if device
+        else None
+    )
+    return await ensure_bridge_interfaces(nb, device_id, int(vm_id), bridge_name, tag_refs, now)
+
+
+async def _persist_vm_interface_mac(
+    nb: object,
+    interface_id: object,
+    iface_mac: object,
+    resolved_interface_name: str,
+    tag_refs: list[dict[str, object]],
+) -> None:
+    if interface_id is None or not iface_mac:
+        return
+    from proxbox_api.services.sync.mac_address import reconcile_mac_for_vm_interface
+
+    try:
+        await reconcile_mac_for_vm_interface(
+            nb,
+            vminterface_id=int(interface_id),
+            mac=iface_mac,
+            tag_refs=tag_refs,
+        )
+    except Exception as mac_exc:
+        logger.warning(
+            "Failed to reconcile MAC %s for VM interface %s: %s",
+            iface_mac,
+            resolved_interface_name,
+            mac_exc,
+        )
+
+
+def _record_vm_interface_ip_results(
+    interface_id: object,
+    ip_results: list[tuple[int | None, object]],
+    ip_ids_by_interface_id: dict[int, dict[str, int]],
+) -> None:
+    if interface_id is None or not ip_results:
+        return
+    try:
+        interface_id_int = int(interface_id)
+    except (TypeError, ValueError):
+        return
+    ip_map = ip_ids_by_interface_id.setdefault(interface_id_int, {})
+    for ip_id, address in ip_results:
+        if ip_id is None:
+            continue
+        try:
+            ip_map[str(address)] = int(ip_id)
+        except (TypeError, ValueError):
+            continue
+
+
+async def sync_vm_interfaces(
     nb: object,
     virtual_machine: dict[str, object],
     vm_config: dict[str, object],
@@ -120,13 +203,9 @@ async def sync_vm_interfaces(  # noqa: C901
                 str(config_dict.get("name", interface_name)).strip() or interface_name
             )
 
-            # Find matching guest agent interface
-            interface_mac = config_dict.get("virtio") or config_dict.get("hwaddr")
-            guest_iface = None
-            if interface_mac:
-                guest_iface = merged_guest_iface_from_mac_index(guest_by_mac, interface_mac)
-            if guest_iface is None:
-                guest_iface = guest_by_name.get(config_interface_name.lower())
+            guest_iface = _matching_guest_interface(
+                config_dict, config_interface_name, guest_by_mac, guest_by_name
+            )
 
             resolved_interface_name = get_interface_name_from_config_and_agent(
                 config_interface_name,
@@ -141,56 +220,16 @@ async def sync_vm_interfaces(  # noqa: C901
                 vm_name=str(virtual_machine.get("name") or ""),
             )
 
-            # Create node-level dcim bridge and per-VM bridge VMInterface if needed
             bridge_name = config_dict.get("bridge")
-            bridge_id: int | None = None
-            if bridge_name and vm_id:
-                from proxbox_api.services.sync.bridge_interfaces import ensure_bridge_interfaces
-
-                device_id = (
-                    (device.get("id") if isinstance(device, dict) else getattr(device, "id", None))
-                    if device
-                    else None
-                )
-                bridge_id = await ensure_bridge_interfaces(
-                    nb, device_id, int(vm_id), bridge_name, tag_refs, now
-                )
-
-            # Resolve VLAN tag from Proxmox config
-            vlan_nb_id: int | None = None
-            vlan_tag_raw = config_dict.get("tag")
-            if vlan_tag_raw is not None:
-                try:
-                    vlan_tag = int(vlan_tag_raw)
-                    vlan_record = await rest_reconcile_async(
-                        nb,
-                        "/api/ipam/vlans/",
-                        lookup={"vid": vlan_tag},
-                        payload={
-                            "vid": vlan_tag,
-                            "name": f"VLAN {vlan_tag}",
-                            "status": "active",
-                            "tags": tag_refs,
-                        },
-                        schema=NetBoxVlanSyncState,
-                        current_normalizer=lambda record: {
-                            "vid": record.get("vid"),
-                            "name": record.get("name"),
-                            "status": record.get("status"),
-                            "tags": record.get("tags"),
-                        },
-                    )
-                    vlan_nb_id = (
-                        vlan_record.get("id")
-                        if isinstance(vlan_record, dict)
-                        else getattr(vlan_record, "id", None)
-                    )
-                except Exception as vlan_exc:
-                    logger.warning(
-                        "Failed to create/sync VLAN tag=%s: %s",
-                        vlan_tag_raw,
-                        vlan_exc,
-                    )
+            bridge_id = await _resolve_vm_bridge_id(nb, device, vm_id, bridge_name, tag_refs, now)
+            vlan_nb_id = await _resolve_vm_interface_vlan(
+                nb,
+                tag_refs,
+                config_dict,
+                now=now,
+                interface_name=resolved_interface_name,
+                overwrite_flags=overwrite_flags,
+            )
 
             # Create VM interface. MAC is persisted via dcim.MACAddress in a
             # post-step below — the inline field is read-only at NetBox 4.5+.
@@ -242,25 +281,9 @@ async def sync_vm_interfaces(  # noqa: C901
                     core_interface_id_by_mac[str(iface_mac)] = int(interface_id_for_ip)
                 except (TypeError, ValueError):
                     pass
-            if interface_id_for_ip is not None and iface_mac:
-                from proxbox_api.services.sync.mac_address import (
-                    reconcile_mac_for_vm_interface,
-                )
-
-                try:
-                    await reconcile_mac_for_vm_interface(
-                        nb,
-                        vminterface_id=int(interface_id_for_ip),
-                        mac=iface_mac,
-                        tag_refs=tag_refs,
-                    )
-                except Exception as mac_exc:
-                    logger.warning(
-                        "Failed to reconcile MAC %s for VM interface %s: %s",
-                        iface_mac,
-                        resolved_interface_name,
-                        mac_exc,
-                    )
+            await _persist_vm_interface_mac(
+                nb, interface_id_for_ip, iface_mac, resolved_interface_name, tag_refs
+            )
             ip_results = await _resolve_vm_interface_ips(
                 nb,
                 config_dict,
@@ -276,20 +299,7 @@ async def sync_vm_interfaces(  # noqa: C901
             )
             if ip_results and first_ip_id is None:
                 first_ip_id = ip_results[0][0]
-            if interface_id_for_ip is not None and ip_results:
-                try:
-                    interface_id_int = int(interface_id_for_ip)
-                except (TypeError, ValueError):
-                    interface_id_int = None
-                if interface_id_int is not None:
-                    ip_map = ip_ids_by_interface_id.setdefault(interface_id_int, {})
-                    for ip_id, address in ip_results:
-                        if ip_id is None:
-                            continue
-                        try:
-                            ip_map[str(address)] = int(ip_id)
-                        except (TypeError, ValueError):
-                            continue
+            _record_vm_interface_ip_results(interface_id_for_ip, ip_results, ip_ids_by_interface_id)
 
     await reconcile_guest_vm_interfaces(
         nb,

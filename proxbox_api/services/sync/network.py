@@ -27,7 +27,7 @@ from proxbox_api.proxmox_to_netbox.models import (
     NetBoxVirtualMachineInterfaceSyncState,
     NetBoxVlanSyncState,
 )
-from proxbox_api.schemas.sync import SyncOverwriteFlags
+from proxbox_api.schemas.sync import SyncOverwriteFlags, vlan_patchable_fields
 from proxbox_api.services.sync.guest_vm_interface import (
     should_use_guest_agent_core_interface_name,
 )
@@ -310,6 +310,7 @@ async def _sync_legacy_node_vlan(
     vlan_id_raw: object,
     interface_name: str,
     tag_refs: list[dict],
+    overwrite_flags: SyncOverwriteFlags | None = None,
 ) -> int | None:
     if iface_type != "vlan" or vlan_id_raw is None:
         return None
@@ -326,6 +327,7 @@ async def _sync_legacy_node_vlan(
                 "tags": tag_refs,
             },
             schema=NetBoxVlanSyncState,
+            patchable_fields=vlan_patchable_fields(overwrite_flags),
             current_normalizer=lambda row: {
                 "vid": row.get("vid"),
                 "name": row.get("name"),
@@ -361,6 +363,7 @@ async def sync_node_interface_and_ip(
         vlan_id_raw=vlan_id_raw,
         interface_name=interface_name,
         tag_refs=tag_refs,
+        overwrite_flags=overwrite_flags,
     )
 
     interface = await _reconcile_node_interface_with_type_guard(
@@ -563,7 +566,14 @@ def _node_failure(
 
 
 async def _sync_node_interface_vlan(
-    nb: object, device: dict, entry: dict, iface: str, tag_refs: list[dict], failures: list[dict]
+    nb: object,
+    device: dict,
+    entry: dict,
+    iface: str,
+    tag_refs: list[dict],
+    failures: list[dict],
+    *,
+    overwrite_flags: SyncOverwriteFlags | None = None,
 ) -> int | None:
     if entry.get("type") != "vlan" or not entry.get("vlan-id"):
         return None
@@ -575,6 +585,7 @@ async def _sync_node_interface_vlan(
             lookup={"vid": vid},
             payload={"vid": vid, "name": f"VLAN {vid}", "status": "active", "tags": tag_refs},
             schema=NetBoxVlanSyncState,
+            patchable_fields=vlan_patchable_fields(overwrite_flags),
             current_normalizer=lambda row: {
                 "vid": row.get("vid"),
                 "name": row.get("name"),
@@ -698,7 +709,15 @@ async def _sync_node_network_phase_one(
             )
         name_to_id[iface] = iface_id
         result: dict = {"id": iface_id, "name": iface}
-        vlan_id = await _sync_node_interface_vlan(nb, device, entry, iface, tag_refs, failures)
+        vlan_id = await _sync_node_interface_vlan(
+            nb,
+            device,
+            entry,
+            iface,
+            tag_refs,
+            failures,
+            overwrite_flags=overwrite_flags,
+        )
         if vlan_id is not None:
             vlan_ids[iface] = vlan_id
         addresses = await _sync_node_interface_addresses(
@@ -1043,6 +1062,7 @@ async def _resolve_vm_interface_vlan(
     *,
     now: datetime,
     interface_name: str,
+    overwrite_flags: SyncOverwriteFlags | None = None,
 ) -> int | None:
     """Create or update the VLAN referenced by a VM interface."""
     vlan_tag_raw = interface_config.get("tag")
@@ -1061,6 +1081,7 @@ async def _resolve_vm_interface_vlan(
                 "tags": tag_refs,
             },
             schema=NetBoxVlanSyncState,
+            patchable_fields=vlan_patchable_fields(overwrite_flags),
             current_normalizer=lambda record: {
                 "vid": record.get("vid"),
                 "name": record.get("name"),
@@ -1094,6 +1115,7 @@ async def _reconcile_vm_interface_record(
     now: datetime,
     device: dict | None = None,
     vm_interface_sync_strategy: object = "guest_os_model",
+    overwrite_flags: SyncOverwriteFlags | None = None,
 ) -> tuple[dict[str, object], int | None, str | None]:
     """Create or update the VM interface record."""
     from proxbox_api.services.sync.bridge_interfaces import ensure_bridge_interfaces
@@ -1117,6 +1139,7 @@ async def _reconcile_vm_interface_record(
         interface_config,
         now=now,
         interface_name=interface_name,
+        overwrite_flags=overwrite_flags,
     )
 
     resolved_name, mac_address = _resolve_vm_interface_identity(
@@ -1208,6 +1231,8 @@ async def _reconcile_vm_interface_record(
 async def bulk_reconcile_vlans(
     nb,
     vlan_payloads: list[dict],
+    *,
+    overwrite_flags: SyncOverwriteFlags | None = None,
 ) -> dict[object, int]:
     """Perform bulk reconciliation of VLAN payloads. Returns mapping of VLAN lookup key → NetBox ID.
 
@@ -1234,6 +1259,7 @@ async def bulk_reconcile_vlans(
             # the reconcile can match/patch the wrong VLAN (or recreate one).
             lookup_query_field_map={"site": "site_id", "tenant": "tenant_id"},
             schema=NetBoxVlanSyncState,
+            patchable_fields=vlan_patchable_fields(overwrite_flags),
             current_normalizer=lambda record: {
                 "vid": record.get("vid"),
                 "name": record.get("name"),
@@ -1673,6 +1699,7 @@ async def sync_vm_interface_and_ip(
             now,
             device=device,
             vm_interface_sync_strategy=vm_interface_sync_strategy,
+            overwrite_flags=overwrite_flags,
         )
     else:
         vm_interface = await rest_first_async(

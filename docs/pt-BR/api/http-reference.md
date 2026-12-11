@@ -577,12 +577,15 @@ Cobertura de testes:
 Todos os endpoints de stream de VM acima aceitam os parametros de
 `SyncOverwriteFlags` definidos em `proxbox_api/schemas/sync.py`, incluindo
 `overwrite_vm_tags`, `overwrite_vm_role`, `overwrite_vm_platform`,
-`overwrite_vm_description` e `overwrite_vm_custom_fields`.
+`overwrite_vm_description`, `overwrite_vm_custom_fields` e `overwrite_vlan`.
 
 `overwrite_vm_platform` usa `false` por padrao. Habilite-o explicitamente para
 reconciliar a plataforma de uma VM existente a partir do sistema operacional
 convidado do Proxmox. Quando falso ou omitido, a plataforma continua gerenciada
 pelo operador apos a criacao inicial da VM.
+`overwrite_vlan` também usa `false` por padrão. Uma VLAN ausente é criada como
+`VLAN <vid>`, mas uma VLAN existente preserva o nome, o status e as tags
+gerenciadas pelo operador, a menos que o flag seja habilitado explicitamente.
   dedicada de task history; aceita `netbox_vm_ids` separado por virgulas.
   Omissao seleciona todas as VMs; valor vazio, malformado ou nao positivo recebe
   HTTP 422 antes do inicio do SSE. O parametro opcional `fetch_max_concurrency`

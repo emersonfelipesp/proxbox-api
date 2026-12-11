@@ -988,6 +988,7 @@ async def sync_vm_with_related(
                         interface_name,
                         auto_create_vm=False,
                         dry_run=dry_run,
+                        overwrite_flags=overwrite_flags,
                     ),
                 )
             )
