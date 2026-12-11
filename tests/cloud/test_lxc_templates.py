@@ -10,7 +10,10 @@ is a real write and must keep the write gate.
 
 from __future__ import annotations
 
+import pytest
+from fastapi import HTTPException
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 
 from proxbox_api.database import ProxmoxEndpoint
 from proxbox_api.routes.cloud import lxc
@@ -124,6 +127,156 @@ def test_build_lxc_create_params_adds_cloud_network_net0() -> None:
     assert params["net0"] == "name=eth0,bridge=vmbr1,tag=2050,ip=168.0.98.10/24,gw=168.0.98.1"
 
 
+def _provision_request(**overrides: object) -> lxc.CloudLXCProvisionRequest:
+    values: dict[str, object] = {
+        "endpoint_id": 16,
+        "hostname": "ct-test",
+        "ostemplate": "local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst",
+        "target_node": "pve01",
+    }
+    values.update(overrides)
+    return lxc.CloudLXCProvisionRequest.model_validate(values)
+
+
+def test_build_lxc_create_params_adds_explicit_static_network_and_options() -> None:
+    ssh_keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITest first@example",
+        "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5 second@example",
+    ]
+    req = _provision_request(
+        network={
+            "bridge": "vmbr0.25",
+            "vlan_tag": 25,
+            "ip": "192.0.2.10/24",
+            "gw": "192.0.2.1",
+            "firewall": True,
+        },
+        nameserver=["1.1.1.1", "2001:4860:4860::8888"],
+        searchdomain="example.test",
+        ssh_public_keys=ssh_keys,
+        unprivileged=True,
+        onboot=False,
+        env={"OCI_IMAGE": "docker.io/example/app:latest", "APP_MODE": "production"},
+    )
+
+    params = lxc._build_lxc_create_params(req, 1001)
+
+    assert params["net0"] == (
+        "name=eth0,bridge=vmbr0.25,tag=25,ip=192.0.2.10/24,gw=192.0.2.1,firewall=1"
+    )
+    assert params["nameserver"] == "1.1.1.1 2001:4860:4860::8888"
+    assert params["searchdomain"] == "example.test"
+    assert params["ssh-public-keys"] == "\n".join(ssh_keys)
+    assert params["unprivileged"] == 1
+    assert params["onboot"] == 0
+    assert params["env"] == ("OCI_IMAGE=docker.io/example/app:latest\0APP_MODE=production")
+
+
+def test_build_lxc_create_params_adds_dhcp_network_without_optional_segments() -> None:
+    req = _provision_request(network={"bridge": "vmbr0", "ip": "dhcp"})
+
+    params = lxc._build_lxc_create_params(req, 1001)
+
+    assert params["net0"] == "name=eth0,bridge=vmbr0,ip=dhcp"
+
+
+def test_build_lxc_create_params_preserves_existing_default_payload() -> None:
+    req = _provision_request()
+
+    assert lxc._build_lxc_create_params(req, 1001) == {
+        "vmid": 1001,
+        "hostname": "ct-test",
+        "ostemplate": "local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst",
+        "rootfs": "local-lvm:8",
+    }
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("network", {"bridge": "vmbr0", "ip": "192.0.2.10"}),
+        ("network", {"bridge": "vmbr0", "ip": "192.0.2.0/24"}),
+        ("network", {"bridge": "vmbr0", "ip": "192.0.2.255/24"}),
+        (
+            "network",
+            {"bridge": "vmbr0", "ip": "192.0.2.10/24", "gw": "198.51.100.1"},
+        ),
+        ("network", {"bridge": "vmbr0", "ip": "dhcp", "gw": "192.0.2.1"}),
+        ("network", {"bridge": "0vmbr", "ip": "dhcp"}),
+        ("env", {"BAD-KEY": "value"}),
+        ("env", {"GOOD_KEY": "line\nbreak"}),
+        ("env", {f"KEY_{index}": "value" for index in range(33)}),
+        ("ssh_public_keys", ["ssh-ed25519 key\nsecond-line"]),
+        ("ssh_public_keys", ["dsa-ssh unsupported"]),
+        ("nameserver", ["1.1.1.1", "8.8.8.8", "9.9.9.9", "2001:4860:4860::8888"]),
+    ],
+)
+def test_lxc_provision_request_rejects_invalid_optional_configuration(
+    field: str,
+    value: object,
+) -> None:
+    with pytest.raises(ValidationError):
+        _provision_request(**{field: value})
+
+
+async def test_enforced_cloud_network_rejects_explicit_network_before_allocation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    endpoint = ProxmoxEndpoint(
+        id=16,
+        name="pve-10-0-30-71",
+        ip_address="10.0.30.71",
+        username="root@pam",
+        enabled=True,
+        allow_writes=True,
+    )
+    req = _provision_request(
+        enforce_cloud_network=True,
+        network={"bridge": "vmbr0", "ip": "dhcp"},
+    )
+
+    async def _unexpected_prepare(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("IP allocation path must not run")
+
+    monkeypatch.setattr(lxc, "_prepare_lxc_cloud_network", _unexpected_prepare)
+
+    with pytest.raises(HTTPException) as raised:
+        await lxc.provision_lxc(req=req, session=_FakeSession(endpoint), actor=None)
+
+    assert raised.value.status_code == 409
+    assert raised.value.detail == "managed cloud network conflicts with caller fields: network"
+
+
+def test_lxc_provision_error_scrubber_removes_ssh_keys_and_environment() -> None:
+    req = _provision_request(
+        password="sensitive-password-value",
+        ssh_public_keys=["ssh-ed25519 sensitive-key-material example@test"],
+        env={"PRIVATE_SETTING": "sensitive-env-value"},
+    )
+    error = RuntimeError(
+        "sensitive-password-value "
+        "ssh-public-keys=ssh-ed25519 sensitive-key-material example@test "
+        "env=PRIVATE_SETTING=sensitive-env-value"
+    )
+
+    safe_error = lxc._scrub_lxc_provision_error(error, req)
+
+    assert "sensitive-password-value" not in safe_error
+    assert "sensitive-key-material" not in safe_error
+    assert "PRIVATE_SETTING" not in safe_error
+    assert "sensitive-env-value" not in safe_error
+
+
+def test_lxc_provision_error_scrubber_keeps_unrelated_text_for_short_env() -> None:
+    req = _provision_request(env={"A": "1"})
+    error = RuntimeError("API failure on node A with code 1; env A=1")
+
+    safe_error = lxc._scrub_lxc_provision_error(error, req)
+
+    assert "API failure on node A with code 1" in safe_error
+    assert "A=1" not in safe_error
+
+
 def test_lxc_provision_error_handler_scrubs_secrets() -> None:
     """#222: the LXC provision failure path must scrub the cloud-init password
     out of the log + 502 body (parity with the QEMU path). The LXC create
@@ -139,7 +292,7 @@ def test_lxc_provision_error_handler_scrubs_secrets() -> None:
     # must build its detail from the scrubbed value, not raw str(error).
     handler_source = inspect.getsource(lxc.provision_lxc)
     # The error is scrubbed and the client detail is built from the scrubbed value.
-    assert 'scrub_cloud_init({"error": str(error)})' in handler_source
+    assert "_scrub_lxc_provision_error(error, req)" in handler_source
     assert '"error": safe_error' in handler_source
     # Both the log line and the 502 detail use safe_error (scrubbed), not raw.
     assert handler_source.count("safe_error") >= 2

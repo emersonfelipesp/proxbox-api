@@ -362,6 +362,28 @@ reads only the network configuration from it.
 | `POST` | `/cloud/firecracker/provision` | Provision a Firecracker micro-VM through a host-agent |
 | `POST` | `/cloud/firecracker/provision/stream` | Provision a Firecracker micro-VM and stream host-agent progress as SSE |
 
+### LXC provisioning options
+
+`POST /cloud/lxc/provision` accepts an optional `network` object for
+administrator-managed containers. It requires a validated bridge and either
+`ip: "dhcp"` or an IPv4 interface in CIDR form. A static gateway must be inside
+that interface's network and differ from the container address. VLAN tags and
+the Proxmox firewall flag are optional. The route also accepts up to three IPv4
+or IPv6 nameservers, one DNS search domain, up to sixteen supported OpenSSH
+public keys, and optional `unprivileged` and `onboot` flags.
+
+For Proxmox VE 9.1+ OCI containers, `env` accepts up to 32 validated environment
+entries and sends them through the Proxmox API as its NUL-separated `env`
+parameter. **Do not put secrets in `env`: Proxmox stores these values in plain
+text in the container configuration.** Passwords, SSH keys, and environment
+keys and values are removed from upstream provisioning errors before logging or
+returning the error to a caller.
+
+When `enforce_cloud_network` is `true`, the managed NetBox lease supplies
+`net0`. The request must not include `network`, `nameserver`, or `searchdomain`;
+the route returns HTTP 409 before allocating an IP if any of those fields are
+present. Requests that omit every new field retain the previous create payload.
+
 The QEMU disk inventory recognizes `scsi`, `virtio`, `sata`, `ide`,
 `efidisk`, `tpmstate`, and `unused` configuration keys. It excludes CD-ROM
 media and `none` entries, and reports template or unused disks as non-movable.

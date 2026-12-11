@@ -91,7 +91,15 @@ converts it to QCOW2, and attaches it to a generated Proxmox VM shell.
   read and resolves the endpoint via `_endpoint_for_read` (existence + `enabled`),
   the same read gate as `qemu_templates.py` — it must NOT use the `allow_writes`
   write gate `_gate` (doing so 403'd the Templates tab on write-disabled
-  endpoints). `provision_lxc` is a real write and keeps `_gate`.
+  endpoints). `provision_lxc` is a real write and keeps `_gate`. Administrator
+  provisioning can set a strictly validated explicit `net0`, DNS servers and
+  search domain, SSH public keys, `unprivileged`, `onboot`, and Proxmox VE 9.1+
+  OCI runtime environment entries. The managed `enforce_cloud_network` path
+  remains authoritative and rejects caller-supplied network, nameserver, or
+  search-domain fields before allocating an IP. OCI environment values must not
+  contain secrets because Proxmox stores them in plain text in the container
+  configuration. Provisioning errors must scrub the password, SSH keys, and
+  environment pairs and values before logging or returning a 502 response.
 
 ## Cloud Image Build Pipeline (`POST /cloud/templates/images`)
 

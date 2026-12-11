@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import os
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from ipaddress import IPv4Address
 from typing import Annotated
 
 from fastapi import APIRouter, Header, HTTPException, Query, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, IPvAnyAddress, field_validator, model_validator
 
 from proxbox_api.database import AsyncDatabaseSessionDep as SessionDep
 from proxbox_api.exception import ProxmoxAPIError
@@ -35,6 +38,20 @@ router = APIRouter()
 
 _TASK_TIMEOUT_SECONDS = 300.0
 _TASK_POLL_INTERVAL_SECONDS = 1.0
+_BRIDGE_PATTERN = r"^[A-Za-z][A-Za-z0-9_.-]{0,15}$"
+_DNS_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+_DNS_NAME_PATTERN = rf"^{_DNS_LABEL}(?:\.{_DNS_LABEL})*$"
+_ENV_KEY_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+_MIN_REDACTED_ENV_VALUE_LENGTH = 4
+_SSH_KEY_TYPES = (
+    "ssh-ed25519",
+    "ssh-rsa",
+    "ecdsa-sha2-nistp256",
+    "ecdsa-sha2-nistp384",
+    "ecdsa-sha2-nistp521",
+    "sk-ssh-ed25519@openssh.com",
+    "sk-ecdsa-sha2-nistp256@openssh.com",
+)
 
 
 class CloudLXCTemplateItem(BaseModel):
@@ -42,6 +59,49 @@ class CloudLXCTemplateItem(BaseModel):
     storage: str
     path: str | None = None
     size: int | None = None
+
+
+class CloudLXCNetwork(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    bridge: str = Field(pattern=_BRIDGE_PATTERN)
+    vlan_tag: int | None = Field(default=None, ge=1, le=4094)
+    ip: str
+    gw: IPv4Address | None = None
+    firewall: bool | None = None
+
+    @field_validator("ip")
+    @classmethod
+    def validate_ip(cls, value: str) -> str:
+        if value == "dhcp":
+            return value
+        if "/" not in value:
+            raise ValueError("ip must be dhcp or an IPv4 interface with a prefix")
+        try:
+            interface = ipaddress.ip_interface(value)
+        except ValueError as error:
+            raise ValueError("ip must be dhcp or a valid IPv4 interface") from error
+        if interface.version != 4:
+            raise ValueError("ip must use IPv4")
+        if interface.network.prefixlen < 31 and interface.ip in (
+            interface.network.network_address,
+            interface.network.broadcast_address,
+        ):
+            raise ValueError("ip must be a host address")
+        return str(interface)
+
+    @model_validator(mode="after")
+    def validate_gateway(self) -> "CloudLXCNetwork":
+        if self.gw is None:
+            return self
+        if self.ip == "dhcp":
+            raise ValueError("gw is not permitted when ip is dhcp")
+        interface = ipaddress.ip_interface(self.ip)
+        if self.gw not in interface.network:
+            raise ValueError("gw must be inside the ip network")
+        if self.gw == interface.ip:
+            raise ValueError("gw must differ from the ip host")
+        return self
 
 
 class CloudLXCProvisionRequest(BaseModel):
@@ -56,6 +116,42 @@ class CloudLXCProvisionRequest(BaseModel):
     password: str | None = Field(default=None, max_length=256)
     start_after_provision: bool = True
     enforce_cloud_network: bool = False
+    network: CloudLXCNetwork | None = None
+    nameserver: list[IPvAnyAddress] = Field(default_factory=list, max_length=3)
+    searchdomain: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=253,
+        pattern=_DNS_NAME_PATTERN,
+    )
+    ssh_public_keys: list[str] = Field(default_factory=list, max_length=16)
+    unprivileged: bool | None = None
+    onboot: bool | None = None
+    env: dict[str, str] = Field(default_factory=dict, max_length=32)
+
+    @field_validator("ssh_public_keys")
+    @classmethod
+    def validate_ssh_public_keys(cls, keys: list[str]) -> list[str]:
+        for key in keys:
+            if "\r" in key or "\n" in key:
+                raise ValueError("ssh_public_keys entries must be single-line values")
+            if len(key) > 8192:
+                raise ValueError("ssh_public_keys entries must not exceed 8192 characters")
+            if not key.startswith(tuple(f"{key_type} " for key_type in _SSH_KEY_TYPES)):
+                raise ValueError("ssh_public_keys entry has an unsupported key type")
+        return keys
+
+    @field_validator("env")
+    @classmethod
+    def validate_env(cls, env: dict[str, str]) -> dict[str, str]:
+        for key, value in env.items():
+            if _ENV_KEY_PATTERN.fullmatch(key) is None:
+                raise ValueError("env keys must be valid environment variable names")
+            if len(value) > 1024:
+                raise ValueError("env values must not exceed 1024 characters")
+            if any(ord(character) < 32 or ord(character) == 127 for character in value):
+                raise ValueError("env values must not contain control characters")
+        return env
 
 
 class CloudLXCProvisionResponse(BaseModel):
@@ -254,14 +350,50 @@ def _build_lxc_create_params(
     if req.password is not None:
         params["password"] = req.password
     if cloud_network is not None and allocated_ip is not None:
-        net0 = [
-            "name=eth0",
-            f"bridge={cloud_network.bridge}",
-        ]
-        if cloud_network.vlan_tag is not None:
-            net0.append(f"tag={cloud_network.vlan_tag}")
-        net0.extend([f"ip={allocated_ip.cidr}", f"gw={cloud_network.gateway}"])
-        params["net0"] = ",".join(net0)
+        params["net0"] = _managed_lxc_net0(cloud_network, allocated_ip)
+    elif req.network is not None:
+        params["net0"] = _lxc_net0(req.network)
+    params.update(_lxc_optional_params(req))
+    return params
+
+
+def _managed_lxc_net0(
+    cloud_network: CloudNetworkConfig,
+    allocated_ip: AllocatedIPAddress,
+) -> str:
+    net0 = ["name=eth0", f"bridge={cloud_network.bridge}"]
+    if cloud_network.vlan_tag is not None:
+        net0.append(f"tag={cloud_network.vlan_tag}")
+    net0.extend([f"ip={allocated_ip.cidr}", f"gw={cloud_network.gateway}"])
+    return ",".join(net0)
+
+
+def _lxc_net0(network: CloudLXCNetwork) -> str:
+    net0 = ["name=eth0", f"bridge={network.bridge}"]
+    if network.vlan_tag is not None:
+        net0.append(f"tag={network.vlan_tag}")
+    net0.append(f"ip={network.ip}")
+    if network.gw is not None:
+        net0.append(f"gw={network.gw}")
+    if network.firewall is not None:
+        net0.append(f"firewall={int(network.firewall)}")
+    return ",".join(net0)
+
+
+def _lxc_optional_params(req: CloudLXCProvisionRequest) -> dict[str, object]:
+    params: dict[str, object] = {}
+    if req.nameserver:
+        params["nameserver"] = " ".join(str(address) for address in req.nameserver)
+    if req.searchdomain is not None:
+        params["searchdomain"] = req.searchdomain
+    if req.ssh_public_keys:
+        params["ssh-public-keys"] = "\n".join(req.ssh_public_keys)
+    if req.unprivileged is not None:
+        params["unprivileged"] = int(req.unprivileged)
+    if req.onboot is not None:
+        params["onboot"] = int(req.onboot)
+    if req.env:
+        params["env"] = "\0".join(f"{key}={value}" for key, value in req.env.items())
     return params
 
 
@@ -270,6 +402,30 @@ def _cloud_network_http_exception(error: ValueError) -> HTTPException:
         status_code=status.HTTP_409_CONFLICT,
         detail=str(error),
     )
+
+
+def _reject_managed_network_overrides(req: CloudLXCProvisionRequest) -> None:
+    conflicting_fields = {"network", "nameserver", "searchdomain"} & req.model_fields_set
+    if req.enforce_cloud_network and conflicting_fields:
+        fields = ", ".join(sorted(conflicting_fields))
+        raise _cloud_network_http_exception(
+            ValueError(f"managed cloud network conflicts with caller fields: {fields}")
+        )
+
+
+def _scrub_lxc_provision_error(error: Exception, req: CloudLXCProvisionRequest) -> str:
+    safe_error = str(scrub_cloud_init({"error": str(error)}).get("error", str(error)))
+    sensitive_values = [req.password or "", *req.ssh_public_keys]
+    for key, value in req.env.items():
+        # Environment names are not sensitive, and very short values would
+        # mask unrelated text in the error. Redact the full pair and any value
+        # long enough to be identifying on its own.
+        sensitive_values.append(f"{key}={value}")
+        if len(value) >= _MIN_REDACTED_ENV_VALUE_LENGTH:
+            sensitive_values.append(value)
+    for sensitive_value in sorted(filter(None, sensitive_values), key=len, reverse=True):
+        safe_error = safe_error.replace(sensitive_value, "***")
+    return safe_error
 
 
 async def _prepare_lxc_cloud_network(
@@ -447,6 +603,7 @@ async def provision_lxc(
     allocated_ip: AllocatedIPAddress | None = None
     lease: _CloudNetworkLease | None = None
     try:
+        _reject_managed_network_overrides(req)
         cloud_network, allocated_ip, lease = await _prepare_lxc_cloud_network(req, session)
         proxmox = await _open_proxmox_session(gated)
         return await _provision_lxc_on_proxmox(
@@ -468,7 +625,7 @@ async def provision_lxc(
         # Scrub the cloud-init password (Proxmox `password`) out of the error
         # text before it reaches the log or the client 502 body — parity with
         # the QEMU provision path (the LXC create carries `password` too).
-        safe_error = scrub_cloud_init({"error": str(error)}).get("error", str(error))
+        safe_error = _scrub_lxc_provision_error(error, req)
         logger.warning("lxc provision failed endpoint=%s: %s", req.endpoint_id, safe_error)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
