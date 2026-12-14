@@ -9,7 +9,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from ipaddress import IPv4Address
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Header, HTTPException, Query, status
 from fastapi.responses import JSONResponse
@@ -42,6 +42,7 @@ _BRIDGE_PATTERN = r"^[A-Za-z][A-Za-z0-9_.-]{0,15}$"
 _DNS_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
 _DNS_NAME_PATTERN = rf"^{_DNS_LABEL}(?:\.{_DNS_LABEL})*$"
 _ENV_KEY_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+_TASK_WARNING_STATUS_PATTERN = re.compile(r"WARNINGS: \d+")
 _MIN_REDACTED_ENV_VALUE_LENGTH = 4
 _SSH_KEY_TYPES = (
     "ssh-ed25519",
@@ -126,6 +127,7 @@ class CloudLXCProvisionRequest(BaseModel):
     )
     ssh_public_keys: list[str] = Field(default_factory=list, max_length=16)
     unprivileged: bool | None = None
+    nesting: bool | None = None
     onboot: bool | None = None
     env: dict[str, str] = Field(default_factory=dict, max_length=32)
 
@@ -152,6 +154,14 @@ class CloudLXCProvisionRequest(BaseModel):
             if any(ord(character) < 32 or ord(character) == 127 for character in value):
                 raise ValueError("env values must not contain control characters")
         return env
+
+    @model_validator(mode="after")
+    def validate_nesting_requires_unprivileged(self) -> "CloudLXCProvisionRequest":
+        # Nesting on a privileged container weakens host isolation; only allow
+        # it for unprivileged containers.
+        if self.nesting is True and self.unprivileged is not True:
+            raise ValueError("nesting requires unprivileged=true")
+        return self
 
 
 class CloudLXCProvisionResponse(BaseModel):
@@ -180,17 +190,36 @@ def _extract_upid(response: object) -> str | None:
     return None
 
 
-async def _wait_for_upid(proxmox: ProxmoxSession, node: str, upid: str) -> None:
+def _task_succeeded(exitstatus: str | None) -> bool:
+    return exitstatus in (None, "OK") or bool(
+        exitstatus and _TASK_WARNING_STATUS_PATTERN.fullmatch(exitstatus)
+    )
+
+
+async def _wait_for_upid(
+    proxmox: ProxmoxSession,
+    node: str,
+    upid: str,
+    *,
+    operation: Literal["create", "start"],
+) -> None:
     async def _poll() -> None:
         while True:
             task_status = await get_node_task_status(proxmox, node, upid)
             status_value = getattr(task_status, "status", None)
             exitstatus = getattr(task_status, "exitstatus", None)
             if status_value == "stopped":
-                if exitstatus in (None, "OK"):
+                if _task_succeeded(exitstatus):
+                    if exitstatus not in (None, "OK"):
+                        logger.warning(
+                            "lxc %s task completed with %s on node=%s",
+                            operation,
+                            exitstatus,
+                            node,
+                        )
                     return
                 raise ProxmoxAPIError(
-                    message=f"Proxmox LXC create task failed: exitstatus={exitstatus}"
+                    message=f"Proxmox LXC {operation} task failed: exitstatus={exitstatus}"
                 )
             await asyncio.sleep(_TASK_POLL_INTERVAL_SECONDS)
 
@@ -390,6 +419,8 @@ def _lxc_optional_params(req: CloudLXCProvisionRequest) -> dict[str, object]:
         params["ssh-public-keys"] = "\n".join(req.ssh_public_keys)
     if req.unprivileged is not None:
         params["unprivileged"] = int(req.unprivileged)
+    if req.unprivileged is True and req.nesting is not False:
+        params["features"] = "nesting=1"
     if req.onboot is not None:
         params["onboot"] = int(req.onboot)
     if req.env:
@@ -469,7 +500,12 @@ async def _create_lxc_container(
     create_result = await resolve_async(proxmox.session.nodes(req.target_node).lxc.post(**params))
     create_upid = _extract_upid(create_result)
     if create_upid and create_upid.startswith("UPID:") and not _is_mock_mode():
-        await _wait_for_upid(proxmox, req.target_node, create_upid)
+        await _wait_for_upid(
+            proxmox,
+            req.target_node,
+            create_upid,
+            operation="create",
+        )
     return create_upid
 
 
@@ -491,7 +527,25 @@ async def _start_lxc_container(
             err,
         )
         return None
-    return _extract_upid(start_result)
+    start_upid = _extract_upid(start_result)
+    if start_upid and start_upid.startswith("UPID:") and not _is_mock_mode():
+        # The container already exists and holds its network allocation, so a
+        # failed or timed-out start is reported as degraded rather than raised;
+        # raising here would release an IP lease the container still uses.
+        try:
+            await _wait_for_upid(
+                proxmox,
+                req.target_node,
+                start_upid,
+                operation="start",
+            )
+        except Exception as err:  # noqa: BLE001
+            logger.warning(
+                "lxc provision: container vmid=%s created but start task did not succeed: %s",
+                new_vmid,
+                err,
+            )
+    return start_upid
 
 
 async def _provision_lxc_on_proxmox(

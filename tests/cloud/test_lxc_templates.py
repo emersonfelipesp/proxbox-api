@@ -10,6 +10,9 @@ is a real write and must keep the write gate.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+from unittest.mock import Mock
+
 import pytest
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
@@ -168,6 +171,7 @@ def test_build_lxc_create_params_adds_explicit_static_network_and_options() -> N
     assert params["searchdomain"] == "example.test"
     assert params["ssh-public-keys"] == "\n".join(ssh_keys)
     assert params["unprivileged"] == 1
+    assert params["features"] == "nesting=1"
     assert params["onboot"] == 0
     assert params["env"] == ("OCI_IMAGE=docker.io/example/app:latest\0APP_MODE=production")
 
@@ -192,6 +196,141 @@ def test_build_lxc_create_params_preserves_existing_default_payload() -> None:
 
 
 @pytest.mark.parametrize(
+    ("nesting", "unprivileged", "expected_features"),
+    [
+        (True, True, "nesting=1"),
+        (None, True, "nesting=1"),
+        (False, True, None),
+        (None, None, None),
+        (None, False, None),
+    ],
+)
+def test_build_lxc_create_params_applies_nesting_policy(
+    nesting: bool | None,
+    unprivileged: bool | None,
+    expected_features: str | None,
+) -> None:
+    req = _provision_request(nesting=nesting, unprivileged=unprivileged)
+
+    params = lxc._build_lxc_create_params(req, 1001)
+
+    assert params.get("features") == expected_features
+
+
+@pytest.mark.parametrize("operation", ["create", "start"])
+async def test_wait_for_upid_accepts_warning_status(
+    monkeypatch: pytest.MonkeyPatch,
+    operation: str,
+) -> None:
+    async def _task_status(*_args: object) -> SimpleNamespace:
+        return SimpleNamespace(status="stopped", exitstatus="WARNINGS: 1")
+
+    warning = Mock()
+    monkeypatch.setattr(lxc, "get_node_task_status", _task_status)
+    monkeypatch.setattr(lxc.logger, "warning", warning)
+
+    await lxc._wait_for_upid(
+        _FakeProxmox(),
+        "pve01",
+        "UPID:pve01:warning",
+        operation=operation,
+    )
+
+    warning.assert_called_once_with(
+        "lxc %s task completed with %s on node=%s",
+        operation,
+        "WARNINGS: 1",
+        "pve01",
+    )
+
+
+@pytest.mark.parametrize("operation", ["create", "start"])
+async def test_wait_for_upid_rejects_failure_status(
+    monkeypatch: pytest.MonkeyPatch,
+    operation: str,
+) -> None:
+    async def _task_status(*_args: object) -> SimpleNamespace:
+        return SimpleNamespace(status="stopped", exitstatus="storage full")
+
+    monkeypatch.setattr(lxc, "get_node_task_status", _task_status)
+
+    with pytest.raises(
+        lxc.ProxmoxAPIError,
+        match=rf"Proxmox LXC {operation} task failed: exitstatus=storage full",
+    ):
+        await lxc._wait_for_upid(
+            _FakeProxmox(),
+            "pve01",
+            "UPID:pve01:failure",
+            operation=operation,
+        )
+
+
+async def test_start_lxc_container_waits_for_start_upid(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    start = SimpleNamespace(post=Mock(return_value="UPID:pve01:start"))
+    lxc_resource = SimpleNamespace(status=SimpleNamespace(start=start))
+    node_resource = SimpleNamespace(lxc=Mock(return_value=lxc_resource))
+    proxmox = SimpleNamespace(session=SimpleNamespace(nodes=Mock(return_value=node_resource)))
+    waited: dict[str, object] = {}
+
+    async def _resolve(value: object) -> object:
+        return value
+
+    async def _wait(
+        passed_proxmox: object,
+        node: str,
+        upid: str,
+        *,
+        operation: str,
+    ) -> None:
+        waited.update(
+            proxmox=passed_proxmox,
+            node=node,
+            upid=upid,
+            operation=operation,
+        )
+
+    monkeypatch.setattr(lxc, "resolve_async", _resolve)
+    monkeypatch.setattr(lxc, "_wait_for_upid", _wait)
+    monkeypatch.setattr(lxc, "_is_mock_mode", lambda: False)
+
+    result = await lxc._start_lxc_container(proxmox, _provision_request(), 1001)
+
+    assert result == "UPID:pve01:start"
+    assert waited == {
+        "proxmox": proxmox,
+        "node": "pve01",
+        "upid": "UPID:pve01:start",
+        "operation": "start",
+    }
+
+
+async def test_start_lxc_container_keeps_created_container_on_start_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    start = SimpleNamespace(post=Mock(return_value="UPID:pve01:start"))
+    lxc_resource = SimpleNamespace(status=SimpleNamespace(start=start))
+    node_resource = SimpleNamespace(lxc=Mock(return_value=lxc_resource))
+    proxmox = SimpleNamespace(session=SimpleNamespace(nodes=Mock(return_value=node_resource)))
+
+    async def _resolve(value: object) -> object:
+        return value
+
+    async def _wait(*_args: object, **_kwargs: object) -> None:
+        raise lxc.ProxmoxAPIError(message="Proxmox LXC start task failed: exitstatus=boom")
+
+    monkeypatch.setattr(lxc, "resolve_async", _resolve)
+    monkeypatch.setattr(lxc, "_wait_for_upid", _wait)
+    monkeypatch.setattr(lxc, "_is_mock_mode", lambda: False)
+
+    result = await lxc._start_lxc_container(proxmox, _provision_request(), 1001)
+
+    assert result == "UPID:pve01:start"
+
+
+@pytest.mark.parametrize(
     ("field", "value"),
     [
         ("network", {"bridge": "vmbr0", "ip": "192.0.2.10"}),
@@ -209,6 +348,7 @@ def test_build_lxc_create_params_preserves_existing_default_payload() -> None:
         ("ssh_public_keys", ["ssh-ed25519 key\nsecond-line"]),
         ("ssh_public_keys", ["dsa-ssh unsupported"]),
         ("nameserver", ["1.1.1.1", "8.8.8.8", "9.9.9.9", "2001:4860:4860::8888"]),
+        ("nesting", True),
     ],
 )
 def test_lxc_provision_request_rejects_invalid_optional_configuration(

@@ -84,12 +84,14 @@ uv run mkdocs build
 ## Content Guidelines
 
 - Keep English (`docs/`) and Portuguese (`docs/pt-BR/`) files in sync when updating content.
-- The `0.0.35` release notes cover configurable LXC provisioning, safe
-  create-only VLAN reconciliation with the opt-in `overwrite_vlan` flag, LXC
-  runtime address prefix preservation, and the Python 3.13 NetBox E2E matrix.
+- The `0.0.36` release notes cover successful Proxmox LXC warning statuses and
+  the Proxmox UI-compatible nesting default for unprivileged containers.
   The compatible published plugin is `netbox-proxbox 0.0.34.post1`. Its
   reciprocal pairing release follows this backend release. Keep the
   `proxmox-sdk 0.0.16.post3` pin and both language versions aligned.
+- The `0.0.35` release notes cover configurable LXC provisioning, safe
+  create-only VLAN reconciliation with the opt-in `overwrite_vlan` flag, LXC
+  runtime address prefix preservation, and the Python 3.13 NetBox E2E matrix.
 - The `0.0.34` release notes cover typed disk, network, and nested-node
   operations, the Python 3.13 floor, OpenTelemetry compatibility, and the
   published plugin contract fixes. The compatible published plugin is

@@ -372,6 +372,20 @@ the Proxmox firewall flag are optional. The route also accepts up to three IPv4
 or IPv6 nameservers, one DNS search domain, up to sixteen supported OpenSSH
 public keys, and optional `unprivileged` and `onboot` flags.
 
+The optional `nesting` field follows the Proxmox UI default for unprivileged
+containers. The route sends `features=nesting=1` only when `unprivileged` is
+`true` and `nesting` is not `false`. Set `nesting` to `false` to omit the
+feature. A request that sets `nesting` to `true` without `unprivileged=true` is
+rejected with HTTP 422, because nesting on a privileged container weakens host
+isolation. This is an additive request field, and privileged requests that omit
+it are unchanged.
+
+The route waits for both the create and the start task. A create task failure
+is an error. When the container is created but its start task fails or times
+out, the route logs the condition and returns the created container with its
+start task ID. It does not release the managed IP lease, because the container
+exists and still holds that address.
+
 For Proxmox VE 9.1+ OCI containers, `env` accepts up to 32 validated environment
 entries and sends them through the Proxmox API as its NUL-separated `env`
 parameter. **Do not put secrets in `env`: Proxmox stores these values in plain
@@ -383,6 +397,9 @@ When `enforce_cloud_network` is `true`, the managed NetBox lease supplies
 `net0`. The request must not include `network`, `nameserver`, or `searchdomain`;
 the route returns HTTP 409 before allocating an IP if any of those fields are
 present. Requests that omit every new field retain the previous create payload.
+The create and start task waits accept Proxmox `OK` and exact `WARNINGS: <n>`
+exit statuses as successful completion. A warning completion is logged without
+the request body or secrets. All other terminal exit statuses fail the request.
 
 The QEMU disk inventory recognizes `scsi`, `virtio`, `sata`, `ide`,
 `efidisk`, `tpmstate`, and `unused` configuration keys. It excludes CD-ROM
