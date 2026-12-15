@@ -14,7 +14,9 @@ from typing import TypeVar, get_args
 
 from proxmox_sdk.generated.proxmox.latest import pydantic_models as generated_models
 from proxmox_sdk.sdk.exceptions import (
+    AuthenticationError,
     ProxmoxConnectionError,
+    ProxmoxRedirectError,
     ProxmoxTimeoutError,
     ResourceException,
 )
@@ -89,23 +91,57 @@ async def get_cluster_status(
     """Get cluster status from Proxmox."""
     try:
         result = await resolve_async(session.session("cluster/status").get())
-        validated = generated_models.GetClusterStatusResponse.model_validate(result)
-        return validated.root
     except ProxboxException:
         raise
-    except ProxmoxTimeoutError as error:
-        raise ProxmoxAPIError(
-            message="Proxmox cluster status request timed out", original_error=error
-        )
-    except ProxmoxConnectionError as error:
-        raise ProxmoxAPIError(
-            message="Unable to connect to Proxmox for cluster status", original_error=error
-        )
     except Exception as error:
+        raise _cluster_request_failure(error) from None
+
+    try:
+        return generated_models.GetClusterStatusResponse.model_validate(result).root
+    except Exception:
         raise ProxmoxAPIError(
-            message="Error fetching Proxmox cluster status",
-            original_error=error,
-        )
+            message=(
+                "Error fetching Proxmox cluster status: response validation failed. "
+                "Check the Proxmox version and cluster/status response schema."
+            ),
+            method="GET",
+            endpoint="cluster/status",
+        ) from None
+
+
+def _cluster_request_failure(error: Exception) -> ProxmoxAPIError:
+    """Expose only known causes and numeric upstream codes to sync clients."""
+    status = None
+    if isinstance(error, ProxmoxTimeoutError):
+        reason = "request timed out. Check endpoint latency and availability."
+    elif isinstance(error, ProxmoxConnectionError):
+        reason = "connection failed. Check DNS, port, network access and TLS trust."
+    elif isinstance(error, AuthenticationError):
+        reason = "authentication failed. Check the configured account and credentials."
+    elif isinstance(error, ProxmoxRedirectError):
+        reason = "redirect refused. Check the configured API URL."
+    elif isinstance(error, ResourceException):
+        code = error.status_code
+        if type(code) is int and 400 <= code <= 599:
+            status = code
+        hint = {
+            401: "Authentication failed. Check the configured account and credentials.",
+            403: "Access denied. Check cluster read permissions for the account and token.",
+            404: "Route not found. Check the configured API URL.",
+            429: "Rate limit reached. Retry later.",
+        }.get(status, "Check the Proxmox API service logs.")
+        source = f"upstream HTTP {status}" if status else "upstream request rejected"
+        reason = f"{source}. {hint}"
+    else:
+        logger.error("GET cluster/status failed before validation (%s)", type(error).__name__)
+        reason = "unexpected request failure before validation. Check proxbox-api logs."
+
+    return ProxmoxAPIError(
+        message=f"Error fetching Proxmox cluster status: {reason}",
+        method="GET",
+        endpoint="cluster/status",
+        status_code=status,
+    )
 
 
 @_dual_mode

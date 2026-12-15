@@ -477,6 +477,7 @@ Validation rules:
 ### Cluster, node, and replication data
 
 - `GET /proxmox/cluster/status`
+  - If the upstream read fails, HTTP 502 reports the cause in `message`. Check `detail.status_code` for the upstream HTTP status when available. A response validation failure means the returned data did not match the expected schema.
 - `GET /proxmox/cluster/resources`
 - `GET /proxmox/nodes/`
 - `GET /proxmox/nodes/{node}/network`

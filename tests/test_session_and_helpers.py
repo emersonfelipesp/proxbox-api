@@ -1883,7 +1883,7 @@ def test_typed_cluster_status_wraps_model_validation_failures(monkeypatch):
         lambda payload: (_ for _ in ()).throw(ValueError("bad cluster payload")),
     )
 
-    with pytest.raises(ProxboxException, match="Error fetching Proxmox cluster status"):
+    with pytest.raises(ProxboxException, match="response validation failed"):
         get_typed_cluster_status(session)
 
 

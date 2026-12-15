@@ -294,6 +294,7 @@ Regras de validacao:
 ### Dados de cluster, node e replication
 
 - `GET /proxmox/cluster/status`
+  - Se a leitura do Proxmox falhar, a resposta HTTP 502 informa a causa em `message`. Consulte `detail.status_code` para obter o código HTTP do Proxmox, quando disponível. Uma falha de validação indica que os dados recebidos não correspondem ao esquema esperado.
 - `GET /proxmox/cluster/resources`
 - `GET /proxmox/nodes/`
 - `GET /proxmox/nodes/{node}/network`
