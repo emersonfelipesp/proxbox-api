@@ -3,8 +3,8 @@
 Backs ``GET /proxmox/services/systemd`` (see
 ``proxbox_api/routes/proxmox/services.py``). Field names and shape mirror the
 "Shared contract" published in the parent feature issue
-(``emersonfelipesp/netbox-proxbox#180``) so netbox-rpc / trusted-relay-service callers
-and this schema never drift.
+(``emersonfelipesp/netbox-proxbox#180``) so trusted service callers and this schema
+never drift.
 """
 
 from datetime import datetime
@@ -51,7 +51,7 @@ class ProxmoxServicesResponse(ProxboxStrictModel):
     ``reachable=False`` is a legitimate monitoring result (the endpoint's SSH
     transport could not be reached) and is always returned as HTTP 200 with
     empty ``services`` and a populated ``error`` -- this is what lets the
-    caller (netbox-rpc / netbox-proxbox heartbeat projection) tell "node down"
+    caller (a trusted service or the netbox-proxbox heartbeat projection) tell "node down"
     apart from "call was misused". Misuse (unknown endpoint id, no SSH
     credential registered, SSH disabled for the endpoint, malformed unit
     request) is surfaced as a 4xx ``HTTPException`` instead of this schema.

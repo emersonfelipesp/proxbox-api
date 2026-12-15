@@ -3898,7 +3898,7 @@
 | 3866 | http | GET | /proxmox/datacenter/options | proxbox&#95;api/routes/proxmox/datacenter.py:311 datacenter&#95;options | - |
 | 3867 | http | GET | /proxmox/access/tokens/{userid}/{tokenid} | proxbox&#95;api/routes/proxmox/access.py:70 read&#95;token | - |
 | 3868 | http | PUT | /proxmox/access/tokens/{userid}/{tokenid}/regenerate | proxbox&#95;api/routes/proxmox/access.py:110 regenerate&#95;token | - |
-| 3869 | http | GET | /proxmox/services/systemd | proxbox&#95;api/routes/proxmox/services.py:298 get&#95;systemd&#95;services | - |
+| 3869 | http | GET | /proxmox/services/systemd | proxbox&#95;api/routes/proxmox/services.py:309 get&#95;systemd&#95;services | - |
 | 3870 | http | GET | /proxmox/storage/zfs/pools | proxbox&#95;api/routes/proxmox/zfs.py:16 zfs&#95;pools | - |
 | 3871 | http | GET | /proxmox/storage/zfs/pools/{pool&#95;name} | proxbox&#95;api/routes/proxmox/zfs.py:28 zfs&#95;pool&#95;detail | - |
 | 3872 | http | POST | /proxmox/metrics/influx/query | proxbox&#95;api/routes/proxmox/metrics.py:47 query&#95;influx&#95;metrics | - |

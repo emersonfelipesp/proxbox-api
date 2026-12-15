@@ -2,10 +2,9 @@
 
 Exposes ``GET /proxmox/services/systemd`` -- the SSH executor for the
 agentless, pull-based Proxmox service-monitoring feature
-(``emersonfelipesp/netbox-proxbox#180``). It is called by trusted-relay-service's
-``@rpc_handler("os.linux_proxmox.show_systemctl_services")``, itself
-dispatched by the netbox-rpc procedure of the same name; it is not meant to be
-called directly by end users.
+(``emersonfelipesp/netbox-proxbox#180``). It is called by trusted service
+callers that forward the unit state to their own consumers; it is not meant to
+be called directly by end users.
 
 Pulls systemd unit state over SSH using the endpoint's *own* registered SSH
 credential (the same credential the browser SSH terminal serves), resolved
@@ -20,8 +19,8 @@ Auth starts with the global ``X-Proxbox-API-Key`` middleware
 ``ProxmoxEndpoint`` detail record and refuses to fetch SSH credentials unless
 service monitoring is enabled and the endpoint is eligible under the
 netbox-proxbox gate (enabled endpoint, ``allow_writes``, ``api_ssh`` transport,
-complete endpoint SSH credentials, and netbox-rpc enabled when exposed by the
-plugin).
+complete endpoint SSH credentials, and remote execution enabled when exposed by
+the plugin).
 """
 
 from __future__ import annotations
@@ -177,6 +176,18 @@ def _endpoint_service_monitoring_units(
     raise UnitValidationError("service_monitoring_units must be a list of strings")
 
 
+# Legacy field name from older netbox-proxbox plugin releases.
+_LEGACY_REMOTE_EXECUTION_FIELD = "effective_rpc_enabled"
+
+
+def _remote_execution_explicitly_disabled(endpoint_state: dict[str, Any]) -> bool:
+    """Return True when either the current or the legacy field explicitly disables it."""
+    return (
+        endpoint_state.get("effective_remote_execution_enabled") is False
+        or endpoint_state.get(_LEGACY_REMOTE_EXECUTION_FIELD) is False
+    )
+
+
 def _require_service_monitoring_authorized(endpoint_state: dict[str, Any]) -> None:
     """Fail closed unless NetBox says this endpoint may run service monitoring."""
     if not bool(endpoint_state.get("enabled", True)):
@@ -196,16 +207,16 @@ def _require_service_monitoring_authorized(endpoint_state: dict[str, Any]) -> No
             },
         )
 
+    remote_execution_disabled = _remote_execution_explicitly_disabled(endpoint_state)
     eligible = endpoint_state.get("service_monitoring_eligible")
-    if eligible is True:
+    if eligible is True and not remote_execution_disabled:
         return
 
-    if eligible is None:
+    if eligible is None and not remote_execution_disabled:
         eligible = (
             bool(endpoint_state.get("allow_writes", False))
             and str(endpoint_state.get("access_methods") or "") == "api_ssh"
             and bool(endpoint_state.get("has_ssh_terminal_credentials", False))
-            and endpoint_state.get("effective_rpc_enabled", True) is not False
         )
         if eligible:
             return
@@ -216,7 +227,7 @@ def _require_service_monitoring_authorized(endpoint_state: dict[str, Any]) -> No
             "reason": "service_monitoring_ineligible",
             "detail": (
                 "Service monitoring requires allow_writes, API + SSH access, "
-                "complete endpoint SSH credentials, and netbox-rpc enabled for this endpoint."
+                "complete endpoint SSH credentials, and remote execution enabled for this endpoint."
             ),
         },
     )

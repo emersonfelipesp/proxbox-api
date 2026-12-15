@@ -246,7 +246,7 @@ populated `error`, not as an HTTP error.
 command unless the NetBox `ProxmoxEndpoint` is `enabled`,
 `service_monitoring_enabled=true`, `allow_writes=true`,
 `access_methods="api_ssh"`, has complete registered SSH credentials, and
-netbox-rpc is not disabled for the endpoint. Failing this gate returns `403`
+remote execution is not disabled for the endpoint (`effective_remote_execution_enabled`; an explicit `false` on it or on the legacy `effective_rpc_enabled` denies, and absent fields default to enabled). Failing this gate returns `403`
 with a `reason` such as `service_monitoring_endpoint_disabled`,
 `service_monitoring_disabled`, or `service_monitoring_ineligible`. Unknown
 `endpoint_id` returns `404`; malformed `units` returns `422`.
@@ -258,9 +258,8 @@ The SSH call is bounded by a 10-second timeout — a timeout is reported via
 `error.reason="command_timeout"` with `reachable=true`, not raised as an
 exception.
 
-Called by trusted-relay-service's `@rpc_handler("os.linux_proxmox.show_systemctl_services")`,
-itself dispatched by the matching netbox-rpc procedure; not intended to be
-called directly by end users.
+Called by trusted service callers that forward the unit state; not intended to
+be called directly by end users.
 
 ## Metrics queries (`/proxmox/metrics`)
 

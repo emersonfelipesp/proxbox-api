@@ -29,7 +29,9 @@ import urllib.error
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 
+from proxbox_api.routes.proxmox.services import _require_service_monitoring_authorized
 from proxbox_api.services.proxmox_services import (
     PROXMOX_MONITORED_UNITS_DEFAULT,
     UnitValidationError,
@@ -162,7 +164,7 @@ def _eligible_endpoint_state(
         "allow_writes": True,
         "access_methods": "api_ssh",
         "has_ssh_terminal_credentials": True,
-        "effective_rpc_enabled": True,
+        "effective_remote_execution_enabled": True,
     }
 
 
@@ -467,6 +469,23 @@ def test_get_systemd_services_rejects_endpoint_id_below_one(auth_test_client) ->
             _eligible_endpoint_state(service_monitoring_eligible=False),
             "service_monitoring_ineligible",
         ),
+        (
+            {
+                **_eligible_endpoint_state(),
+                "service_monitoring_eligible": None,
+                "effective_remote_execution_enabled": False,
+            },
+            "service_monitoring_ineligible",
+        ),
+        (
+            {
+                **_eligible_endpoint_state(),
+                "service_monitoring_eligible": None,
+                "effective_remote_execution_enabled": True,
+                "effective_rpc_enabled": False,
+            },
+            "service_monitoring_ineligible",
+        ),
     ],
 )
 def test_get_systemd_services_rejects_unauthorized_or_ineligible_endpoint_before_credentials(
@@ -492,6 +511,35 @@ def test_get_systemd_services_rejects_unauthorized_or_ineligible_endpoint_before
 
     assert response.status_code == 403
     assert response.json()["detail"]["reason"] == expected_reason
+
+
+@pytest.mark.parametrize(
+    ("remote_flags", "allowed"),
+    [
+        ({"effective_rpc_enabled": False}, False),
+        ({"effective_remote_execution_enabled": False}, False),
+        ({}, True),
+        ({"effective_remote_execution_enabled": True, "effective_rpc_enabled": True}, True),
+    ],
+)
+def test_service_monitoring_gate_remote_execution_flags(remote_flags, allowed) -> None:
+    state = {
+        "enabled": True,
+        "service_monitoring_enabled": True,
+        "service_monitoring_eligible": None,
+        "allow_writes": True,
+        "access_methods": "api_ssh",
+        "has_ssh_terminal_credentials": True,
+        **remote_flags,
+    }
+
+    if allowed:
+        _require_service_monitoring_authorized(state)
+    else:
+        with pytest.raises(HTTPException) as caught:
+            _require_service_monitoring_authorized(state)
+        assert caught.value.status_code == 403
+        assert caught.value.detail["reason"] == "service_monitoring_ineligible"
 
 
 @pytest.mark.parametrize(
