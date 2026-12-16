@@ -529,3 +529,53 @@ async def test_individual_dependencies_inherit_standalone_session_mode(monkeypat
     result = await service._get_or_create_cluster("lab")
     assert result.id == 8
     assert modes == ["standalone", "standalone"]
+
+
+@pytest.mark.parametrize("configured", [False, True])
+async def test_generated_site_cannot_move_a_claimed_cluster(monkeypatch, configured):
+    _endpoint_rows(monkeypatch, [_endpoint()])
+    expected_site = 22 if configured else 19
+    calls = []
+
+    async def create(nb, path, payload):
+        calls.append(payload)
+        return RestRecord(
+            nb,
+            path,
+            {
+                "cluster": {"id": 11, "scope_type": "dcim.site", "scope_id": expected_site},
+                "proxmox_cluster": 11,
+                "created": False,
+            },
+        )
+
+    async def reconcile(nb, path, **kwargs):
+        assert kwargs["lookup"] == {"id": 11}
+        payload = kwargs["payload"]
+        if configured:
+            assert payload["scope_id"] == 22
+        else:
+            assert {"scope_id", "scope_type"}.isdisjoint(payload)
+        return kwargs["existing_record"]
+
+    async def sidecar(nb, **kwargs):
+        assert kwargs["cluster_id"] == 11
+
+    monkeypatch.setattr(cluster_links, "rest_create_async", create)
+    monkeypatch.setattr(device_ensure, "rest_reconcile_async", reconcile)
+    monkeypatch.setattr(device_ensure, "write_cluster_sync_state", sidecar)
+    for _ in range(2):
+        cluster = await device_ensure._ensure_cluster(
+            object(),
+            cluster_name="lab",
+            cluster_type_id=2,
+            mode="cluster",
+            tag_refs=[],
+            site_id=22,
+            endpoint_source=_source(site_id=22 if configured else None),
+        )
+        assert (
+            device_ensure._effective_cluster_site_id(cluster, fallback_site_id=22) == expected_site
+        )
+    placement = {"site": 22} if configured else {"default_site": 22}
+    assert calls == [{"name": "lab", "cluster_type": 2, "mode": "cluster", **placement}] * 2

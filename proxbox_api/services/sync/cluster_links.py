@@ -84,6 +84,7 @@ class ClusterClaimRequest(BaseModel):
     mode: Literal["cluster", "standalone"]
     cluster_type: int = Field(gt=0, strict=True)
     site: int | None = Field(default=None, gt=0, strict=True)
+    default_site: int | None = Field(default=None, gt=0, strict=True)
     tenant: int | None = Field(default=None, gt=0, strict=True)
     cluster_id: str | None = Field(default=None, max_length=255)
 
@@ -355,6 +356,7 @@ async def claim_endpoint_cluster(
     mode: str,
     cluster_type_id: int | None,
     site_id: int | None = None,
+    default_site_id: int | None = None,
     tenant_id: int | None = None,
     cluster_uid: str | None = None,
 ) -> ClusterClaim:
@@ -369,6 +371,7 @@ async def claim_endpoint_cluster(
         "mode": mode,
         "cluster_type": cluster_type_id,
         "site": site_id,
+        "default_site": default_site_id,
         "tenant": tenant_id,
     }
     cluster_id = _value(source, "id")

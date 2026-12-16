@@ -228,6 +228,10 @@ Synchronization services responsible for NetBox object creation from Proxmox dat
   reconciliation failed is passed to the topology patch as `vlan_failed`, which
   omits `mode` and `tagged_vlans` so the existing NetBox assignment is preserved
   rather than cleared; "no VLAN configured" is different and still clears.
+- **Generated sites are creation defaults.** Send a generated site as `default_site`
+  to the plugin cluster claim. Only send `site` for explicit endpoint placement.
+  Never patch native scope from a generated site after claiming the cluster.
+  Install the plugin with `default_site` support before upgrading the API.
 - **Cluster/site placement invariant.** After cluster reconciliation, dependent
   device and VM writes use `device_ensure._effective_cluster_site_id()` so a
   cluster's actual `dcim.site` scope wins over a stale endpoint/default site.

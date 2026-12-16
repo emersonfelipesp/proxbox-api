@@ -1636,6 +1636,11 @@ async def _ensure_cluster(
     endpoint_source: object | None = None,
     cluster_uid: str | None = None,
 ) -> NetBoxRecord:
+    # A generated site follows the discovery name, which can change on promotion.
+    configured_site = endpoint_source is None or _has_configured_relation(
+        placement_from_source(endpoint_source), "site"
+    )
+    explicit_site_id = site_id if configured_site else None
     # Establish endpoint ownership before inspecting or modifying native metadata.
     claim = await claim_endpoint_cluster(
         nb,
@@ -1643,7 +1648,8 @@ async def _ensure_cluster(
         cluster_name=cluster_name,
         mode=mode,
         cluster_type_id=cluster_type_id,
-        site_id=site_id,
+        site_id=explicit_site_id,
+        default_site_id=None if configured_site else site_id,
         tenant_id=tenant_id,
         cluster_uid=cluster_uid,
     )
@@ -1670,7 +1676,7 @@ async def _ensure_cluster(
         cluster_type_id=cluster_type_id,
         mode=mode,
         tag_refs=effective_tag_refs,
-        site_id=site_id,
+        site_id=explicit_site_id,
         tenant_id=tenant_id,
     )
     cluster = await rest_reconcile_async(
