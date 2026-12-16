@@ -84,6 +84,7 @@ uv run mkdocs build
 ## Content Guidelines
 
 - Keep English (`docs/`) and Portuguese (`docs/pt-BR/`) files in sync when updating content.
+- The `0.0.36.post1` release notes explain how to preserve an existing cluster site when a standalone node joins a named cluster.
 - The `0.0.36` release notes cover successful Proxmox LXC warning statuses and
   the Proxmox UI-compatible nesting default for unprivileged containers.
   The compatible published plugin is `netbox-proxbox 0.0.34.post1`. Its
