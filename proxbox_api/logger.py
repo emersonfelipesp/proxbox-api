@@ -110,52 +110,47 @@ def _is_sensitive_log_key(value: object) -> bool:
     return any(marker in normalized for marker in _SECRET_KEY_MARKERS)
 
 
-def _safe_log_value(value: object, *, _seen: set[int] | None = None) -> object:
-    """Recursively normalize values before a handler or formatter sees them."""
-
+def _safe_log_value(
+    value: object, *, _budget: int = 256, _depth: int = 6, _seen: set[int] | None = None
+) -> object:
+    """Divide a traversal budget among siblings, including repeated references."""
     if isinstance(value, BaseException):
         return f"{type(value).__name__}: [REDACTED]"
     if isinstance(value, str):
-        return _redact(value)
+        return _redact(value) if len(value) <= 4096 else "[TRUNCATED]"
     if value is None or isinstance(value, bool | int | float):
         return value
+    if not isinstance(value, Mapping | list | tuple | set | frozenset):
+        return f"<{type(value).__name__}>"
 
     seen = _seen if _seen is not None else set()
-    identity = id(value)
-    if identity in seen:
+    if id(value) in seen:
         return "[REDACTED_RECURSION]"
+    if not _depth or len(value) > _budget:
+        return "[TRUNCATED]"
 
-    if isinstance(value, Mapping):
-        seen.add(identity)
-        try:
+    def sanitize(item: object) -> object:
+        return _safe_log_value(
+            item, _budget=_budget // max(1, len(value)), _depth=_depth - 1, _seen=seen
+        )
+
+    seen.add(id(value))
+    try:
+        if isinstance(value, Mapping):
+            if any(
+                not isinstance(key, str | int | float | type(None))
+                or (isinstance(key, str) and len(key) > 256)
+                for key in value
+            ):
+                return "[TRUNCATED]"
             return {
-                key: (
-                    "[REDACTED]"
-                    if _is_sensitive_log_key(key)
-                    else _safe_log_value(item, _seen=seen)
-                )
+                key: "[REDACTED]" if _is_sensitive_log_key(key) else sanitize(item)
                 for key, item in value.items()
             }
-        finally:
-            seen.remove(identity)
-    if isinstance(value, list | tuple | set | frozenset):
-        seen.add(identity)
-        try:
-            safe_items = [_safe_log_value(item, _seen=seen) for item in value]
-        finally:
-            seen.remove(identity)
-        return tuple(safe_items) if isinstance(value, tuple) else safe_items
-
-    attributes = getattr(value, "__dict__", None)
-    if isinstance(attributes, Mapping):
-        return _safe_log_value(attributes, _seen=seen)
-    return _redact(str(value))
-
-
-def _safe_log_argument(value: object) -> object:
-    """Prevent deferred logging interpolation from exposing nested values."""
-
-    return _safe_log_value(value)
+        items = [sanitize(item) for item in value]
+        return tuple(items) if isinstance(value, tuple) else items
+    finally:
+        seen.remove(id(value))
 
 
 def _safe_traceback(record: logging.LogRecord) -> None:
@@ -186,21 +181,15 @@ class SensitiveDataFilter(logging.Filter):
     """Redact known credential patterns from log records before output."""
 
     def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.msg, str) and len(record.msg) > 4096:
+            record.args = ()
         record.msg = _safe_log_value(record.msg)
-        args: object = record.args
-        if args:
-            if isinstance(args, tuple):
-                record.args = tuple(_safe_log_argument(arg) for arg in args)
-            elif isinstance(args, Mapping):
-                setattr(record, "args", _safe_log_value(args))
-            elif isinstance(args, str):
-                # LogRecord's annotation permits only tuple/mapping arguments,
-                # but logging accepts arbitrary values at runtime.
-                setattr(record, "args", _redact(args))
-            elif isinstance(args, BaseException):
-                setattr(record, "args", _safe_log_argument(args))
+        if record.args:
+            safe_args = _safe_log_value(record.args)
+            if isinstance(record.args, tuple | Mapping) and isinstance(safe_args, str):
+                record.msg, record.args = "[TRUNCATED]", ()
             else:
-                setattr(record, "args", _safe_log_argument(args))
+                setattr(record, "args", safe_args)
 
         for key, value in list(record.__dict__.items()):
             if key in _STANDARD_LOG_RECORD_ATTRIBUTES:
@@ -212,7 +201,9 @@ class SensitiveDataFilter(logging.Filter):
         return True
 
 
-def _parse_log_level(raw: str, default: int = logging.INFO) -> int:
+def _parse_log_level(
+    raw: str, default: int = logging.INFO, *, setting: str = "PROXBOX_LOG_LEVEL"
+) -> int:
     """Convert a level name string to a logging level integer.
 
     Falls back to *default* and writes a warning to stderr when *raw* is not
@@ -221,7 +212,7 @@ def _parse_log_level(raw: str, default: int = logging.INFO) -> int:
     """
     normalized = raw.strip().upper()
     if normalized not in _VALID_LEVELS:
-        sys.stderr.write(f"proxbox: unknown PROXBOX_LOG_LEVEL={raw!r}, defaulting to INFO\n")
+        sys.stderr.write(f"proxbox: unknown {setting}={raw!r}, defaulting to INFO\n")
         return default
     return getattr(logging, normalized)
 
@@ -359,7 +350,7 @@ def setup_logger() -> logging.Logger:
 
     # Console level is controlled by PROXBOX_LOG_LEVEL (default INFO).
     # The in-memory buffer and rotating file handler are unaffected: they
-    # always receive DEBUG+ and WARNING+ respectively.
+    # have independent thresholds.
     console_level = _parse_log_level(os.environ.get("PROXBOX_LOG_LEVEL", "INFO"))
     console_handler.setLevel(console_level)
     console_handler.addFilter(SensitiveDataFilter())

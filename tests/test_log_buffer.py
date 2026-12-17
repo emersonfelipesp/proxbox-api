@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 import sys
 
+import pytest
+
 from proxbox_api.log_buffer import (
     LogBufferHandler,
     LogLevel,
@@ -208,7 +210,7 @@ def test_configure_buffer_logger_is_idempotent():
         logger.propagate = original_propagate
 
 
-def test_configured_debug_buffer_redacts_nested_values_and_tracebacks():
+def test_configured_debug_buffer_redacts_nested_values_and_tracebacks(monkeypatch):
     """DEBUG records reaching only the admin buffer still cross the secret filter."""
 
     from proxbox_api.log_buffer import get_log_buffer
@@ -218,6 +220,8 @@ def test_configured_debug_buffer_redacts_nested_values_and_tracebacks():
     original_level = logger.level
     original_propagate = logger.propagate
     buffer = get_log_buffer()
+    monkeypatch.setenv("PROXBOX_LOG_BUFFER_LEVEL", "debug")
+    monkeypatch.setattr(buffer, "level", buffer.level)
     buffer.clear()
     message_canary = "CEPH-BUFFER-MESSAGE-CANARY"
     traceback_canary = "CEPH-BUFFER-TRACEBACK-CANARY"
@@ -245,3 +249,69 @@ def test_configured_debug_buffer_redacts_nested_values_and_tracebacks():
         logger.handlers[:] = original_handlers
         logger.setLevel(original_level)
         logger.propagate = original_propagate
+
+
+def test_default_buffer_skips_debug_before_filtering(monkeypatch):
+    from proxbox_api import log_buffer
+
+    monkeypatch.delenv("PROXBOX_LOG_BUFFER_LEVEL", raising=False)
+    handler = LogBufferHandler()
+    monkeypatch.setattr(log_buffer, "_global_log_buffer", handler)
+    logger = logging.getLogger("proxbox.test.buffer-default")
+    configure_buffer_logger(logger.name)
+    try:
+        handler.addFilter(lambda record: record.levelno >= logging.INFO or pytest.fail("DEBUG"))
+        logger.debug("discard")
+        logger.info("keep")
+        assert [entry.message for entry in handler.buffer] == ["keep"]
+    finally:
+        logger.removeHandler(handler)
+
+
+def test_buffer_bounds_unicode_and_traceback_after_redaction():
+    handler = LogBufferHandler(capacity=2)
+    for index in range(4):
+        record = _make_record(logging.WARNING, f"{index} password=privatecanary " + "😀" * 5000)
+        record.exc_text = "x" * 10000
+        handler.emit(record)
+    assert [entry.message[0] for entry in handler.buffer] == ["2", "3"]
+    for entry in handler.buffer:
+        assert "privatecanary" not in entry.message
+        for field in (entry.message, entry.expandable["traceback"]):
+            assert len(field.encode()) <= 4096
+            assert field.endswith("[TRUNCATED]")
+
+
+def test_log_arguments_do_not_expand_objects_or_unbounded_containers():
+    from proxbox_api.logger import _safe_log_value
+
+    class Guest:
+        def __repr__(self):
+            raise AssertionError("No representation is safe")
+
+    guest = Guest()
+    guest.payload = "canary " * 100000
+    assert _safe_log_value(guest) == "<Guest>"
+    nested = []
+    for _ in range(2000):
+        nested = [nested]
+    assert "[TRUNCATED]" in str(_safe_log_value(nested))
+    assert _safe_log_value([guest] * 10000) == "[TRUNCATED]"
+    cycle = []
+    cycle.append(cycle)
+    assert _safe_log_value(cycle) == ["[REDACTED_RECURSION]"]
+
+
+def test_oversized_templates_and_arguments_remain_formattable():
+    from proxbox_api.logger import SensitiveDataFilter
+
+    for template, args in [
+        ("x" * 4097 + "%s", ("ignored",)),
+        ("%(key)s", ({"key": "ignored", **dict.fromkeys(range(256))},)),
+        ("%s", ("x" * 4097,)),
+        ("%s", ({"k" * 257: "ignored"},)),
+        ("%s", tuple(range(257))),
+    ]:
+        record = _make_record(logging.INFO, template, args=args)
+        assert SensitiveDataFilter().filter(record)
+        assert record.getMessage() == "[TRUNCATED]"

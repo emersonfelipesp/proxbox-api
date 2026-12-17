@@ -348,6 +348,7 @@ Common to all images, including the experimental PyO3/Rust variants:
 | `DATABASE_URL` | — | Compatibility input for an absolute local SQLite URL. If the path variable is also set, both must identify the same file. |
 | `PROXBOX_ALLOW_FRESH_DATABASE_WITH_LEGACY` | — | Emergency exact-value `1` override for one audited, explicitly single-worker startup while a legacy database remains. Set `UVICORN_WORKERS=1`; remove the override after first-key registration. A durable sibling marker prevents reuse. |
 | `PROXBOX_LOG_LEVEL` | `INFO` | Console log verbosity. Valid values: `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`. Set to `DEBUG` for verbose tracing (also enables full `netbox_sdk.client` request tracing). The in-memory log buffer and rotating file handler are unaffected. |
+| `PROXBOX_LOG_BUFFER_LEVEL` | `INFO` | Minimum level for the in-memory admin log. Use the same levels as the console. Restart after changes. Set `DEBUG` only for diagnostics. Each message and traceback is limited to 4096 UTF-8 bytes, including the `[TRUNCATED]` marker. |
 
 mkcert-specific (only for `nginx` and `granian`):
 

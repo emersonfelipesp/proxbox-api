@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import re
 import threading
 import traceback
@@ -116,6 +117,16 @@ def _redact_pii(text: str) -> str:
     return text
 
 
+def _buffer_text(text: str) -> str:
+    """Redact before cutting so the boundary cannot hide part of a credential."""
+    safe = _redact_pii(text)
+    prefix = safe[:4097].encode("utf-8", errors="replace")
+    if len(prefix) <= 4096:
+        return safe
+    marker = "[TRUNCATED]"
+    return prefix[: 4096 - len(marker)].decode("utf-8", errors="ignore") + marker
+
+
 def _format_percent_style_message(message: str, args: object) -> str | None:
     """Apply percent-style interpolation with tolerant args coercion."""
     if args in (None, (), [], {}):
@@ -188,7 +199,7 @@ class LogBufferHandler(logging.Handler):
         Args:
             capacity: Maximum number of log entries to keep (default 10000)
         """
-        super().__init__()
+        super().__init__(logging.INFO)
         self.buffer: deque[BufferedLogEntry] = deque(maxlen=capacity)
         self._lock = threading.Lock()
         self._id_counter = 0
@@ -223,12 +234,12 @@ class LogBufferHandler(logging.Handler):
                 # traceback; prefer it so the buffer never re-formats the raw
                 # exception value.
                 expandable = {
-                    "traceback": _redact_pii(record.exc_text),
+                    "traceback": _buffer_text(record.exc_text),
                 }
             elif record.exc_info:
                 raw_traceback = "".join(traceback.format_exception(*record.exc_info))
                 expandable = {
-                    "traceback": _redact_pii(raw_traceback),
+                    "traceback": _buffer_text(raw_traceback),
                 }
 
             entry = BufferedLogEntry(
@@ -236,7 +247,7 @@ class LogBufferHandler(logging.Handler):
                 timestamp=timestamp,
                 level=level,
                 module=record.module,
-                message=_redact_pii(_resolve_log_record_message(record)),
+                message=_buffer_text(_resolve_log_record_message(record)),
                 operation_id=operation_id,
                 operation=operation,
                 phase=phase,
@@ -452,9 +463,11 @@ def configure_buffer_logger(logger_name: str = "proxbox", level: int = logging.D
     """
     # Import locally so the low-level buffer module remains usable while the
     # application logger is being initialized.
-    from proxbox_api.logger import SensitiveDataFilter
+    from proxbox_api.logger import SensitiveDataFilter, _parse_log_level
 
     buffer = get_log_buffer()
+    setting = "PROXBOX_LOG_BUFFER_LEVEL"
+    buffer.setLevel(_parse_log_level(os.getenv(setting, "INFO"), setting=setting))
     if not any(isinstance(filter_, SensitiveDataFilter) for filter_ in buffer.filters):
         buffer.addFilter(SensitiveDataFilter())
     target_logger = logging.getLogger(logger_name)
