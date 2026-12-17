@@ -534,7 +534,7 @@ async def sse_stream_generator(  # noqa: C901
             sync_task.cancel()
             try:
                 await asyncio.shield(sync_task)
-            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+            except asyncio.CancelledError, Exception:  # noqa: BLE001
                 pass
 
 

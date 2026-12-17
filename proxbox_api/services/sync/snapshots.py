@@ -743,7 +743,7 @@ async def _collect_snapshot_scan_results(
                 try:
                     if netbox_vm_id is not None:
                         proxmox_snapshot_names_by_vm_id[int(netbox_vm_id)] = snapshot_names
-                except (ValueError, TypeError):
+                except ValueError, TypeError:
                     pass
             else:
                 vm_failed += 1

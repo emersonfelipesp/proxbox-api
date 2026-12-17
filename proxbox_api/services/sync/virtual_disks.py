@@ -239,7 +239,7 @@ def _proxbox_owned_disk_rows(existing_disks: list[object]) -> list[tuple[str, in
             continue
         try:
             size = int(data.get("size") or 0)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             size = 0
         rows.append((name, record_id, size))
     return rows
@@ -328,7 +328,7 @@ async def _sync_parent_vm_disk_total(
 
     try:
         current_disk = int(vm_data.get("disk") or 0)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         current_disk = 0
     if current_disk == desired_disk_total:
         return False

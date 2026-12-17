@@ -38,7 +38,7 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          python-version: "3.13"
+          python-version: "3.14"
 
       - name: Sync dependencies
         run: uv sync --frozen --extra test --group dev
@@ -49,11 +49,11 @@ jobs:
           unlocked_dir="$(mktemp -d)"
           trap 'rm -rf "$unlocked_dir"' EXIT
           uv build --wheel --out-dir "$unlocked_dir/dist"
-          uv venv --python 3.13.14 "$unlocked_dir/minimum"
+          uv venv --python 3.14.3 "$unlocked_dir/minimum"
           uv pip install --python "$unlocked_dir/minimum/bin/python" \
             --resolution highest --refresh "$unlocked_dir"/dist/proxbox_api-*.whl \
             "opentelemetry-api==1.44.0" "opentelemetry-sdk==1.44.0"
-          uv venv --python 3.13.14 "$unlocked_dir/venv"
+          uv venv --python 3.14.3 "$unlocked_dir/venv"
           uv pip install --python "$unlocked_dir/venv/bin/python" \
             --resolution highest --refresh "$unlocked_dir"/dist/proxbox_api-*.whl
           cd "$unlocked_dir"
@@ -112,7 +112,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: coverage-py313
+          name: coverage-py314
           path: coverage.xml
           if-no-files-found: error
           retention-days: 14
@@ -124,16 +124,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - name: Install uv and managed CPython 3.13
+      - name: Install uv and managed CPython 3.14
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           enable-cache: true
-          python-version: "3.13.14"
+          python-version: "3.14.3"
 
       - name: Prepare the real release-only wheelhouse and sdist
         run: |
           set -euo pipefail
-          uv sync --frozen --only-group publish --no-install-project --python 3.13.14
+          uv sync --frozen --only-group publish --no-install-project --python 3.14.3
           test ! -e docker/build-cache
           test ! -e docker/offline-build-inputs.json
           mkdir -m 0700 -p docker/build-cache
@@ -147,8 +147,8 @@ jobs:
           uv run python -m pip download \
             --disable-pip-version-check --require-hashes --only-binary=:all: \
             --platform musllinux_1_2_x86_64 --platform musllinux_1_1_x86_64 \
-            --python-version 3.13 --implementation cp \
-            --abi cp313 --abi abi3 --abi none \
+            --python-version 3.14 --implementation cp \
+            --abi cp314 --abi abi3 --abi none \
             --dest docker/build-cache \
             --requirement docker/build-cache/offline-requirements.txt
           find docker/build-cache -mindepth 1 -maxdepth 1 -type f \
@@ -181,15 +181,13 @@ jobs:
 
   test-free-threaded:
     runs-on: ubuntu-latest
-    # The package supports Python <3.14, while CFFI supports free-threaded
-    # Python >=3.14. Use an isolated 3.14t environment without installing the
-    # root project metadata to run this focused compatibility regression.
+    # Isolate the CFFI regression on free-threaded CPython 3.14t.
     # It does NOT run the full pytest suite because
     # SQLAlchemy's C-extension event registry segfaults during engine.dispose()
     # teardown under a free-threaded runtime (crash trace points at
     # sqlalchemy/event/registry.py:_stored_in_collection_multi via
     # pool.recreate → engine.dispose), and the crash persists even with
-    # PYTHON_GIL=1. The Python 3.13 lane already exercises the full test suite.
+    # PYTHON_GIL=1. The Python 3.14 lane already exercises the full test suite.
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -210,7 +208,7 @@ jobs:
             "fastapi==0.137.2" \
             "httpx>=0.28.1" \
             "jinja2>=3.1.6" \
-            "netbox-sdk==0.0.13" \
+            "netbox-sdk==0.0.15" \
             "pytest>=9.0.3" \
             "sqlmodel==0.0.38"
 
@@ -233,7 +231,7 @@ jobs:
       - name: Build raw image
         run: |
           docker build --target raw \
-            --build-arg "PYTHON_BASE_IMAGE=${CI_OFFICIAL_IMAGE_PREFIX}/python:3.13-alpine" \
+            --build-arg "PYTHON_BASE_IMAGE=${CI_OFFICIAL_IMAGE_PREFIX}/python:3.14-alpine" \
             -t proxbox-api:bind-smoke .
 
       # We verify success by reading uvicorn's startup log instead of curling
@@ -293,7 +291,7 @@ jobs:
       - name: Build granian image
         run: |
           docker build --target granian \
-            --build-arg "PYTHON_BASE_IMAGE=${CI_OFFICIAL_IMAGE_PREFIX}/python:3.13-alpine" \
+            --build-arg "PYTHON_BASE_IMAGE=${CI_OFFICIAL_IMAGE_PREFIX}/python:3.14-alpine" \
             -t proxbox-api:bind-smoke-granian .
 
       - name: Granian image tolerates Compose list-form quoted value (regression for #52)
@@ -447,7 +445,7 @@ jobs:
         run: |
           set -eux
           docker build -f proxmox-mock/Dockerfile.dev \
-            --build-arg "PYTHON_BASE_IMAGE=${CI_OFFICIAL_IMAGE_PREFIX}/python:3.13-slim-bookworm" \
+            --build-arg "PYTHON_BASE_IMAGE=${CI_OFFICIAL_IMAGE_PREFIX}/python:3.14-slim-bookworm" \
             -t "${PROXMOX_OPENAPI_IMAGE}" \
             proxmox-mock
           docker save "${PROXMOX_OPENAPI_IMAGE}" | gzip > /tmp/proxmox-sdk-image.tar.gz
@@ -491,7 +489,7 @@ jobs:
         run: |
           set -eux
           docker build --target "${{ matrix.proxbox_docker_target }}" \
-            --build-arg "PYTHON_BASE_IMAGE=${CI_OFFICIAL_IMAGE_PREFIX}/python:3.13-alpine" \
+            --build-arg "PYTHON_BASE_IMAGE=${CI_OFFICIAL_IMAGE_PREFIX}/python:3.14-alpine" \
             ${DEV_OVERRIDES:+--build-arg "DEV_OVERRIDES=${DEV_OVERRIDES}"} \
             -t "${PROXBOX_IMAGE}" .
           docker save "${PROXBOX_IMAGE}" | gzip > /tmp/proxbox-image.tar.gz
@@ -540,7 +538,7 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          python-version: "3.13"
+          python-version: "3.14"
 
       - name: Sync dependencies
         run: uv sync --frozen --extra e2e --group dev

@@ -243,14 +243,14 @@ async def _get_next_vmid(proxmox: ProxmoxSession) -> int:
     if isinstance(result, (int, str)):
         try:
             return int(result)
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             pass
     if isinstance(result, Mapping):
         data = result.get("data")
         if data is not None:
             try:
                 return int(data)
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 pass
     raise HTTPException(
         status_code=status.HTTP_502_BAD_GATEWAY,

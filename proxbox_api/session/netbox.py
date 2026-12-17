@@ -8,7 +8,6 @@ import threading
 from typing import TYPE_CHECKING, Annotated, Any, cast
 
 from fastapi import Depends
-from netbox_sdk.client import NetBoxApiClient
 from netbox_sdk.config import Config
 from netbox_sdk.facade import Api
 from netbox_sdk.schema import build_schema_index
@@ -24,6 +23,7 @@ from proxbox_api.database import (
     get_engine,
 )
 from proxbox_api.exception import ProxboxException
+from proxbox_api.netbox_client import SupportedNetBoxClient as NetBoxApiClient
 from proxbox_api.plugin_key_authority import (
     designate_default_plugin_authority,
     invalidate_plugin_key_authority,

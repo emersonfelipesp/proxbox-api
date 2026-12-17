@@ -141,7 +141,7 @@ def _scalar(payload: object) -> object:
 def _api_version(payload: object) -> int | None:
     try:
         value = int(_scalar(payload))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return value if value >= 0 else None
 

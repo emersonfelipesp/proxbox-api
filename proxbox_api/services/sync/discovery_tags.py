@@ -59,7 +59,7 @@ async def resolve_discovery_tag_id(nb: object, slug: str) -> int | None:
     tag_id = getattr(record, "id", None)
     try:
         return int(tag_id) if tag_id is not None else None
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

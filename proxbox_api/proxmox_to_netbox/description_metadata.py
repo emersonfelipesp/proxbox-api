@@ -60,7 +60,7 @@ def parse_netbox_metadata(text: str | None) -> dict[str, int]:
 
     try:
         payload = json.loads(body)
-    except (json.JSONDecodeError, ValueError):
+    except json.JSONDecodeError, ValueError:
         return {}
 
     if not isinstance(payload, dict):

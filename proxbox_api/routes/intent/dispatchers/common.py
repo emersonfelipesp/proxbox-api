@@ -157,7 +157,7 @@ def find_vmid_record(
     for record in records:
         try:
             record_vmid = int(str(record.get("vmid")))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         record_kind = str(record.get("type") or kind)
         if record_vmid == vmid and record_kind == kind:
@@ -199,7 +199,7 @@ def values_match(current: object, desired: object) -> bool:
     if isinstance(desired, int):
         try:
             return int(str(current)) == desired
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return False
     if isinstance(desired, str):
         return str(current) == desired

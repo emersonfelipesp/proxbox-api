@@ -37,7 +37,7 @@ def _actor_label(value: str | None) -> str:
 def _gate_reason(response: JSONResponse) -> str:
     try:
         body = json.loads(response.body.decode("utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
+    except json.JSONDecodeError, UnicodeDecodeError, AttributeError:
         return "gate_rejected"
     reason = body.get("reason") if isinstance(body, dict) else None
     return str(reason) if reason else "gate_rejected"

@@ -168,7 +168,7 @@ async def stream_backend_logs(
                         entry_id = int(entry["id"])
                         if cursor is None or entry_id > cursor:
                             cursor = entry_id
-                    except (KeyError, ValueError):
+                    except KeyError, ValueError:
                         pass
 
                 notify.clear()

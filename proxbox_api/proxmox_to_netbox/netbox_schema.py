@@ -96,7 +96,7 @@ def fetch_live_netbox_openapi(timeout: int = 20) -> dict[str, object] | None:
             data = json.loads(body)
             if isinstance(data, dict) and "paths" in data:
                 return data
-        except (URLError, TimeoutError, json.JSONDecodeError, ValueError):
+        except URLError, TimeoutError, json.JSONDecodeError, ValueError:
             continue
         except Exception as error:
             logger.warning("Unexpected error fetching NetBox OpenAPI from %s: %s", url, error)
@@ -128,7 +128,7 @@ async def fetch_live_netbox_openapi_async(timeout: int = 20) -> dict[str, object
             data = json.loads(body)
             if isinstance(data, dict) and "paths" in data:
                 return data
-        except (URLError, TimeoutError, json.JSONDecodeError, ValueError):
+        except URLError, TimeoutError, json.JSONDecodeError, ValueError:
             continue
         except Exception as error:
             logger.warning("Unexpected error fetching NetBox OpenAPI from %s: %s", url, error)

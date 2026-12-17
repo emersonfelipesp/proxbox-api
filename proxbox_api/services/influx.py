@@ -104,7 +104,7 @@ def _resolved_addresses(host: str, port: int) -> set[str]:
             for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
             if info[4]
         }
-    except (OSError, ValueError):
+    except OSError, ValueError:
         raise InfluxQueryError("influx_target_not_allowed", status_code=400) from None
     if not addresses:
         raise InfluxQueryError("influx_target_not_allowed", status_code=400)

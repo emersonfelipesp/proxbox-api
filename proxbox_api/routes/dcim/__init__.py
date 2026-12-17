@@ -153,7 +153,7 @@ def _relation_id_or_none(value: object) -> int | None:
         value = value.get("id")
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

@@ -786,7 +786,7 @@ def _fingerprint_from_known_host_line(line: str) -> str | None:
         return None
     try:
         key_bytes = base64.b64decode(fields[2], validate=True)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return None
     digest = base64.b64encode(hashlib.sha256(key_bytes).digest()).decode().rstrip("=")
     return f"SHA256:{digest}"
@@ -988,7 +988,7 @@ async def _cancel_remote_unit(
         if process is not None:
             await _stop_process(process)
         return False
-    except (OSError, _SSHIdentityFileVerificationError):
+    except OSError, _SSHIdentityFileVerificationError:
         return False
     except Exception as error:  # noqa: BLE001 - cancellation must stay secret-safe
         logger.warning(
@@ -1118,7 +1118,7 @@ async def cancel_pipeline_operation(
         identity = _open_ssh_identity(target)
         known_hosts_file = await _pinned_known_hosts_file(target)
         return await _cancel_remote_unit(target, known_hosts_file, identity, remote_unit)
-    except (_SSHHostKeyVerificationError, _SSHIdentityFileVerificationError):
+    except _SSHHostKeyVerificationError, _SSHIdentityFileVerificationError:
         return False
     finally:
         _remove_known_hosts_file(known_hosts_file)

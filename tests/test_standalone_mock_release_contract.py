@@ -72,8 +72,8 @@ def complete_manifest() -> dict:
     manifest["requirements_sha256"] = "a" * 64
     manifest["wheel"]["sha256"] = "b" * 64
     replacements = {
-        "linux/amd64": ("3.13.14", "c", "d", "e", "f"),
-        "linux/arm64": ("3.13.14", "1", "2", "3", "4"),
+        "linux/amd64": ("3.14.3", "c", "d", "e", "f"),
+        "linux/arm64": ("3.14.3", "1", "2", "3", "4"),
     }
     for platform_name, (patch, base, uv, graph, provenance) in replacements.items():
         row = manifest["platforms"][platform_name]
@@ -269,7 +269,7 @@ def test_checked_in_manifest_fails_closed_on_placeholders() -> None:
     ("path", "value"),
     [
         (("wheel", "sha256"), "A" * 64),
-        (("platforms", "linux/amd64", "base_image"), "python:3.13-slim-bookworm"),
+        (("platforms", "linux/amd64", "base_image"), "python:3.14-slim-bookworm"),
         (("platforms", "linux/arm64", "wheel_graph_sha256"), "1234"),
     ],
 )

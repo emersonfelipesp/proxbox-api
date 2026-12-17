@@ -153,7 +153,7 @@ def _entry_sort_key(entry: BufferedLogEntry) -> int:
     """Return a numeric sort key for a buffered log entry."""
     try:
         return int(entry.id)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return -1
 
 
@@ -164,7 +164,7 @@ def _parse_cursor_id(value: int | str | None) -> int | None:
 
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

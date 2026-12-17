@@ -810,7 +810,7 @@ async def _handle_resize_message(
     try:
         cols = max(20, min(400, int(message.get("cols") or session.cols)))
         rows = max(5, min(200, int(message.get("rows") or session.rows)))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         await _send_json_safe(
             websocket,
             {"type": "error", "message": "Invalid terminal size"},
@@ -891,7 +891,7 @@ async def _close_process(process: object) -> int | None:
     try:
         value = getattr(status, "exit_status", status)
         exit_status = int(value) if value is not None else None
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return exit_status if exit_status is not None and exit_status >= 0 else None
 

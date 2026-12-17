@@ -36,10 +36,9 @@ jobs:
     env:
       HOME: ${{ github.workspace }}
       UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
-      # `manual` forbids implicit interpreter downloads. The only download is the
+      # Disable implicit downloads. The only download is the
       # explicit, exact-version install in the toolchain step below.
-      UV_PYTHON_DOWNLOADS: manual
-      UV_PYTHON_INSTALL_DIR: ${{ github.workspace }}/.uv-python
+      UV_PYTHON_DOWNLOADS: never
       UV_PYTHON_PREFERENCE: only-managed
     steps:
       - name: Checkout
@@ -55,26 +54,31 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           command -v uv >/dev/null 2>&1
           uv --version
-          # The runner label names its system interpreter, which this job does
-          # not use. The job runs on the exact uv-managed CPython below, the
-          # same interpreter that the package publish workflow builds with.
-          # --no-bin: an interpreter link under $HOME/.local/bin would be an
-          # untracked symlink inside the workspace, which the public-boundary
-          # scan correctly refuses.
-          uv python install --no-bin 3.13.14
-          interpreter="$(uv python find 3.13.14)"
+          manifest=ci/python-downloads.json
+          echo "1f6f161e587ce4fe0338f96feb75dff770e8a8daeecdb0f884e29e1841c4e700  $manifest" | sha256sum -c -
+          UV_PYTHON_INSTALL_DIR="$(mktemp -d "$RUNNER_TEMP/python314.XXXXXX")"
+          export UV_PYTHON_INSTALL_DIR
+          UV_PYTHON_DOWNLOADS=manual uv python install --no-bin --python-downloads-json-url "$manifest" 3.14.7
+          python_bin="$(uv python find --resolve-links --python-downloads-json-url "$manifest" 3.14.7)"
+          echo "4f43b25b39a5db0144b949fef5587aac333be2f4ae5f793a479ccb424cf7c22f  $python_bin" | sha256sum -c -
+          {
+            echo "UV_PYTHON_INSTALL_DIR=$UV_PYTHON_INSTALL_DIR"
+            echo "UV_PYTHON=$python_bin"
+            echo "UV_PYTHON_DOWNLOADS=never"
+          } >> "$GITHUB_ENV"
+          interpreter="$python_bin"
           case "${interpreter}" in
             "${UV_PYTHON_INSTALL_DIR}"/*) ;;
             *) echo "Unexpected interpreter location: ${interpreter}" >&2; exit 1 ;;
           esac
-          "${interpreter}" -c 'import sys; assert sys.version_info[:3] == (3, 13, 14), sys.version; assert sys.implementation.name == "cpython", sys.implementation.name; print(sys.version)'
+          "${interpreter}" -c 'import sys; assert sys.version_info[:3] == (3, 14, 7), sys.version; assert sys.implementation.name == "cpython", sys.implementation.name; print(sys.version)'
 
       - name: Sync locked dependencies
         shell: bash
         run: |
           set -eo pipefail
           export PATH="$HOME/.local/bin:$PATH"
-          uv sync --frozen --extra test --group dev --python 3.13.14
+          uv sync --frozen --extra test --group dev --python "$UV_PYTHON"
 
       - name: Verify unlocked wheel at the OpenTelemetry floor and highest dependencies
         shell: bash
@@ -84,11 +88,11 @@ jobs:
           unlocked_dir="$(mktemp -d)"
           trap 'rm -rf "$unlocked_dir"' EXIT
           uv build --wheel --out-dir "$unlocked_dir/dist"
-          uv venv --python 3.13.14 "$unlocked_dir/minimum"
+          uv venv --python "$UV_PYTHON" "$unlocked_dir/minimum"
           uv pip install --python "$unlocked_dir/minimum/bin/python" \
             --resolution highest --refresh "$unlocked_dir"/dist/proxbox_api-*.whl \
             "opentelemetry-api==1.44.0" "opentelemetry-sdk==1.44.0"
-          uv venv --python 3.13.14 "$unlocked_dir/venv"
+          uv venv --python "$UV_PYTHON" "$unlocked_dir/venv"
           uv pip install --python "$unlocked_dir/venv/bin/python" \
             --resolution highest --refresh "$unlocked_dir"/dist/proxbox_api-*.whl
           cd "$unlocked_dir"
@@ -177,7 +181,7 @@ jobs:
         # .github/ CI keeps v4 since it runs on GitHub-hosted runners.
         uses: actions/upload-artifact@a8a3f3ad30e3422c9c7b888a15615d19a852ae32 # v3.1.3
         with:
-          name: coverage-py313-gitea
+          name: coverage-py314-gitea
           # One upload step per job: invoking the upload action twice in one
           # job failed on the runner with a permission error while reading its
           # cached action checkout, so the JUnit report rides with coverage.

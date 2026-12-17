@@ -627,8 +627,8 @@ def test_dockerfile_keeps_container_default_out_of_operator_path_variable() -> N
     assert "PROXBOX_DEFAULT_DATABASE_PATH=/data/database.db" in dockerfile
     assert "PROXBOX_DATABASE_PATH=/data/database.db" not in dockerfile
     assert (
-        "python:3.13-alpine@sha256:"
-        "540c7d91f98ff6880174c40e99067bf5941eb54d818a7a5e094d188b196a934d" in dockerfile
+        "python:3.14-alpine@sha256:"
+        "f7fe79c2ed17558835aaeeaa1a5236a14834ce5341bd1ef89d93646b9feaa7b3" in dockerfile
     )
     assert (
         dockerfile.count(

@@ -63,7 +63,7 @@ def get_int(
         if value is not None and value != "":
             try:
                 return _clamp_int(int(value), minimum, maximum)
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 logger.warning(
                     "Invalid integer in plugin settings %s=%r, using default", settings_key, value
                 )
@@ -108,7 +108,7 @@ def get_float(
                 if isinstance(value, bool) or not isinstance(value, str | int | float):
                     raise TypeError
                 return _clamp_float(float(value), minimum, maximum)
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 logger.warning(
                     "Invalid float in plugin settings %s=%r, using default", settings_key, value
                 )

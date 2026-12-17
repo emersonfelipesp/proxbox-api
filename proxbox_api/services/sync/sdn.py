@@ -360,7 +360,7 @@ def _int(data: dict[str, object], *keys: str) -> int | None:
     raw = _value(data, *keys)
     try:
         return int(str(raw))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

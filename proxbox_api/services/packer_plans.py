@@ -167,7 +167,7 @@ def verify_packer_plan(
         encoded_payload, encoded_signature = token.split(".", 1)
         payload_bytes = _b64decode(encoded_payload)
         supplied_signature = _b64decode(encoded_signature)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         raise PackerPlanError("preflight_plan_invalid") from None
 
     expected_signature = hmac.new(
@@ -181,7 +181,7 @@ def verify_packer_plan(
     try:
         payload = PackerPlanPayload.model_validate_json(payload_bytes)
         uuid.UUID(payload.plan_id)
-    except (ValidationError, ValueError):
+    except ValidationError, ValueError:
         raise PackerPlanError("preflight_plan_invalid") from None
 
     current_time = time.time() if now is None else now

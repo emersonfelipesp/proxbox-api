@@ -1,5 +1,5 @@
 # Build dependencies and the app into a virtualenv with uv from the checked-out repo.
-ARG PYTHON_BASE_IMAGE=python:3.13-alpine@sha256:540c7d91f98ff6880174c40e99067bf5941eb54d818a7a5e094d188b196a934d
+ARG PYTHON_BASE_IMAGE=python:3.14-alpine@sha256:f7fe79c2ed17558835aaeeaa1a5236a14834ce5341bd1ef89d93646b9feaa7b3
 
 FROM ${PYTHON_BASE_IMAGE} AS builder
 

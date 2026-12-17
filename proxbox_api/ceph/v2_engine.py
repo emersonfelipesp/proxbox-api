@@ -309,7 +309,7 @@ def _persisted_lease_seconds(value: object) -> float:
         return float(_DEFAULT_RUN_LEASE_SECONDS)
     try:
         parsed = float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return float(_DEFAULT_RUN_LEASE_SECONDS)
     if not math.isfinite(parsed):
         return float(_DEFAULT_RUN_LEASE_SECONDS)
@@ -335,7 +335,7 @@ def _is_canonical_uuid(value: object | None) -> bool:
         return False
     try:
         return str(UUID(value)) == value
-    except (ValueError, AttributeError):
+    except ValueError, AttributeError:
         return False
 
 

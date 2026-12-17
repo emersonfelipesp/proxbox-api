@@ -174,7 +174,7 @@ def _read_provenance(path: Path) -> dict[str, object] | None:
             limit_name="Provenance sidecar",
         )
         return _parse_json_object(raw, description="Provenance sidecar")
-    except (OSError, SchemaValidationError):
+    except OSError, SchemaValidationError:
         return None
 
 
@@ -208,7 +208,7 @@ def provenance_verified_artifact_bytes(
             and expected_digest == sha256(artifact).hexdigest()
         )
         return artifact if matches else None
-    except (OSError, SchemaValidationError):
+    except OSError, SchemaValidationError:
         return None
 
 
@@ -228,7 +228,7 @@ def _user_openapi_artifact(version_tag: str) -> tuple[Path, bytes] | None:
             maximum_bytes=MAX_DOCUMENT_BYTES,
             limit_name="OpenAPI document",
         )
-    except (OSError, SchemaValidationError):
+    except OSError, SchemaValidationError:
         artifact = None
     provenance = _read_provenance(provenance_path)
     expected_digest = provenance.get("sha256") if provenance else None

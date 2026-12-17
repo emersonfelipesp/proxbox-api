@@ -125,7 +125,7 @@ def _as_positive_int(value: object) -> int | None:
         return None
     try:
         parsed = int(cast("object", value))
-    except (TypeError, ValueError, OverflowError):
+    except TypeError, ValueError, OverflowError:
         return None
     return parsed if parsed > 0 else None
 

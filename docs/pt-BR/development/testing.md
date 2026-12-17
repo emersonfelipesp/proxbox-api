@@ -38,12 +38,12 @@ pytest tests/test_generated_proxmox_routes.py tests/test_proxmox_codegen_docs.py
 
 A suite principal obrigatoria, sem E2E, mede cobertura de branches do codigo
 `proxbox_api` e aplica o limite minimo de 65,40%. Os jobs de validacao de
-candidatos no TestPyPI e PyPI executam essa suite no Python 3.13 com dois workers do
+candidatos no TestPyPI e PyPI executam essa suite no Python 3.14 com dois workers do
 pytest-xdist e `--dist loadgroup`, preservando os grupos de teste com estado
 singleton. Os jobs preservam a cobertura de branches, o artefato explicito
 `coverage.xml` por 14 dias e `--durations=20`, mas omitem do log de release o
 relatorio extenso de linhas ausentes. O core `sysmon` do coverage nao mede
-branches no Python 3.13; por isso esses jobs usam intencionalmente o core padrao
+branches no Python 3.14; por isso esses jobs usam intencionalmente o core padrao
 em vez de solicitar `COVERAGE_CORE=sysmon` e executar um fallback silencioso.
 
 ## Testes da reconciliacao Rust

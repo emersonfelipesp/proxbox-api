@@ -77,7 +77,7 @@ def extract_cluster_and_proxmox_vmid(record: dict[str, object]) -> tuple[int, in
     raw_vmid = extract_proxmox_vmid(record)
     try:
         proxmox_vmid = int(str(raw_vmid).strip())
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return (cluster_id, proxmox_vmid)
 
@@ -91,7 +91,7 @@ def extract_endpoint_and_proxmox_vmid(record: dict[str, object]) -> tuple[int, i
     raw_vmid = extract_proxmox_vmid(record)
     try:
         proxmox_vmid = int(str(raw_vmid).strip())
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return (endpoint_id, proxmox_vmid)
 

@@ -102,7 +102,7 @@ def _relation_id(value: object) -> dict[str, int] | None:
     # Try to convert directly to int
     try:
         return {"id": int(value)}
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return None
 
 

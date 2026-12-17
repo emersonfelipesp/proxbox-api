@@ -95,7 +95,7 @@ def parse_proxmox_tags(raw: str | None) -> list[str]:
 def _mb_from_bytes(value: object) -> int:
     try:
         as_int = int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return 0
     if as_int <= 0:
         return 0
@@ -167,7 +167,7 @@ def _task_datetime(value: object) -> datetime | None:
     if isinstance(value, (int, float)):
         try:
             return datetime.fromtimestamp(float(value), tz=timezone.utc)
-        except (OverflowError, OSError, ValueError):
+        except OverflowError, OSError, ValueError:
             return None
     if isinstance(value, str):
         stripped = value.strip()
@@ -176,7 +176,7 @@ def _task_datetime(value: object) -> datetime | None:
         if stripped.isdigit():
             try:
                 return datetime.fromtimestamp(int(stripped), tz=timezone.utc)
-            except (OverflowError, OSError, ValueError):
+            except OverflowError, OSError, ValueError:
                 return None
     return value
 
@@ -637,7 +637,7 @@ class NetBoxTaskHistorySyncState(BaseModel):
             return None
         try:
             return int(value)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
     @field_validator(
@@ -819,7 +819,7 @@ class NetBoxReplicationSyncState(BaseModel):
             return relation_id
         try:
             return int(relation_id)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return relation_id
 
     @field_validator("rate", mode="before")
@@ -829,7 +829,7 @@ class NetBoxReplicationSyncState(BaseModel):
             return None
         try:
             return float(value)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return value
 
     @field_validator(
@@ -1089,7 +1089,7 @@ class NetBoxVirtualMachineCreateBody(BaseModel):
             return None
         try:
             coerced = int(value)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
         return coerced or None
 
@@ -1100,7 +1100,7 @@ class NetBoxVirtualMachineCreateBody(BaseModel):
             return 0
         try:
             return int(value)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return 0
 
     @field_validator("status", mode="before")
@@ -1148,7 +1148,7 @@ class NetBoxVirtualMachineCreateBody(BaseModel):
                 item = item.get("id")
             try:
                 normalized.append(int(item))
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 continue
         return sorted(set(normalized))
 

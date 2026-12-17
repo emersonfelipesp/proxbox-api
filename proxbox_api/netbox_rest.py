@@ -130,7 +130,7 @@ def _resolve_int(
     if settings is not None:
         try:
             return max(minimum, int(settings.get(key, default)))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             pass
     return default
 
@@ -152,7 +152,7 @@ def _resolve_float(
     if settings is not None:
         try:
             return max(minimum, float(settings.get(key, default)))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             pass
     return default
 
@@ -1063,7 +1063,7 @@ def _pagination_record_signature(record: dict[str, object]) -> tuple[str, str]:
         return "id", str(record_id)
     try:
         serialized = json.dumps(record, sort_keys=True, separators=(",", ":"), default=str)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         serialized = repr(sorted((str(key), repr(value)) for key, value in record.items()))
     return "record", serialized
 

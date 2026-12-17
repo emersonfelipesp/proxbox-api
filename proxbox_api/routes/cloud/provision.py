@@ -100,7 +100,7 @@ def _extract_task_id(response: object) -> str | None:
 def _json_response_reason(response: JSONResponse) -> str:
     try:
         payload = json.loads(response.body.decode("utf-8"))
-    except (AttributeError, TypeError, ValueError, UnicodeDecodeError):
+    except AttributeError, TypeError, ValueError, UnicodeDecodeError:
         return ""
     return str(payload.get("reason") or "") if isinstance(payload, dict) else ""
 

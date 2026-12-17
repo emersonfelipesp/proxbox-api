@@ -68,7 +68,7 @@ def _parse_api_key_message(message: str) -> str | None:
 
     try:
         payload = json.loads(message)
-    except (json.JSONDecodeError, TypeError):
+    except json.JSONDecodeError, TypeError:
         return None
     if not isinstance(payload, dict):
         return None
@@ -206,7 +206,7 @@ def _parse_sync_command_frame(frame: str) -> _ParsedSyncCommand:
         return _ParsedSyncCommand(command=None)
     try:
         payload = json.loads(stripped)
-    except (TypeError, ValueError, RecursionError):
+    except TypeError, ValueError, RecursionError:
         return _ParsedSyncCommand(command=None)
     if not isinstance(payload, dict):
         return _ParsedSyncCommand(command=stripped)

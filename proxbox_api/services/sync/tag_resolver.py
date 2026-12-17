@@ -63,7 +63,7 @@ async def resolve_proxmox_tag_ids(
             tag_id = record.get("id")
         try:
             tag_id_int = int(tag_id) if tag_id is not None else None
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             tag_id_int = None
         if tag_id_int and tag_id_int > 0:
             out.append(tag_id_int)

@@ -130,7 +130,7 @@ class Resources(ProxboxLenientModel):
             return None
         try:
             return CgroupMode(int(value))
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             raw = _normalize_int(value)
             return raw
 
@@ -143,7 +143,7 @@ class Resources(ProxboxLenientModel):
             return float(value)
         try:
             return float(str(value).strip())
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
     @field_validator(
@@ -214,7 +214,7 @@ class Node(ProxboxLenientModel):
             return None
         try:
             return float(str(value).strip())
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
     @field_validator("status", mode="before")

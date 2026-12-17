@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     import aiohttp
     from netbox_sdk.facade import Api
 
-from netbox_sdk.client import NetBoxApiClient
+from proxbox_api.netbox_client import SupportedNetBoxClient as NetBoxApiClient
 
 E2E_TAG_NAME = "proxbox e2e testing"
 E2E_TAG_SLUG = "proxbox-e2e-testing"

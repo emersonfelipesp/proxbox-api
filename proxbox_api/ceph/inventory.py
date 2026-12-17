@@ -102,7 +102,7 @@ def _int_or_none(value: Any) -> int | None:
         return None
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -124,7 +124,7 @@ async def _maybe_call(target: Any, name: str, *args: Any) -> Any:
         return _MISSING
     try:
         signature = inspect.signature(method)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         signature = None
     if signature is not None:
         try:

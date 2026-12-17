@@ -154,7 +154,7 @@ def uid_candidate_endpoint_conflict(stored_endpoint_id: object, live_endpoint_id
             return None
         try:
             number = int(str(value).strip()) if value is not None else None
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
         return number if number is not None and number > 0 else None
 

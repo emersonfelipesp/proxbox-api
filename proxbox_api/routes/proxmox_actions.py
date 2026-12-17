@@ -2649,7 +2649,7 @@ def _normalized_string_set(value: object) -> list[str]:
 def _normalized_port(value: object) -> int:
     try:
         return int(value or 8007)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return -1
 
 

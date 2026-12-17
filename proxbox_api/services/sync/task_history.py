@@ -171,7 +171,7 @@ def _epoch_iso(value: object, *, fallback: datetime | None = None) -> str | None
         return fallback.isoformat() if fallback is not None else None
     try:
         return datetime.fromtimestamp(float(str(value)), timezone.utc).isoformat()
-    except (TypeError, ValueError, OSError, OverflowError):
+    except TypeError, ValueError, OSError, OverflowError:
         return fallback.isoformat() if fallback is not None else None
 
 
@@ -199,7 +199,7 @@ def _build_task_payload(
     def _optional_int(value: object) -> int | None:
         try:
             return int(str(value)) if value is not None else None
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
     return {

@@ -56,11 +56,14 @@ def _ids(records):
 async def test_distinct_api_objects_never_share_entries_even_if_ids_collide(monkeypatch):
     a = _Api([{"id": 1, "name": "old"}])
     b = _Api([{"id": 2, "name": "new"}])
-    # Simulate id() reuse: every object reports the same id.
-    with monkeypatch.context() as m:
-        m.setattr("builtins.id", lambda obj: 4242)
-        assert _ids(await rest_list_async(a, PATH)) == [1]
-        assert _ids(await rest_list_async(b, PATH)) == [2]
+
+    # Simulate reuse only for these clients. Coverage needs native code object IDs.
+    def client_id(obj):
+        return 4242 if obj is a or obj is b else id(obj)
+
+    monkeypatch.setattr(netbox_rest, "id", client_id, raising=False)
+    assert _ids(await rest_list_async(a, PATH)) == [1]
+    assert _ids(await rest_list_async(b, PATH)) == [2]
     assert _cache_key(a, PATH, None) != _cache_key(b, PATH, None)
 
 

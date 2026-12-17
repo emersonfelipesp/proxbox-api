@@ -81,7 +81,7 @@ def _coerce_positive_vmid(value: object) -> int | None:
     """Coerce a Proxmox VMID-like value to a positive integer."""
     try:
         vmid = int(str(value or "").strip())
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return vmid if vmid > 0 else None
 

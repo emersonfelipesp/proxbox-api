@@ -2,12 +2,13 @@
 
 ## Python support
 
-The root distribution requires Python 3.13 and retains its existing Python
-3.14 upper bound. The separately packaged reconciliation extension and Proxmox
-mock also require Python 3.13. Python 3.12 is not a supported target.
+The Python 3.14 source candidate pins netbox-sdk 0.0.15. Published release pairings below retain their original dependency evidence.
 
-Portable GitHub workflows use Python 3.13. The Gitea workflows remain on the
-`ci-untrusted-python312` runner until the tracked Python 3.13 runner successor
+The root distribution requires Python >=3.14,<3.15. The separately packaged
+reconciliation extension and Proxmox mock require Python >=3.14.
+
+Portable GitHub workflows use Python 3.14. The Gitea workflows remain on the
+`ci-untrusted-python312` runner until the tracked Python 3.14 runner successor
 is available; do not treat that retained infrastructure selector as package
 support or relabel its runner identity.
 
@@ -369,7 +370,7 @@ Key route groups mounted in `proxbox_api/app/factory.py`:
 
 ## Dependencies
 
-- Runtime: `fastapi[standard]`, `proxmox-sdk==0.0.16.post3` (external PyPI package), `netbox-sdk==0.0.13` (external PyPI package), `sqlmodel`, `aiosqlite`, `cryptography`, `bcrypt`, `asyncssh>=2.20.0,<3.0.0`. The service continues to pass `NETBOX_SCHEMA_VERSION = "4.6"` explicitly because its certified deployment matrix ends at NetBox 4.6.6; the SDK's 4.7 fallback default is therefore not selected.
+- Runtime: `fastapi[standard]`, `proxmox-sdk==0.0.16.post3` (external PyPI package), `netbox-sdk==0.0.15` (external PyPI package), `sqlmodel`, `aiosqlite`, `cryptography`, `bcrypt`, `asyncssh>=2.20.0,<3.0.0`. The service continues to pass `NETBOX_SCHEMA_VERSION = "4.6"` explicitly because its certified deployment matrix ends at NetBox 4.6.6; the SDK's 4.7 fallback default is therefore not selected.
 - Tests: `pytest`, `httpx`, `playwright`, `pytest-cov`, `pytest-asyncio`, `pytest-xdist`
 - Docs: `mkdocs`, `mkdocs-material`, `mkdocs-static-i18n`
 
@@ -782,11 +783,11 @@ ratchet; 85% remains the long-term target rather than the current gate.
   The checked-in Gitea workflows include untrusted validation plus audited
   package publication and deployment controls. Documentation must not expose
   private runner inventory, credentials, control-plane addresses, or secret values.
-- Release validation: the TestPyPI and PyPI candidate jobs use Python 3.13 with
+- Release validation: the TestPyPI and PyPI candidate jobs use Python 3.14 with
   two xdist workers, `--dist loadgroup`, and `--durations=20`. They retain
   branch coverage and upload `coverage.xml` for 14 days
   without rendering the full terminal missing-lines report. Because coverage's
-  `sysmon` core cannot measure branches on Python 3.13, these jobs use the
+  `sysmon` core cannot measure branches on Python 3.14, these jobs use the
   default core instead of requesting `COVERAGE_CORE=sysmon` and falling back.
 - Exclusions: only `proxbox_api/generated/` (machine-generated schema output) and
   `proxbox_api/e2e/` (support code exercised by the separate Docker E2E matrix).
@@ -864,7 +865,7 @@ declared locked environment does not include `pytest-timeout`, so
 `--timeout=60` is unsupported and must not be reported as a passing gate. Do
 not install an unlocked timeout plugin to make that argument available. This
 documentation correction does not change any CI command, test selection, or
-workflow timeout. Native Python 3.13 qualification must pass for the actual
+workflow timeout. Native Python 3.14 qualification must pass for the actual
 candidate.
 
 ### Configuration Control and Change Management
@@ -955,7 +956,7 @@ When `OTEL_SDK_DISABLED=true`, each factory copies the caller mapping and disabl
 
 Native exporter privacy processors redact concrete HTTP paths and query values and remove arbitrary exception messages and stack traces while retaining route templates and error classification. Install caller-owned log redaction before caller-owned exporters; existing exporter order is preserved. Keep the standalone mock privacy helper independent of `proxbox_api`.
 
-The backend and standalone mock declare `opentelemetry-api>=1.44.0` and `opentelemetry-sdk>=1.44.0`. Their telemetry compatibility layer uses the public `opentelemetry.logs` and `opentelemetry.sdk.logs` namespaces when available. It uses guarded legacy namespace fallbacks for older supported releases. Never import an OpenTelemetry `_internal` module. CI must build the proxbox-api wheel, test the declared 1.44.0 floor, and install it with highest unlocked dependency resolution on CPython 3.13.14. It must import `proxbox_api.main` outside the source tree and exercise telemetry privacy setup. This gate prevents the lock file from hiding an incompatible dependency release.
+The backend and standalone mock declare `opentelemetry-api>=1.44.0` and `opentelemetry-sdk>=1.44.0`. Their telemetry compatibility layer uses the public `opentelemetry.logs` and `opentelemetry.sdk.logs` namespaces when available. It uses guarded legacy namespace fallbacks for older supported releases. Never import an OpenTelemetry `_internal` module. CI must build the proxbox-api wheel, test the declared 1.44.0 floor, and install it with highest unlocked dependency resolution on CPython 3.14.3. It must import `proxbox_api.main` outside the source tree and exercise telemetry privacy setup. This gate prevents the lock file from hiding an incompatible dependency release.
 
 ## Merged Guidance (from former AGENTS.md)
 
@@ -1019,7 +1020,7 @@ typed sync-state identity; use the rendered name only for NetBox Device writes
 and lookups.
 `proxbox-api 0.0.21.post2` adds authenticated Proxmox console WebSocket handshakes,
 typed-sidecar-only inventory state, NetBox 4.6.6 certification, strict Python
-3.12/3.13 support, and a verified network-free production release context.
+3.12/3.14 support, and a verified network-free production release context.
 
 ## Gitea Package Publication
 

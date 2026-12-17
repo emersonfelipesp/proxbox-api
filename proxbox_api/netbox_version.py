@@ -1,11 +1,8 @@
 """Live NetBox version detection and capability gates.
 
-`/api/status/` returns ``{"netbox-version": "4.6.4", ...}`` on every
-supported NetBox release. This module fetches that value once per session,
-caches it on the session object, and exposes a small comparison API. Sync
-services use it to gate 4.6-only behaviours (for example, creating
-``VirtualMachineType`` rows). Keep this module aligned with the rolling
-3-version policy in CLAUDE.md.
+The supported NetBox line starts at 4.7. Session admission verifies the live
+status document before application traffic. Capability helpers can still parse
+historical versions for diagnostics and offline comparisons.
 """
 
 from __future__ import annotations

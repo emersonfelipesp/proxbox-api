@@ -26,7 +26,7 @@ def _normalize_task_datetime(value: object) -> str | None:
         try:
             dt = datetime.fromtimestamp(float(value), tz=timezone.utc)
             return dt.isoformat()
-        except (OverflowError, OSError, ValueError):
+        except OverflowError, OSError, ValueError:
             return None
     if isinstance(value, str):
         stripped = value.strip()
@@ -36,7 +36,7 @@ def _normalize_task_datetime(value: object) -> str | None:
             try:
                 dt = datetime.fromtimestamp(int(stripped), tz=timezone.utc)
                 return dt.isoformat()
-            except (OverflowError, OSError, ValueError):
+            except OverflowError, OSError, ValueError:
                 return None
         return stripped
     return None

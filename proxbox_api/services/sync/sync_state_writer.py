@@ -63,7 +63,7 @@ class VMUIDIdentityConflict(RuntimeError):
 def _int_record_id(value: object) -> int | None:
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

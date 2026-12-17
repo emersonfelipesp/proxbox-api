@@ -120,7 +120,7 @@ class PrometheusClient:
             if isinstance(value, list) and len(value) == 2:
                 try:
                     total = (total or 0.0) + float(value[1])
-                except (TypeError, ValueError):
+                except TypeError, ValueError:
                     continue
         return total
 

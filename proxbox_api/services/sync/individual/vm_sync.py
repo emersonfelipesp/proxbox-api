@@ -73,7 +73,7 @@ def _mb_from_bytes(value: object) -> int:
     """Convert bytes to megabytes."""
     try:
         as_int = int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return 0
     if as_int <= 0:
         return 0
@@ -375,7 +375,7 @@ async def _individual_vm_tag_ids(
             tag_id = tag.get("id") if isinstance(tag, dict) else tag
             try:
                 existing_tag_ids.append(int(tag_id))
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 continue
     else:
         discovery_id = await resolve_discovery_tag_id(nb, vm_discovery_tag_slug(vm_type))

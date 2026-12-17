@@ -30,5 +30,5 @@ def normalize_int(value: object) -> int | None:
         return value
     try:
         return int(str(value).strip())
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None

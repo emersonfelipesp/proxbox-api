@@ -132,7 +132,7 @@ def _record_vm_interface_ip_results(
         return
     try:
         interface_id_int = int(interface_id)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return
     ip_map = ip_ids_by_interface_id.setdefault(interface_id_int, {})
     for ip_id, address in ip_results:
@@ -140,7 +140,7 @@ def _record_vm_interface_ip_results(
             continue
         try:
             ip_map[str(address)] = int(ip_id)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
 
 
@@ -279,7 +279,7 @@ async def sync_vm_interfaces(
             if interface_id_for_ip is not None and iface_mac:
                 try:
                     core_interface_id_by_mac[str(iface_mac)] = int(interface_id_for_ip)
-                except (TypeError, ValueError):
+                except TypeError, ValueError:
                     pass
             await _persist_vm_interface_mac(
                 nb, interface_id_for_ip, iface_mac, resolved_interface_name, tag_refs

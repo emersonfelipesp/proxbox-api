@@ -130,7 +130,7 @@ def open_ssh_identity_file(value: str) -> OpenSSHIdentityFile:
             path_metadata.st_ino,
         ) != (opened_metadata.st_dev, opened_metadata.st_ino):
             raise ValueError("SSH identity file changed while it was opened.")
-    except (OSError, ValueError):
+    except OSError, ValueError:
         os.close(fd)
         raise
     return OpenSSHIdentityFile(fd=fd, source_path=str(path))

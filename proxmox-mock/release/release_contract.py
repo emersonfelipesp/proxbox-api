@@ -16,7 +16,7 @@ PACKAGE = "proxmox-mock-api"
 PLATFORMS = {"linux/amd64", "linux/arm64"}
 DIGEST_RE = re.compile(r"[0-9a-f]{64}")
 VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:\.post[0-9]+)?")
-BASE_IMAGE_RE = re.compile(r"python:3\.13\.[0-9]+-slim-bookworm@sha256:[0-9a-f]{64}")
+BASE_IMAGE_RE = re.compile(r"python:3\.14\.[0-9]+-slim-bookworm@sha256:[0-9a-f]{64}")
 
 
 class ReleaseContractError(ValueError):

@@ -94,7 +94,7 @@ mirror-backed image reference, so the package set matches the upstream
 Dockerfile.
 
 The non-blocking `test-free-threaded` job is a focused Python 3.14t compatibility
-probe, not a declaration that the package supports Python 3.14. It installs only the
+probe, not a declaration of free-threaded runtime support. It installs only the
 focused dependencies required to compile and import the package and to run
 `python -m scripts.verify_free_threaded_auth_heartbeat`. That probe exercises the
 authentication reservation heartbeat deterministically. The full suite stays on the
@@ -171,7 +171,7 @@ sequenceDiagram
     Tag->>WF: vX.Y.ZrcN
     WF->>WF: Validate pyproject + uv.lock + tag
     WF->>TP: Upload proxbox-api
-    WF->>TP: Reinstall the exact package on Python 3.13
+    WF->>TP: Reinstall the exact package on Python 3.14
     WF->>WF: Run lint, type, compile, import, schema, pytest checks
 
     Tag->>WF: published GitHub Release for vX.Y.Z or vX.Y.Z.postN

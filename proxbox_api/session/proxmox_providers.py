@@ -841,7 +841,7 @@ def _parse_netbox_endpoint(
 def _netbox_endpoint_id(endpoint: object) -> int | None:
     try:
         return int(str(_netbox_field(endpoint, "id")))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

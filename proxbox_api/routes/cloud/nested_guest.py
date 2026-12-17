@@ -182,7 +182,7 @@ def _extract_pid(payload: object) -> int | None:
         return value
     try:
         parsed = int(str(value))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return parsed if parsed >= 0 else None
 
@@ -296,7 +296,7 @@ async def read_guest_file(
         raise RuntimeError("guest_agent_file_read_invalid")
     try:
         return base64.b64decode(content, validate=True)
-    except (binascii.Error, ValueError):
+    except binascii.Error, ValueError:
         return content.encode("utf-8")
 
 

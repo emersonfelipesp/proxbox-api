@@ -21,7 +21,7 @@ from proxbox_api.exception import ProxboxException
 
 
 class _FakeClient:
-    payload: object = {"netbox-version": "4.6.1"}
+    payload: object = {"netbox-version": "4.7.1"}
     error: BaseException | None = None
     created: list[_FakeClient] = []
 
@@ -81,7 +81,7 @@ def _isolated_probe(monkeypatch: pytest.MonkeyPatch, tmp_path):
     monkeypatch.setenv("UVICORN_WORKERS", "1")
     netbox_probe.clear_probe_cache()
     _FakeClient.created = []
-    _FakeClient.payload = {"netbox-version": "4.6.1"}
+    _FakeClient.payload = {"netbox-version": "4.7.1"}
     _FakeClient.error = None
     monkeypatch.setattr(netbox_probe, "NetBoxApiClient", _FakeClient)
     monkeypatch.setattr(netbox_probe, "Api", _FakeApi)
@@ -97,7 +97,7 @@ async def test_probe_reports_version_uses_short_timeout_and_closes() -> None:
     assert result.model_dump() == {
         "reachable": True,
         "status": "reachable",
-        "api_version": "4.6.1",
+        "api_version": "4.7.1",
         "error_type": None,
         "error": None,
         "timeout_seconds": 10.0,
@@ -293,3 +293,47 @@ async def test_probe_does_not_wait_forever_for_stalled_close(monkeypatch) -> Non
     await asyncio.wait_for(close_cancelled.wait(), timeout=0.2)
 
     assert result.reachable is True
+
+
+@pytest.mark.parametrize(
+    "reported", ["4.5.10", "4.6.99", "4.7.0-beta1", "4.7.bad", None, "unknown"]
+)
+async def test_probe_refuses_incompatible_or_missing_version(reported):
+    _FakeClient.payload = {"netbox-version": reported}
+    result = await netbox_probe.probe_netbox_endpoint(_endpoint())
+    assert not result.reachable
+    assert result.error_type == "ValueError"
+    assert _FakeClient.created[0].closed == 1
+
+
+@pytest.mark.parametrize("reported", ["4.6.99", "4.7.0"])
+async def test_session_gates_writes_before_dispatch(monkeypatch, reported):
+    import json
+
+    from netbox_sdk.client import ApiResponse, NetBoxApiClient
+
+    from proxbox_api.netbox_client import SupportedNetBoxClient
+
+    calls = []
+
+    async def transport(self, method, path, **kwargs):
+        calls.append((method, path))
+        return ApiResponse(status=200, text=json.dumps({"netbox-version": reported}))
+
+    monkeypatch.setattr(NetBoxApiClient, "_request_impl", transport)
+    client = SupportedNetBoxClient(netbox_probe.netbox_config_from_endpoint(_endpoint()))
+    try:
+        if reported == "4.6.99":
+            with pytest.raises(ValueError, match="NetBox 4.7"):
+                await client.request("POST", "/api/dcim/sites/")
+            assert calls == [("GET", "/api/status/")]
+        else:
+            await client.request("POST", "/api/dcim/sites/")
+            await client.request("GET", "/api/dcim/sites/")
+            assert calls == [
+                ("GET", "/api/status/"),
+                ("POST", "/api/dcim/sites/"),
+                ("GET", "/api/dcim/sites/"),
+            ]
+    finally:
+        await client.close()

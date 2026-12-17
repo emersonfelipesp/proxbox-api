@@ -95,7 +95,7 @@ existe. Esse build fallback segue a base atual do `netbox-docker`,
 `ubuntu:26.04`, usando a referencia via mirror.
 
 O job nao bloqueante `test-free-threaded` e um probe focado de compatibilidade
-com Python 3.14t, nao uma declaracao de suporte do pacote ao Python 3.14. Ele
+com Python 3.14t, nao uma declaracao de suporte ao modo livre de GIL. Ele
 instala somente as dependencias focadas necessarias para compilar e importar o
 pacote e executar
 `python -m scripts.verify_free_threaded_auth_heartbeat`, que exercita de forma
@@ -174,7 +174,7 @@ sequenceDiagram
     Tag->>WF: vX.Y.ZrcN
     WF->>WF: Validar pyproject + uv.lock + tag
     WF->>TP: Publicar proxbox-api
-    WF->>TP: Reinstalar a versao exata em Python 3.13
+    WF->>TP: Reinstalar a versao exata em Python 3.14
     WF->>WF: Rodar lint, tipos, compile, import, schema e pytest
 
     Tag->>WF: GitHub Release publicada para vX.Y.Z ou vX.Y.Z.postN

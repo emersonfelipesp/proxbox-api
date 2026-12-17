@@ -24,6 +24,7 @@ from pydantic import BaseModel
 from proxbox_api.constants import NETBOX_SCHEMA_VERSION
 from proxbox_api.database import NetBoxEndpoint, resolve_database_target
 from proxbox_api.exception import ProxboxException
+from proxbox_api.netbox_client import require_supported_netbox
 from proxbox_api.session.netbox import netbox_config_from_endpoint
 from proxbox_api.utils.async_compat import maybe_await
 from proxbox_api.utils.retry import (
@@ -99,7 +100,7 @@ def _valid_cache_metadata(metadata: os.stat_result) -> bool:
 def _decode_cache(data: bytes) -> dict[str, dict[str, object]]:
     try:
         payload = json.loads(data)
-    except (ValueError, TypeError, UnicodeDecodeError):
+    except ValueError, TypeError, UnicodeDecodeError:
         return {}
     if not isinstance(payload, dict):
         return {}
@@ -127,7 +128,7 @@ def _read_cache(path: Path) -> dict[str, dict[str, object]]:
         if len(data) > _MAX_CACHE_BYTES:
             return {}
         return _decode_cache(data)
-    except (FileNotFoundError, OSError):
+    except FileNotFoundError, OSError:
         return {}
     finally:
         if descriptor is not None:
@@ -259,7 +260,7 @@ def _read_recent_probe(config: Config) -> NetBoxProbeResult | None:
             return None
         try:
             return NetBoxProbeResult.model_validate(cached.get("result"))
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             cache.pop(key, None)
             _write_cache(path, cache)
             return None
@@ -285,6 +286,7 @@ async def probe_netbox_endpoint(endpoint: NetBoxEndpoint) -> NetBoxProbeResult:
             schema=build_schema_index(version=NETBOX_SCHEMA_VERSION),
         )
         payload: Any = await asyncio.wait_for(api.status(), timeout=PROBE_TIMEOUT_SECONDS)
+        require_supported_netbox(_version(payload))
         result = NetBoxProbeResult(
             reachable=True,
             status="reachable",

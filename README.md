@@ -28,7 +28,8 @@ before rollout. This scoped boundary does not certify all-operation RPC readines
 - **Middle — `proxbox-api`**: FastAPI app on `:8000`. Owns the SSE and WebSocket
   sync streams, runtime tunables, and the API-key auth surface.
 - **Bottom — downstream SDKs**:
-  - **Write target** — `netbox-sdk` → `netbox · REST API` (4.5.x / 4.6.x / 4.7.x). Async with a
+  - **Session admission** — The first application request verifies the live NetBox version with a bounded status read. Missing, malformed, prerelease and pre-4.7 versions are refused before synchronization.
+  - **Write target** — `netbox-sdk` → `netbox · REST API` (4.7.x, Python 3.14 minimum). Async with a
     cached GET layer (60s TTL); concurrency capped by `PROXBOX_NETBOX_MAX_CONCURRENT`.
   - **Read source** — `proxmox-sdk` → `proxmox · REST API` (8.1 / 8.2 / 8.3 / latest, per `SUPPORTED_PROXMOX_VERSIONS` in `proxbox_api/constants.py`). PVE 9.x route groups (HA rules, firewall writes, SDN controllers/zones/VNets/subnets/fabrics, datacenter CPU models, access token regeneration, CRS config) are implemented and degrade gracefully on older clusters. Async, read-only for discovery, `mock | real` modes; concurrency capped by `PROXBOX_VM_SYNC_MAX_CONCURRENCY`.
   - **Firecracker host-agent** — `/cloud/firecracker/provision` and
@@ -46,7 +47,7 @@ The interactive version of this diagram lives at
 
 This repo uses [uv](https://docs.astral.sh/uv/) to install Python and dependencies, [Ruff](https://docs.astral.sh/ruff/) for linting and formatting, and [ty](https://github.com/astral-sh/ty) for type checking.
 
-The source distributions require Python 3.13 and do not support Python 3.14.
+The source distributions require Python 3.14.
 
 `proxbox-api` supports POSIX runtimes only. Production containers target Linux,
 and development and test workflows support Linux and macOS. Windows is not a

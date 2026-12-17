@@ -159,7 +159,7 @@ def extract_vm_disk_aggregate_size(error: Exception) -> int | None:
         return None
     try:
         return int(match.group(1))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -791,7 +791,7 @@ def _extract_vm_id(record: dict[str, object]) -> int | None:
         return None
     try:
         return int(raw_id)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

@@ -287,7 +287,7 @@ async def reflect_to_netbox(
                 continue
             try:
                 interface_lookup[str(name)] = int(rec_id)  # type: ignore[arg-type]
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 continue
     if not interface_lookup:
         return
@@ -350,7 +350,7 @@ async def run_for_nodes(  # noqa: C901 — sequential per-node state machine wit
             continue
         try:
             node_id = int(node_id_raw)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         node_name = str(node.get("name") or f"node-{node_id}")
         host = str(node.get("host") or node.get("primary_ip") or "").strip()

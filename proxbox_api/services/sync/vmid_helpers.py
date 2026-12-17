@@ -43,7 +43,7 @@ def normalize_positive_int(value: object) -> int | None:
         return None
     try:
         result = int(normalized)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return result if result > 0 else None
 

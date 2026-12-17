@@ -322,7 +322,7 @@ async def ensure_vm_platform(
     platform_id = serialized.get("id") if isinstance(serialized, dict) else None
     try:
         resolved = int(platform_id) or None
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         resolved = None
 
     if cache is not None:

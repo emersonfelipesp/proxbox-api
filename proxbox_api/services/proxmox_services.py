@@ -203,7 +203,7 @@ def _coerce_int(value: str | None, *, default: int = 0) -> int:
         return default
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return default
 
 

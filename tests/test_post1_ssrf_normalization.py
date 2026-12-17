@@ -57,7 +57,7 @@ def test_unparseable_literal_fails_closed(no_registered, host):
 
 
 def test_zone_id_literal_blocked(no_registered):
-    # Python 3.13+ parses zone ids; older versions hit the fail-closed branch.
+    # Python 3.14+ parses zone ids; older versions hit the fail-closed branch.
     assert ssrf.is_ip_blocked("fe80::1%eth0", SETTINGS)[0]
 
 

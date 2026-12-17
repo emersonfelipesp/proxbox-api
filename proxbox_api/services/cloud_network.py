@@ -101,7 +101,7 @@ def _normalize_allocated_address(record: object) -> AllocatedIPAddress:
     ip_id: int | None
     try:
         ip_id = int(raw_id) if raw_id is not None else None
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         ip_id = None
 
     raw_address = str(_record_value(record, "address") or "").strip()

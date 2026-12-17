@@ -128,11 +128,11 @@ worksteal` to leave CPU headroom for telemetry subprocesses within the runner's
 selection, assertions, and subprocess deadlines.
 
 The TestPyPI and PyPI candidate validation jobs run the mocked suite on Python
-3.13 with two pytest-xdist workers and `--dist loadgroup`, preserving the singleton-state
+3.14 with two pytest-xdist workers and `--dist loadgroup`, preserving the singleton-state
 test groups. The jobs retain branch coverage, an explicit `coverage.xml`
 artifact for 14 days, and `--durations=20`, but omit the large terminal
 missing-lines report from release logs. Coverage's `sysmon` core cannot measure
-branches on Python 3.13, so these jobs intentionally use the default coverage
+branches on Python 3.14, so these jobs intentionally use the default coverage
 core instead of requesting `COVERAGE_CORE=sysmon` and silently falling back.
 
 Generated schema output (`proxbox_api/generated/`) and E2E support code

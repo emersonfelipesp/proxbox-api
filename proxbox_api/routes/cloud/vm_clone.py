@@ -108,7 +108,7 @@ def _next_vmid_value(payload: object) -> int | None:
     value = payload.get("data") if isinstance(payload, Mapping) else payload
     try:
         vmid = int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return vmid if 100 <= vmid <= 999_999_999 else None
 

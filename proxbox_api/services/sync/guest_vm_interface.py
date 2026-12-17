@@ -212,7 +212,7 @@ def _build_patch_payload(
 def _int_or_none(value: object) -> int | None:
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -254,7 +254,7 @@ def _normalize_core_interface_id_by_mac(
             continue
         try:
             normalized[key] = int(interface_id)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
     return normalized
 
@@ -266,7 +266,7 @@ def _normalize_ip_ids_by_interface_id(
     for raw_interface_id, ip_map in ip_ids_by_interface_id.items():
         try:
             interface_id = int(raw_interface_id)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         normalized_map: dict[str, int] = {}
         for raw_address, raw_ip_id in ip_map.items():
@@ -275,7 +275,7 @@ def _normalize_ip_ids_by_interface_id(
                 continue
             try:
                 normalized_map[address] = int(raw_ip_id)
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 continue
         normalized[interface_id] = normalized_map
     return normalized

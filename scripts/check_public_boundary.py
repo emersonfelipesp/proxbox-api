@@ -345,7 +345,7 @@ def _base64_decodings(value: bytes) -> list[bytes]:
         token = match.group(1).replace(b"-", b"+").replace(b"_", b"/")
         try:
             decoded = base64.b64decode(token + b"=" * (-len(token) % 4), validate=True)
-        except (binascii.Error, ValueError):
+        except binascii.Error, ValueError:
             continue
         if len(decoded) <= MAX_LITERAL:
             decoded_values.append(decoded)

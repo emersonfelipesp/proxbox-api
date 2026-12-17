@@ -148,7 +148,7 @@ def test_actual_locked_environment_matches_selected_source():
     assert actual["proxbox-api"] == tomllib.loads(project.read_text())["project"]["version"]
     assert actual["fastapi"] == "0.143.0"
     assert actual["starlette"] == "1.3.1"
-    assert actual["netbox-sdk"] == "0.0.13"
+    assert actual["netbox-sdk"] == "0.0.15"
 
 
 def test_framework_callable_identity_never_includes_nested_environment_path():

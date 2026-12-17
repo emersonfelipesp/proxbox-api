@@ -30,7 +30,7 @@ def _nested_int(value: object) -> int | None:
         raw_id = getattr(value, "id", None)
     try:
         return int(raw_id) if raw_id is not None else None
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -57,7 +57,7 @@ def _coerce_int(value: object) -> int | None:
         return None
     try:
         return int(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

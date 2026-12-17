@@ -58,7 +58,7 @@ def is_valid_id(value: object) -> TypeGuard[int]:
     if not isinstance(value, int):
         try:
             value = int(value)
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             return False
 
     return value > 0

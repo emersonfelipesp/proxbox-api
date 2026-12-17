@@ -216,26 +216,26 @@ def _sample_value_for_schema(schema: dict[str, Any] | None, *, seed: str) -> Any
         if "default" in schema:
             try:
                 return int(schema["default"])
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 pass
         enum = schema.get("enum")
         if isinstance(enum, list) and enum:
             try:
                 return int(enum[0])
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 pass
         return 101
     if schema_type == "number":
         if "default" in schema:
             try:
                 return float(schema["default"])
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 pass
         enum = schema.get("enum")
         if isinstance(enum, list) and enum:
             try:
                 return float(enum[0])
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 pass
         return 1.5
     if schema_type == "boolean":

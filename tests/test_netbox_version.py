@@ -317,7 +317,7 @@ async def test_ensure_vm_type_preresolved_below_threshold_skips_without_network_
 
 @pytest.mark.parametrize(
     ("raw", "outside_window"),
-    [("4.5.8", False), ("4.6.6", False), ("4.7.2", False), ("4.8.0", True)],
+    [("4.5.8", True), ("4.6.6", True), ("4.7.2", False), ("4.8.0", True)],
 )
 def test_supported_window_covers_netbox_47(
     raw: str, outside_window: bool, monkeypatch: pytest.MonkeyPatch

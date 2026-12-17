@@ -862,7 +862,7 @@ def _cluster_dependency_site_id(cluster_dependencies: dict[str, object]) -> int 
     try:
         if cached_site_id is not None and int(cached_site_id) > 0:
             return int(cached_site_id)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         pass
     return _effective_cluster_site_id(
         cluster_dependencies.get("cluster"),
@@ -1533,7 +1533,7 @@ def _extract_proxmox_vmid_from_vm_record(vm: dict[str, object]) -> int | None:
     """Extract a positive VMID from hydrated typed sync state."""
     try:
         vmid = int(str(extract_proxmox_vmid(vm) or "").strip())
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return vmid if vmid > 0 else None
 
@@ -1635,7 +1635,7 @@ def _resolve_vm_from_index_or_unique_vmid(
     """
     try:
         vmid = int(str(raw_vmid).strip())
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
     vm_index, candidates_by_vmid = _scope_vm_lookup_to_cluster(
@@ -1733,7 +1733,7 @@ class _VMNameIndexes:
 def _vmid_or_zero(resource: dict[str, object]) -> int:
     try:
         return int(resource.get("vmid", 0) or 0)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return 0
 
 
@@ -2485,7 +2485,7 @@ async def _resolve_netbox_virtual_machine_by_proxmox_id(
 
     try:
         vmid = int(str(proxmox_vm_id).strip())
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
     resolved_endpoint_id = endpoint_id
@@ -3993,7 +3993,7 @@ def _network_name_prepass_vm(
         return None
     try:
         vmid = int(resource.get("vmid") or 0)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         vmid = 0
     if vmid <= 0:
         return None
@@ -4339,7 +4339,7 @@ async def _build_vm_task_payload(
 def _vm_task_result_key(cluster_name: str, resource: dict) -> tuple[str, int, str]:
     try:
         vmid = int(resource.get("vmid") or 0)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         vmid = 0
     return (
         cluster_name,
@@ -4763,11 +4763,11 @@ def _vm_task_guest_reconcile_indexes(
         if interface_id is not None and mac_address:
             try:
                 core_interface_id_by_mac[str(mac_address)] = int(interface_id)
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 pass
         try:
             interface_id_int = int(interface_id)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         ip_map = ip_ids_by_interface_id.setdefault(interface_id_int, {})
         _add_vm_task_ip_ids(ip_map, interface_result.get("all_ips") or [])
@@ -4784,7 +4784,7 @@ def _add_vm_task_ip_ids(ip_map: dict[str, int], ip_entries: list) -> None:
             continue
         try:
             ip_map[str(address)] = int(ip_id)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
 
 
@@ -5879,7 +5879,7 @@ def _collect_vm_interface_vlan_tag(
             info.get("tenant_id") if isinstance(info.get("tenant_id"), int) else None,
         )
         context.all_vlan_tags.setdefault(key, [])
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         pass
 
 
@@ -5955,7 +5955,7 @@ def _apply_vm_interface_vlan_ids(context: _VMInterfaceSyncContext, vlan_ids: dic
             if vlan_id is not None:
                 info["payload"]["untagged_vlan"] = vlan_id
                 info["payload"]["mode"] = "access"
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             pass
 
 
@@ -6038,7 +6038,7 @@ def _build_guest_vm_interface_contexts(
             continue
         try:
             vm_id_int = int(vm_id)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         interface_id = interface_ids.get((interface_name, vm_id_int))
         guest_context = guest_contexts.setdefault(
@@ -7006,7 +7006,7 @@ def _add_guest_vm_ip_context(
         vm_id_int = int(info.get("vm_id"))
         interface_id_int = int(info.get("interface_id"))
         ip_id_int = int(cast("int | str", ip_id))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return
     guest_context = guest_contexts.setdefault(
         vm_id_int,
@@ -7651,7 +7651,7 @@ async def create_virtual_machines_stream(
                 sync_task.cancel()
                 try:
                     await asyncio.shield(sync_task)
-                except (asyncio.CancelledError, Exception):
+                except asyncio.CancelledError, Exception:
                     pass
 
     return StreamingResponse(
@@ -7927,7 +7927,7 @@ async def create_virtual_machine_by_netbox_id_stream(
                 sync_task.cancel()
                 try:
                     await asyncio.shield(sync_task)
-                except (asyncio.CancelledError, Exception):
+                except asyncio.CancelledError, Exception:
                     pass
 
     return StreamingResponse(

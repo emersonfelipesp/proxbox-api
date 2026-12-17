@@ -40,7 +40,7 @@ GitHub's hard 256-job matrix limit.
 |---|---|---|
 | `base` (transport bundle) | `scripts/ci_e2e_matrix.py` | 7 transport combinations covering `http_manage`, `https_nginx`, `https_granian`, and IPv6 dual-stack |
 | `netbox_proxbox_mode` | `INPUT_NETBOX_PROXBOX_MODE` (workflow input) and the event type | `dev` for push/PR, `[dev, pypi]` on release |
-| `netbox_version` | `.github/netbox-versions.json` | Certified NetBox tags: `v4.6.0` through `v4.6.6`. Official NetBox 4.5.x images run Python 3.12, and `netbox-proxbox` 0.0.34 requires Python 3.13 or later, so they cannot install the plugin |
+| `netbox_version` | `.github/netbox-versions.json` | Certified NetBox tags: `v4.6.0` through `v4.6.6`. Official NetBox 4.5.x images run Python 3.12, and `netbox-proxbox` 0.0.34 requires Python 3.14 or later, so they cannot install the plugin |
 | `proxmox_service` | `scripts/ci_e2e_matrix.py` | PVE on every transport; PBS/PDM on every push/manual cell and the baseline release transport |
 
 Push/manual runs use **7 × 1 × 7 × 3 = 147 cells**. Release runs use
