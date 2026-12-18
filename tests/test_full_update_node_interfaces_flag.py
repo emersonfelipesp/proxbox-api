@@ -257,3 +257,52 @@ def test_full_update_stream_reports_node_interface_warnings(monkeypatch):
     assert final["degraded"] is True
     assert [w["kind"] for w in final["warnings"]] == ["mac"]
     assert final["warnings"][0]["phase"] == "node-interfaces"
+
+
+@pytest.mark.parametrize("path", ["/full-update", "/full-update/stream"])
+def test_full_update_resolves_plugin_flat_flag_query(auth_test_client, monkeypatch, path):
+    """The flat ``true``/``false`` query that netbox-proxbox sends resolves without a 422.
+
+    FastAPI 0.168 documents ``SyncOverwriteFlags`` and ``SyncBehaviorFlags`` as one
+    query parameter per field and validates each value. The plugin sends a subset
+    of the flags mixed with unrelated keys, and a newer plugin can send flags this
+    backend does not know yet; all of that must keep resolving as before.
+    """
+    from types import SimpleNamespace
+
+    from proxbox_api.dependencies import ensure_netbox_sync_dependencies, proxbox_tag
+    from proxbox_api.main import app
+    from proxbox_api.session.proxmox_providers import proxmox_sessions_dep
+
+    async def _fake_bootstrap():
+        return BootstrapStatus()
+
+    calls: list[dict] = []
+    _stub_stages(monkeypatch, calls)
+    app.dependency_overrides[ensure_netbox_sync_dependencies] = _fake_bootstrap
+    app.dependency_overrides[proxmox_sessions_dep] = lambda: []
+    app.dependency_overrides[proxbox_tag] = lambda: SimpleNamespace(
+        id=1, name="Proxbox", slug="proxbox", color="ff5722"
+    )
+
+    query = (
+        "?vm_interface_sync_strategy=guest_os_model"
+        "&ignore_ipv6_link_local_addresses=true"
+        "&parse_description_metadata=false"
+        "&sync_node_interfaces=true"
+        "&overwrite_device_role=false"
+        "&overwrite_vm_description=false"
+        "&overwrite_vlan=true"
+        "&overwrite_flag_from_a_newer_plugin=false"
+    )
+    response = auth_test_client.get(f"{path}{query}")
+    assert response.status_code == 200
+    assert len(calls) == 1
+    overwrite_flags = calls[0]["overwrite_flags"]
+    assert overwrite_flags.overwrite_device_role is False
+    assert overwrite_flags.overwrite_vm_description is False
+    assert overwrite_flags.overwrite_vlan is True
+    # Flags the query omits keep their model defaults.
+    assert overwrite_flags.overwrite_device_tags is True
+    assert calls[0]["behavior_flags"].sync_node_interfaces is True
+    assert calls[0]["behavior_flags"].parse_description_metadata is False

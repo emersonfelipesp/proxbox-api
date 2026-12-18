@@ -217,7 +217,7 @@ async def build_pve_template(
     safe, reason = validate_endpoint_url(req.debian_image_url)
     if not safe:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"debian_image_url rejected by SSRF protection: {reason}",
         )
 

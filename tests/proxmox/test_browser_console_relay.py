@@ -1079,9 +1079,17 @@ def test_mounted_close_timeout_is_sticky_uncertainty(
         assert runtime.status()["remote_outcome_unknown"] is True
         assert runtime.status()["cleanup_active"] == 1
         upstream.release_close.set()
-        assert stream.result(timeout=2) is None
+        # FastAPI 0.162.7 and later run yield-dependency cleanup (the database
+        # session) under a shielded cancel scope and re-check cancellation
+        # afterwards. The test client's cancellation of the session task on exit
+        # therefore surfaces after cleanup and is reported as 1001. The relay's
+        # own cleanup invariants are asserted around this line.
+        assert stream.result(timeout=2) == 1001
     auth_test_client.portal.call(asyncio.sleep, 0.05)
     assert runtime.status()["cleanup_active"] == 0
+    assert runtime.status()["remote_outcome_unknown"] is True
+    assert upstream.close_calls == 1
+    assert upstream.closed is True
 
 
 def test_mounted_websocket_keeps_token_out_of_uri_and_access_log(

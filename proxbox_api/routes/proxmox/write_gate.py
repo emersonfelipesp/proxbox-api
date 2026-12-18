@@ -23,7 +23,7 @@ def require_actor(actor: str | None) -> str:
     actor_value = (actor or "").strip()
     if not actor_value:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "reason": "actor_required",
                 "detail": "Proxmox writes require the X-Proxbox-Actor header.",

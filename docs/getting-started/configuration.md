@@ -623,9 +623,9 @@ If the encryption key changes after credentials were already encrypted, proxbox-
 
 ## OpenTelemetry
 
-All Python applications in this repository use `fastapi[standard]==0.143.0`, including the backend, Firecracker host agent, and standalone Proxmox mock. FastAPI records native HTTP traces, request metrics, validation/error logs, and WebSocket traces and logs. No collector endpoint is configured by this public project. Native automatic export is disabled by default. It requires explicit native opt-in and an operator-selected OTLP HTTP/protobuf endpoint before startup:
+All Python applications in this repository use `fastapi[standard]==0.168.3`, including the backend, Firecracker host agent, and standalone Proxmox mock. FastAPI records native HTTP traces, request metrics, validation/error logs, and WebSocket traces and logs. No collector endpoint is configured by this public project. Native automatic export is disabled by default. It requires explicit native opt-in and an operator-selected OTLP HTTP/protobuf endpoint before startup:
 
-The backend and standalone mock support `opentelemetry-api>=1.44.0` and `opentelemetry-sdk>=1.44.0`. They prefer the public logging namespaces of current releases and retain guarded compatibility with the legacy namespaces of older supported releases. The project does not import OpenTelemetry `_internal` modules. CI verifies the declared 1.44.0 floor and the newest dependency versions allowed by package metadata. These wheel tests run independently of the lock file.
+The backend supports `opentelemetry-api>=1.45.0,<1.46` and `opentelemetry-sdk>=1.45.0,<1.46`, the range accepted by its pinned `proxmox-sdk` release. The standalone mock supports `opentelemetry-api>=1.44.0` and `opentelemetry-sdk>=1.44.0`. They prefer the public logging namespaces of current releases and retain guarded compatibility with the legacy namespaces of older supported releases. The project does not import OpenTelemetry `_internal` modules. CI verifies the backend's declared 1.45.0 floor and the newest dependency versions allowed by package metadata. These wheel tests run independently of the lock file.
 
 ```sh
 export FASTAPI_OTEL_AUTO_CONFIGURE=true

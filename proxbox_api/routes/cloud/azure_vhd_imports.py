@@ -70,7 +70,7 @@ async def import_azure_vhd(
     if request.execute:
         if request.endpoint_id is None:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="endpoint_id is required when execute=true.",
             )
         endpoint_id = request.endpoint_id

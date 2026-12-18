@@ -473,9 +473,9 @@ Se a chave de criptografia mudar depois das credenciais ja terem sido criptograf
 
 ## OpenTelemetry
 
-Todas as aplicações Python deste repositório usam `fastapi[standard]==0.143.0`, incluindo o backend, o agente Firecracker e o mock Proxmox independente. O FastAPI registra traces HTTP nativos, métricas de requisições, logs de validação/erros e traces e logs de WebSocket. Este projeto público não configura nenhum endpoint de coletor. A exportação automática nativa fica desativada por padrão. Ela exige uma ativação explícita e um endpoint OTLP HTTP/protobuf escolhido pelo operador antes da inicialização:
+Todas as aplicações Python deste repositório usam `fastapi[standard]==0.168.3`, incluindo o backend, o agente Firecracker e o mock Proxmox independente. O FastAPI registra traces HTTP nativos, métricas de requisições, logs de validação/erros e traces e logs de WebSocket. Este projeto público não configura nenhum endpoint de coletor. A exportação automática nativa fica desativada por padrão. Ela exige uma ativação explícita e um endpoint OTLP HTTP/protobuf escolhido pelo operador antes da inicialização:
 
-O backend e o mock independente aceitam `opentelemetry-api>=1.44.0` e `opentelemetry-sdk>=1.44.0`. Eles preferem os namespaces públicos de logging das versões atuais e mantêm compatibilidade protegida com os namespaces legados das versões anteriores aceitas. O projeto não importa módulos `_internal` do OpenTelemetry. O CI verifica o piso declarado 1.44.0 e as versões mais novas permitidas pelos metadados do pacote. Esses testes do wheel são executados independentemente do arquivo de lock.
+O backend aceita `opentelemetry-api>=1.45.0,<1.46` e `opentelemetry-sdk>=1.45.0,<1.46`, a faixa aceita pela versão fixada do `proxmox-sdk`. O mock independente aceita `opentelemetry-api>=1.44.0` e `opentelemetry-sdk>=1.44.0`. Eles preferem os namespaces públicos de logging das versões atuais e mantêm compatibilidade protegida com os namespaces legados das versões anteriores aceitas. O projeto não importa módulos `_internal` do OpenTelemetry. O CI verifica o piso declarado 1.45.0 do backend e as versões mais novas permitidas pelos metadados do pacote. Esses testes do wheel são executados independentemente do arquivo de lock.
 
 ```sh
 export FASTAPI_OTEL_AUTO_CONFIGURE=true

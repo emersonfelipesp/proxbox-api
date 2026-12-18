@@ -278,7 +278,7 @@ def _credential_error_to_http_exception(
             )
         if cause.code == 422:
             return HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={"reason": "invalid_endpoint_ssh_config", "detail": str(exc)},
             )
         return HTTPException(
@@ -297,7 +297,7 @@ def _credential_error_to_http_exception(
         )
     if isinstance(cause, (TypeError, ValueError)):
         return HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"reason": "incomplete_ssh_credential", "detail": str(exc)},
         )
     return HTTPException(
@@ -329,7 +329,7 @@ async def get_systemd_services(
         requested_units = parse_requested_units(units) if units is not None else None
     except UnitValidationError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"reason": "invalid_units", "detail": str(exc)},
         ) from exc
 
@@ -351,7 +351,7 @@ async def get_systemd_services(
             )
         except UnitValidationError as exc:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={"reason": "invalid_units", "detail": str(exc)},
             ) from exc
 

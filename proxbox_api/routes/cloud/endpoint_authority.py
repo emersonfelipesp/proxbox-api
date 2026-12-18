@@ -30,7 +30,7 @@ async def refresh_endpoint_snapshot(
     endpoint_snapshot = ProxmoxEndpoint.model_validate(endpoint.model_dump())
     if not endpoint_snapshot.enabled:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "code": "endpoint_disabled",
                 "endpoint_id": endpoint_id,

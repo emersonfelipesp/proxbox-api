@@ -91,14 +91,14 @@ jobs:
           uv venv --python "$UV_PYTHON" "$unlocked_dir/minimum"
           uv pip install --python "$unlocked_dir/minimum/bin/python" \
             --resolution highest --refresh "$unlocked_dir"/dist/proxbox_api-*.whl \
-            "opentelemetry-api==1.44.0" "opentelemetry-sdk==1.44.0"
+            "opentelemetry-api==1.45.0" "opentelemetry-sdk==1.45.0"
           uv venv --python "$UV_PYTHON" "$unlocked_dir/venv"
           uv pip install --python "$unlocked_dir/venv/bin/python" \
             --resolution highest --refresh "$unlocked_dir"/dist/proxbox_api-*.whl
           cd "$unlocked_dir"
           ./minimum/bin/python -c 'import importlib.metadata as metadata; print("opentelemetry-api minimum", metadata.version("opentelemetry-api")); print("opentelemetry-sdk minimum", metadata.version("opentelemetry-sdk")); import proxbox_api.main'
           ./venv/bin/python -c 'import importlib.metadata as metadata; print("opentelemetry-api", metadata.version("opentelemetry-api")); print("opentelemetry-sdk", metadata.version("opentelemetry-sdk")); import proxbox_api.main'
-          ./venv/bin/python -c 'from opentelemetry.sdk.logs import LoggerProvider; from opentelemetry.sdk.trace import TracerProvider; from proxbox_api.telemetry import configure_telemetry_privacy; logger = LoggerProvider(); tracer = TracerProvider(); configure_telemetry_privacy({"auto_configure": False, "logger_provider": logger, "tracer_provider": tracer}); logger.shutdown(); tracer.shutdown()'
+          ./venv/bin/python -c 'from opentelemetry.sdk.trace import TracerProvider; from proxbox_api.telemetry import LoggerProvider, configure_telemetry_privacy; logger = LoggerProvider(); tracer = TracerProvider(); configure_telemetry_privacy({"auto_configure": False, "logger_provider": logger, "tracer_provider": tracer}); logger.shutdown(); tracer.shutdown()'
 
       - name: Ruff lint and format
         shell: bash

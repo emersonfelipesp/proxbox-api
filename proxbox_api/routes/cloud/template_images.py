@@ -541,7 +541,7 @@ async def _execute_bound_pipeline(
 
     if not req.preflight_plan_token:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "code": "preflight_plan_required",
                 "message": "A signed preflight plan is required for execution.",
@@ -861,7 +861,7 @@ async def build_cloud_image_template(
         if req.execute:
             if req.endpoint_id is None:
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail="endpoint_id is required when execute=true.",
                 )
             gated = await _gate(session, req.endpoint_id)
@@ -879,7 +879,7 @@ async def build_cloud_image_template(
 
     if req.endpoint_id is None or not req.target_node or not req.image_url:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="endpoint_id, target_node, and image_url are required for direct Proxmox API builds.",
         )
 
@@ -896,7 +896,7 @@ async def build_cloud_image_template(
     safe, _reason = validate_endpoint_url(req.image_url)
     if not safe:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "code": "image_url_rejected",
                 "message": "The image URL was rejected by endpoint safety policy.",
@@ -913,7 +913,7 @@ async def build_cloud_image_template(
         pv = find_product_version(req.product_type, req.product_version)
         if pv is None:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "code": "catalog_entry_not_found",
                     "message": "No catalog entry matches the requested product and version.",

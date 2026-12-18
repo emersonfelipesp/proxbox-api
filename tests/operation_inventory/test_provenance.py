@@ -146,8 +146,8 @@ def test_actual_locked_environment_matches_selected_source():
     actual = {row.name: row.version for row in records}
     project = Path(__file__).absolute().parents[2] / "pyproject.toml"
     assert actual["proxbox-api"] == tomllib.loads(project.read_text())["project"]["version"]
-    assert actual["fastapi"] == "0.143.0"
-    assert actual["starlette"] == "1.3.1"
+    assert actual["fastapi"] == "0.168.3"
+    assert actual["starlette"] == "1.11.0"
     assert actual["netbox-sdk"] == "0.0.15"
 
 

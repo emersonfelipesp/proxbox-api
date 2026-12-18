@@ -329,7 +329,7 @@ def build_extra_disk_args(
         storage = disk.storage or req.storage or default_storage
         if not _EXTRA_DISK_STORAGE_ID.fullmatch(storage):
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={"reason": "extra_disk_storage_invalid", "slot": slot},
             )
         value = f"{storage}:{disk.size_gb}"
@@ -435,7 +435,7 @@ def _build_extra_network_args(
 def _reject_managed_extra_networks(req: CloudVMProvisionRequest) -> None:
     if req.enforce_cloud_network and req.extra_networks:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"reason": "extra_networks_not_allowed_with_cloud_network"},
         )
 
@@ -777,7 +777,7 @@ def _require_target_storage(resources: list[object], *, storage: str, target_nod
         destination_status is not None and destination_status != "available"
     ):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "reason": "target_storage_unavailable",
                 "storage": storage,
@@ -980,7 +980,7 @@ async def _configure_cloud_init_vm(
         slot = _pick_unused_ide_slot(existing_config)
         if slot is None:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "reason": "no_unused_ide_slot",
                     "vmid": req.new_vmid,

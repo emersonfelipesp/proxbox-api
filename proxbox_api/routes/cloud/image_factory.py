@@ -64,7 +64,7 @@ def _packer_env(endpoint: ProxmoxEndpoint) -> tuple[dict[str, str], tuple[str, .
     token = endpoint.get_decrypted_token_value()
     if not token:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Proxmox API token credentials are required for Packer image builds.",
         )
     username = endpoint.username
@@ -91,7 +91,7 @@ async def _ensure_template_vmid_exists(
         )
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=(
                 f"template_vmid {request.template_vmid} was not found on "
                 f"node {request.target_node}."
@@ -102,7 +102,7 @@ async def _ensure_template_vmid_exists(
             await proxmox.aclose()
     if not isinstance(config, dict):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"template_vmid {request.template_vmid} did not return a VM config.",
         )
 
@@ -124,14 +124,14 @@ def _validate_builder_fields(request: PackerImageBuildRequest) -> None:
     if request.builder_type == "proxmox-clone":
         if request.template_vmid is None:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="template_vmid is required for proxmox-clone builder.",
             )
     elif request.builder_type == "proxmox-iso":
         missing = [f for f in ("iso_file", "iso_checksum") if not getattr(request, f)]
         if missing:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"ISO builder requires: {', '.join(missing)}.",
             )
 
@@ -257,7 +257,7 @@ async def create_image_factory_build(
         return exc.response
     except ValueError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
         ) from exc
 
     if request.dry_run:
@@ -496,7 +496,7 @@ async def validate_image_factory_build(
         return exc.response
     except ValueError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
         ) from exc
     try:
         secrets = live.runner.secrets

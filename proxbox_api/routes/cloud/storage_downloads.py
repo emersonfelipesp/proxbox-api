@@ -161,7 +161,7 @@ async def download_storage_iso(
     safe, _reason = validate_endpoint_url(req.url, settings)
     if not safe:
         return _error_response(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             "download_url_rejected",
             "The download URL was rejected by endpoint safety policy.",
         )

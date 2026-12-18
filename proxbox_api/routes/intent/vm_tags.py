@@ -79,7 +79,7 @@ async def _resolve_endpoint(
 
     if len(endpoints) > 1:
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={
                 "reason": "ambiguous_endpoint",
                 "detail": (

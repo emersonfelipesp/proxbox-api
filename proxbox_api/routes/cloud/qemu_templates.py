@@ -76,7 +76,7 @@ async def _endpoint_for_read(session: SessionDep, endpoint_id: int) -> ProxmoxEn
         )
     if not endpoint.enabled:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"reason": "endpoint_disabled", "endpoint_id": endpoint_id},
         )
     return endpoint
