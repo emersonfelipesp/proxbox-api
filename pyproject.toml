@@ -20,7 +20,8 @@ dependencies = [
     "opentelemetry-sdk>=1.44.0",
     "proxmox-sdk==0.0.16.post3",
     "netbox-sdk==0.0.15",
-    "sqlmodel==0.0.38",
+    "sqlmodel==0.0.51",
+    "sqlalchemy[asyncio]>=2.0.48",
     "pydantic==2.13.3",
     "httpx>=0.28.1",
     "httpcore>=1.0.9",
@@ -70,7 +71,7 @@ pdm = [
 dev = [
     "proxmox-mock-api>=0.0.6.post5",
     "ruff>=0.15.8",
-    "ty>=0.0.29",
+    "ty>=1.5.0",
 ]
 publish = [
     "build==1.5.0",

@@ -210,7 +210,8 @@ jobs:
             "jinja2>=3.1.6" \
             "netbox-sdk==0.0.15" \
             "pytest>=9.0.3" \
-            "sqlmodel==0.0.38"
+            "sqlalchemy[asyncio]>=2.0.48" \
+            "sqlmodel==0.0.51"
 
       - name: Compile package
         run: .venv-free-threaded/bin/python -m compileall proxbox_api scripts tests

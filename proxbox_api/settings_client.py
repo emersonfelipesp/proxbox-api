@@ -12,7 +12,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any, cast
@@ -77,7 +77,7 @@ def _metadata_settings(settings: ProxboxSettingsDict) -> ProxboxSettingsDict:
 @contextmanager
 def override_settings_for_current_thread(
     settings: ProxboxSettingsDict,
-) -> Iterator[None]:
+) -> Generator[None]:
     """Provide recursion-safe settings while parsing credentials in one thread."""
 
     sentinel = object()

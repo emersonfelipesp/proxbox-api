@@ -370,7 +370,7 @@ Key route groups mounted in `proxbox_api/app/factory.py`:
 
 ## Dependencies
 
-- Runtime: `fastapi[standard]`, `proxmox-sdk==0.0.16.post3` (external PyPI package), `netbox-sdk==0.0.15` (external PyPI package), `sqlmodel`, `aiosqlite`, `cryptography`, `bcrypt`, `asyncssh>=2.20.0,<3.0.0`. The service continues to pass `NETBOX_SCHEMA_VERSION = "4.6"` explicitly because its certified deployment matrix ends at NetBox 4.6.6; the SDK's 4.7 fallback default is therefore not selected.
+- Runtime: `fastapi[standard]`, `proxmox-sdk==0.0.16.post3` (external PyPI package), `netbox-sdk==0.0.15` (external PyPI package), `sqlmodel==0.0.51`, `sqlalchemy[asyncio]>=2.0.48`, `aiosqlite`, `cryptography`, `bcrypt`, `asyncssh>=2.20.0,<3.0.0`. `sqlalchemy[asyncio]` is declared directly because `database.py` imports SQLAlchemy and its asyncio engine; SQLAlchemy 2.1, which SQLModel 0.0.51 permits, no longer installs `greenlet` without the `asyncio` extra. The `fastapi[standard]` pin cannot move independently: `proxmox-sdk==0.0.16.post3` requires exactly `fastapi[standard]==0.143.0`, so a FastAPI upgrade needs a `proxmox-sdk` release first. All SQLModel table timestamps are float epoch values, so SQLModel's automatic `UTCDateTime` mapping for `datetime` fields does not apply; use aware datetimes if a `datetime` column is ever added. The `ty` type gate requires `ty>=1.5.0`, which evaluates SQLModel 0.0.51's variadic `select()` typing. The service continues to pass `NETBOX_SCHEMA_VERSION = "4.6"` explicitly because its certified deployment matrix ends at NetBox 4.6.6; the SDK's 4.7 fallback default is therefore not selected.
 - Tests: `pytest`, `httpx`, `playwright`, `pytest-cov`, `pytest-asyncio`, `pytest-xdist`
 - Docs: `mkdocs`, `mkdocs-material`, `mkdocs-static-i18n`
 
