@@ -132,7 +132,9 @@ async def test_bulk_vm_interface_ips_foreign_address_creates_scoped_record(
         ],
     )
 
-    assert captured_base_query == [{"assigned_object_type": "virtualization.vminterface"}]
+    assert captured_base_query == [
+        {"assigned_object_type": "virtualization.vminterface", "vrf_id": "null"}
+    ]
     assert patched == []
     assert len(created) == 1
     assert created[0]["address"] == _ADDR
@@ -146,7 +148,10 @@ async def test_bulk_vm_interface_ips_reuses_own_record(monkeypatch: pytest.Monke
     patched: list[dict[str, Any]] = []
 
     async def _fake_list_paginated(_nb: object, _path: str, *, base_query=None, **_kwargs):
-        assert base_query == {"assigned_object_type": "virtualization.vminterface"}
+        assert base_query == {
+            "assigned_object_type": "virtualization.vminterface",
+            "vrf_id": "null",
+        }
         return [_Record(**_own_vm_ip())]
 
     async def _fake_bulk_create(_nb: object, _path: str, entries: list[dict[str, Any]]):
@@ -265,7 +270,7 @@ async def test_individual_ip_foreign_address_creates_scoped_record(
     calls = await _run_individual_ip_path(monkeypatch, [_foreign_vm_ip()])
 
     assert len(calls) == 1
-    assert calls[0]["lookup"] == {"address": _ADDR, "vminterface_id": 111}
+    assert calls[0]["lookup"] == {"address": _ADDR, "vminterface_id": 111, "vrf_id": "null"}
     assert calls[0]["kwargs"].get("strict_lookup") is True
     assert calls[0]["payload"]["assigned_object_id"] == 111
 
@@ -339,7 +344,7 @@ async def test_node_interface_ip_foreign_address_creates_scoped_record(
 
     assert result["ip_id"] == 702
     assert len(calls) == 1
-    assert calls[0]["lookup"] == {"address": _ADDR, "interface_id": 222}
+    assert calls[0]["lookup"] == {"address": _ADDR, "interface_id": 222, "vrf_id": "null"}
     assert calls[0]["kwargs"].get("strict_lookup") is True
     assert calls[0]["payload"]["assigned_object_type"] == "dcim.interface"
     assert calls[0]["payload"]["assigned_object_id"] == 222

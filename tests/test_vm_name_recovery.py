@@ -20,7 +20,10 @@ from types import SimpleNamespace
 import pytest
 
 from proxbox_api.exception import ProxboxException
-from proxbox_api.proxmox_to_netbox.models import ProxmoxVmResourceInput
+from proxbox_api.proxmox_to_netbox.models import (
+    ProxmoxToNetBoxVirtualMachine,
+    ProxmoxVmResourceInput,
+)
 from proxbox_api.routes.virtualization.virtual_machines import create_virtual_machines, sync_vm
 from proxbox_api.routes.virtualization.virtual_machines.sync_vm import (
     create_virtual_machine_by_netbox_id,
@@ -169,10 +172,11 @@ def test_by_netbox_id_fails_closed_when_name_and_vmid_missing(monkeypatch):
     assert "no typed Proxbox sync-state owner" in str(excinfo.value.detail)
 
 
-def test_proxmox_vm_resource_input_fills_blank_name():
-    """A blank Proxmox name falls back to a deterministic vm-<vmid>."""
-    resource = ProxmoxVmResourceInput(vmid=101, name="", node="pve01", type="qemu")
-    assert resource.name == "vm-101"
+def test_netbox_create_body_fills_missing_name():
+    resource = ProxmoxVmResourceInput(vmid=101, node="pve01", type="qemu")
+    vm = ProxmoxToNetBoxVirtualMachine(resource=resource, cluster_id=1)
+    assert resource.name is None
+    assert vm.as_netbox_create_body().name == "vm-101"
 
 
 def test_proxmox_vm_resource_input_keeps_real_name():

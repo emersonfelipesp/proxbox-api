@@ -201,6 +201,8 @@ async def test_create_only_vm_ip_addresses_targets_each_endpoint_owned_duplicate
     _install_duplicate_vmid_caller_stubs(monkeypatch, _config_for_endpoint)
 
     async def _fake_rest_list(_nb, path, *, query=None):
+        if path == "/api/ipam/ip-addresses/":
+            return []
         assert path == "/api/virtualization/interfaces/"
         vm_id = int(query["virtual_machine_id"])
         return [{"id": interface_ids[vm_id], "name": "net0", "virtual_machine": vm_id}]
@@ -531,6 +533,8 @@ async def test_create_only_vm_ip_addresses_never_writes_to_another_clusters_vm(
     )
 
     async def _fake_rest_list(_nb, path, *, query=None):
+        if path == "/api/ipam/ip-addresses/":
+            return []
         vm_id = int(query["virtual_machine_id"])
         return [{"id": interface_ids[vm_id], "name": "net0", "virtual_machine": vm_id}]
 

@@ -2435,6 +2435,7 @@ async def rest_bulk_reconcile_async(  # noqa: C901
     strict_lookup: bool = False,
     nullable_fields: set[str] | frozenset[str] | None = None,
     fallback_to_individual: bool = True,
+    fallback_lookup_filters: dict[str, object] | None = None,
 ) -> BulkReconcileResult:
     if not payloads:
         return BulkReconcileResult(records=[], created=0, updated=0, unchanged=0, failed=0)
@@ -2575,7 +2576,7 @@ async def rest_bulk_reconcile_async(  # noqa: C901
                     reconcile_result = await rest_reconcile_async_with_status(
                         nb,
                         path,
-                        lookup=lookup,
+                        lookup={**lookup, **(fallback_lookup_filters or {})},
                         payload=payload,
                         schema=schema,
                         current_normalizer=current_normalizer,

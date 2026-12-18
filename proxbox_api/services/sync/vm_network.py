@@ -24,6 +24,7 @@ from proxbox_api.services.sync.guest_vm_interface import (
     reconcile_guest_vm_interfaces,
     warn_legacy_vm_interface_strategy,
 )
+from proxbox_api.services.sync.ip_ownership import is_shared_ip
 from proxbox_api.services.sync.network import (
     _resolve_vm_interface_ips,
     _resolve_vm_interface_vlan,
@@ -420,6 +421,9 @@ async def ensure_ip_assigned_to_vm(
             logger.warning("ensure_ip_assigned_to_vm: IP id=%s not found in NetBox", ip_id)
             return False, "ip_not_found"
 
+        if is_shared_ip(ip_record):
+            return False, "shared_ip"
+
         raw_assigned_id = ip_record.get("assigned_object_id")
         assigned_object_id = (
             raw_assigned_id.get("id") if isinstance(raw_assigned_id, dict) else raw_assigned_id
@@ -535,7 +539,7 @@ async def set_primary_ip(  # noqa: C901
 
     # Verify (and fix if needed) that the IP is assigned to this VM before setting primary.
     assigned, reason = await ensure_ip_assigned_to_vm(nb, primary_ip_id, vm_id)
-    if not assigned:
+    if not assigned and reason != "shared_ip":
         logger.info(
             "Primary IP check failed (reason=%s) for VM id=%s; retrying once",
             reason,

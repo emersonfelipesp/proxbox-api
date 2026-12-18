@@ -22,6 +22,7 @@ from proxbox_api.proxmox_to_netbox.description_metadata import (
 from proxbox_api.proxmox_to_netbox.models import (
     NetBoxVirtualMachineCreateBody,
     ProxmoxVmConfigInput,
+    proxmox_vm_name,
 )
 from proxbox_api.schemas.sync import SyncOverwriteFlags
 from proxbox_api.services.name_collision import resolve_unique_vm_name
@@ -299,7 +300,7 @@ def _build_netbox_vm_payload(
     )
 
     payload: dict[str, object] = {
-        "name": str(resource.get("name", "")),
+        "name": proxmox_vm_name(resource, config) or f"vm-{resource['vmid']}",
         "status": status,
         **(
             {
@@ -433,7 +434,7 @@ async def _persist_individual_vm_state(
             overwrite_custom_fields=(
                 overwrite_flags is None or overwrite_flags.overwrite_vm_custom_fields
             ),
-            proxmox_vm_name=proxmox_resource.get("name"),
+            proxmox_vm_name=proxmox_vm_name(proxmox_resource, proxmox_config),
             proxmox_last_synced_role_id=(snapshot_value if write_snapshot else None),
         ),
         virtual_machine_id=(int(virtual_machine_id) if virtual_machine_id is not None else None),
@@ -557,6 +558,17 @@ async def _build_individual_vm_plan(
         platform_id=platform_id,
     )
     supports_vm_type = supports_virtual_machine_type(await detect_netbox_version(nb))
+    existing_record = (
+        to_mapping(context.existing_resolution.record)
+        if context.existing_resolution is not None
+        else None
+    )
+    if (
+        existing_record
+        and existing_record.get("name")
+        and not proxmox_vm_name(proxmox_resource, proxmox_config)
+    ):
+        payload["name"] = existing_record["name"]
     await _apply_name_collision_resolution(
         nb,
         cluster_id=context.cluster_id,
@@ -566,11 +578,6 @@ async def _build_individual_vm_plan(
         endpoint_id=endpoint_id,
         cluster_uid=cluster_uid,
         vm_uid=vm_uid,
-    )
-    existing_record = (
-        to_mapping(context.existing_resolution.record)
-        if context.existing_resolution is not None
-        else None
     )
     snapshot_read = (
         await resolve_snapshot_read(nb, existing_record) if existing_record is not None else None
@@ -769,7 +776,7 @@ async def _load_individual_vm_source(
     vm_uid = extract_guest_uid(raw_resource)
     resource = {
         "vmid": vmid,
-        "name": raw_resource.get("name") or f"vm-{vmid}",
+        "name": raw_resource.get("name"),
         "node": raw_resource.get("node") or node,
         "type": raw_resource.get("type") or vm_type,
         "status": raw_resource.get("status") or "unknown",
