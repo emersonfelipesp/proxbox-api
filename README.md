@@ -334,6 +334,25 @@ native extension. Select `compare` or `rust` with the DB-backed
 override this production setting. Set the plugin value back to `python` to
 roll back immediately.
 
+### Proxmox OpenTelemetry export
+
+Set `PROXBOX_OTEL_METRICS_HOST` to the trusted collector DNS hostname in the
+service environment. Omit the scheme, port and path. An authenticated service
+may then call `PUT /proxmox/metrics/otel/servers/proxbox-otel?endpoint_id=7` with
+`X-Proxbox-Actor` set to the authenticated operator and a JSON body like this:
+
+```json
+{"expected_cluster":"lab","expected_address":"192.0.2.30","confirm":true}
+```
+
+The endpoint must be enabled and allow writes. The operation checks the stored
+IP address and the cluster name and quorum before creating the cluster-wide
+`proxbox-otel` server. It sends OTLP over HTTPS to port 443 at `/v1/metrics` with
+certificate verification enabled. The response reports `created` or `unchanged`
+only after readback. A conflicting entry returns HTTP 409. An upstream error
+may follow a successful creation. Check the cluster configuration before
+retrying. Verify delivery from each node separately at the collector.
+
 ### Docker runtime environment variables
 
 Common to all images, including the experimental PyO3/Rust variants:

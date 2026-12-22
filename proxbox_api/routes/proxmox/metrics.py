@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from proxbox_api.database import AsyncDatabaseSessionDep
 from proxbox_api.logger import logger
 from proxbox_api.proxmox_async import resolve_async
+from proxbox_api.routes.proxmox.otel_metrics import router as otel_router
 from proxbox_api.routes.proxmox_actions import _gate, _open_proxmox_session
 from proxbox_api.schemas.influx import InfluxQueryRequest, InfluxQueryResponse
 from proxbox_api.schemas.proxmox_metric_servers import (
@@ -178,3 +179,6 @@ async def update_influx_metric_server(
         path=path,
         fields=payload.field_names(),
     )
+
+
+router.include_router(otel_router)

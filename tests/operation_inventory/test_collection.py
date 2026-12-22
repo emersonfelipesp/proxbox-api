@@ -42,7 +42,7 @@ RAW_INPUTS = [
     " cOrE, PBS,pbs,, ",
 ]
 COUNTS = [
-    4075,
+    4076,
     3767,
     3789,
     3767,
@@ -50,20 +50,20 @@ COUNTS = [
     3778,
     3800,
     3811,
-    4020,
-    4031,
-    4053,
-    4031,
-    4064,
-    4042,
-    4064,
-    4075,
-    4075,
+    4021,
+    4032,
+    4054,
+    4032,
+    4065,
+    4043,
+    4065,
+    4076,
+    4076,
     3767,
     3800,
     3811,
-    4020,
-    4031,
+    4021,
+    4032,
 ]
 
 
@@ -158,6 +158,10 @@ def _registered_rows(inventory, registrations):
 
 
 def _assert_core_route_oracles(rows, mode):
+    exports = [
+        row.methods for row in rows if row.path == "/proxmox/metrics/otel/servers/proxbox-otel"
+    ]
+    assert exports == ([["PUT"]] if mode.core else [])
     sockets = [row.path for row in rows if row.protocol == "websocket"]
     assert sockets == (
         [
@@ -211,7 +215,7 @@ def assert_all_modes(inventory):
         _assert_mode_rows(inventory, mode, default, generated)
     opt_in = _registered_rows(inventory, inventory.runtime_codegen_opt_in.registrations)
     _assert_generated_sequence(opt_in)
-    assert len(inventory.runtime_codegen_opt_in.registrations) == 4077
+    assert len(inventory.runtime_codegen_opt_in.registrations) == 4078
 
 
 def test_committed_real_inventory_all_mode_oracles():
