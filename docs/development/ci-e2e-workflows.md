@@ -159,6 +159,8 @@ Important E2E rules:
 
 ## Release Validation
 
+CI preloads three digest-pinned images for the offline release. Python 3.14 Alpine supplies the runtime and a clean virtual environment, the previous raw image supplies only `ssh` and `ssh-keyscan`, and the uv image supplies the installer. CI builds the verified source archive with networking disabled and checks the Python environment, application import, Uvicorn, and OpenSSH tools.
+
 ```mermaid
 sequenceDiagram
     participant Tag as Version tag

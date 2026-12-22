@@ -1,6 +1,7 @@
 include Dockerfile
 include uv.lock
 include docker/offline-build-inputs.json
+include docker/pyvenv.cfg
 recursive-include docker *.conf *.sh *.template
 recursive-include docker/build-cache *.whl
 include docker/build-cache/offline-requirements.txt

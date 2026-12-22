@@ -162,6 +162,8 @@ Regras importantes do E2E:
 
 ## Validacao de release
 
+O CI pré-carrega três imagens fixadas por digest para a versão offline. O Python 3.14 Alpine fornece o ambiente de execução e um ambiente virtual limpo, a imagem raw anterior fornece apenas `ssh` e `ssh-keyscan`, e a imagem uv fornece o instalador. O CI compila o pacote fonte verificado sem acesso à rede e confere o ambiente Python, a importação da aplicação, o Uvicorn e as ferramentas OpenSSH.
+
 ```mermaid
 sequenceDiagram
     participant Tag as Tag de versao

@@ -8,8 +8,8 @@ from pathlib import Path
 from packaging.version import Version
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-PROXBOX_API_VERSION = "0.0.36.post1"
-RELEASE_NOTES_VERSION = "0.0.36"
+PROXBOX_API_VERSION = "0.0.37rc1"
+RELEASE_NOTES_VERSION = "0.0.37"
 PROXMOX_SDK_VERSION = "0.0.17"
 NETBOX_SDK_VERSION = "0.0.15"
 

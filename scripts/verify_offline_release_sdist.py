@@ -20,11 +20,13 @@ MAX_LOCK_BYTES = 1024 * 1024
 # The install reads its requirements from inside the inventoried cache, so the
 # pinned versions and hashes are covered by the same digests as the wheels.
 REQUIREMENTS_NAME = "offline-requirements.txt"
+VENV_CONFIG = b"home = /usr/local/bin\ninclude-system-site-packages = false\n"
 PINNED_IMAGES = (
     "emersonfelipesp/proxbox-api:0.0.19.post5@sha256:"
     "f8b5decb8415867d2befb013f64f158d31650a974e9bc60bdf4f2e78c1808794",
     "ghcr.io/astral-sh/uv:0.11.28@sha256:"
     "0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa",
+    "python:3.14-alpine@sha256:f7fe79c2ed17558835aaeeaa1a5236a14834ce5341bd1ef89d93646b9feaa7b3",
 )
 ALLOWED_PASSIVE_INSTRUCTIONS = {
     "CMD",
@@ -60,6 +62,9 @@ ALLOWED_PASSIVE_LINES = {
 }
 ALLOWED_COPY_FIELDS = {
     ("--from=uv-source", "/uv", "/usr/local/bin/uv"),
+    ("--from=ssh-source", "/usr/bin/ssh", "/usr/bin/ssh-keyscan", "/usr/bin/"),
+    ("--from=python-source", "/usr/local/bin/python3.14", "/app/.venv/bin/python"),
+    ("docker/pyvenv.cfg", "/app/.venv/pyvenv.cfg"),
     ("docker/build-cache", "/root/.cache/uv"),
     ("README.md", "pyproject.toml", "uv.lock", "./"),
     ("proxbox_api", "./proxbox_api"),
@@ -77,8 +82,13 @@ POST_SYNC_INSTRUCTIONS = (
 )
 EXPECTED_DOCKERFILE_INSTRUCTIONS = (
     ("FROM", f"{PINNED_IMAGES[1]} AS uv-source"),
-    ("FROM", f"{PINNED_IMAGES[0]} AS raw"),
+    ("FROM", f"{PINNED_IMAGES[0]} AS ssh-source"),
+    ("FROM", f"{PINNED_IMAGES[2]} AS python-source"),
+    ("FROM", "python-source AS raw"),
     ("COPY", "--from=uv-source /uv /usr/local/bin/uv"),
+    ("COPY", "--from=ssh-source /usr/bin/ssh /usr/bin/ssh-keyscan /usr/bin/"),
+    ("COPY", "--from=python-source /usr/local/bin/python3.14 /app/.venv/bin/python"),
+    ("COPY", "docker/pyvenv.cfg /app/.venv/pyvenv.cfg"),
     ("WORKDIR", "/app"),
     ("ENV", 'PATH="/app/.venv/bin:$PATH"'),
     ("ENV", "PORT=8000"),
@@ -133,6 +143,15 @@ def _parse_dockerfile_line(raw_line: str) -> tuple[str, str] | None:
 def _read_from(state: _DockerfileState, arguments: str) -> None:
     """Validate and record one immutable build stage."""
     fields = arguments.split()
+    if (
+        arguments == "python-source AS raw"
+        and state.stage_images.get("python-source") == PINNED_IMAGES[2]
+    ):
+        state.stages.add("raw")
+        state.current_stage += 1
+        state.stage_images["raw"] = PINNED_IMAGES[2]
+        state.stage_indexes["raw"] = state.current_stage
+        return
     if (
         len(fields) != 3
         or fields[1].upper() != "AS"
@@ -250,7 +269,12 @@ def _finish_dockerfile(state: _DockerfileState) -> list[str]:
     images = sorted(state.images)
     if images != sorted(PINNED_IMAGES) or len(images) != len(PINNED_IMAGES):
         raise OfflineSdistError("release Dockerfile image pins are incomplete")
-    expected_stages = {"raw": PINNED_IMAGES[0], "uv-source": PINNED_IMAGES[1]}
+    expected_stages = {
+        "ssh-source": PINNED_IMAGES[0],
+        "uv-source": PINNED_IMAGES[1],
+        "python-source": PINNED_IMAGES[2],
+        "raw": PINNED_IMAGES[2],
+    }
     if state.stage_images != expected_stages:
         raise OfflineSdistError("Dockerfile release stage aliases are not exact")
     raw_stage = state.stage_indexes["raw"]
@@ -341,13 +365,21 @@ def _cache_inventory(output: Path) -> list[dict[str, object]]:
     return cache_rows
 
 
+def _validate_inputs(required_files: tuple[Path, ...], config: Path) -> None:
+    for required in required_files:
+        if required.is_symlink() or not required.is_file():
+            raise OfflineSdistError(f"release context is missing {required.name}")
+    if config.is_symlink() or not config.is_file() or config.read_bytes() != VENV_CONFIG:
+        raise OfflineSdistError("virtual environment configuration is not exact")
+
+
 def _validate_context(output: Path) -> None:
     dockerfile = output / "Dockerfile"
     uv_lock = output / "uv.lock"
     lock_path = output / "docker/offline-build-inputs.json"
-    for required in (dockerfile, uv_lock, lock_path, output / "pyproject.toml"):
-        if required.is_symlink() or not required.is_file():
-            raise OfflineSdistError(f"release context is missing {required.name}")
+    _validate_inputs(
+        (dockerfile, uv_lock, lock_path, output / "pyproject.toml"), output / "docker/pyvenv.cfg"
+    )
     lock = _canonical_lock(lock_path)
     cache_rows = _cache_inventory(output)
     try:

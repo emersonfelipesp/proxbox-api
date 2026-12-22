@@ -172,12 +172,24 @@ jobs:
         run: |
           docker pull "emersonfelipesp/proxbox-api:0.0.19.post5@sha256:f8b5decb8415867d2befb013f64f158d31650a974e9bc60bdf4f2e78c1808794"
           docker pull "ghcr.io/astral-sh/uv:0.11.28@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa"
+          docker pull "python:3.14-alpine@sha256:f7fe79c2ed17558835aaeeaa1a5236a14834ce5341bd1ef89d93646b9feaa7b3"
 
       - name: Build the extracted sdist with networking disabled
         run: |
           docker build --network=none --pull=false --target raw \
             --tag proxbox-api:offline-release-check \
             "$RUNNER_TEMP/proxbox-release-context"
+
+      - name: Verify offline Python and OpenSSH runtime
+        run: |
+          docker run --rm --pull=never --network=none proxbox-api:offline-release-check /bin/sh -ec '
+            python -I -c "import sys, ssl, proxbox_api; assert sys.version_info[:2] == (3, 14) and sys.prefix == \"/app/.venv\""
+            uvicorn --version
+            ssh -V
+            ssh -G -T localhost >/dev/null
+            command -v ssh-keyscan
+            ldd /usr/bin/ssh-keyscan
+          '
 
   test-free-threaded:
     runs-on: ubuntu-latest

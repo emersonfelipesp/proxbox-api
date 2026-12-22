@@ -84,6 +84,7 @@ uv run mkdocs build
 ## Content Guidelines
 
 - Keep English (`docs/`) and Portuguese (`docs/pt-BR/`) files in sync when updating content.
+- The `0.0.37` release notes cover the Python 3.14 and NetBox 4.7.0 requirements, offline image validation, and the operator-controlled OpenTelemetry metric server.
 - The `0.0.36.post1` release notes explain how to preserve an existing cluster site when a standalone node joins a named cluster.
 - The `0.0.36` release notes cover successful Proxmox LXC warning statuses and
   the Proxmox UI-compatible nesting default for unprivileged containers.

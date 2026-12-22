@@ -2,7 +2,7 @@
 
 ## Python support
 
-The Python 3.14 source candidate pins netbox-sdk 0.0.15. Published release pairings below retain their original dependency evidence.
+Release 0.0.37rc1 requires NetBox 4.7.0 or later and pins netbox-sdk 0.0.15. Published release pairings below retain their original dependency evidence.
 
 The root distribution requires Python >=3.14,<3.15. The separately packaged
 reconciliation extension and Proxmox mock require Python >=3.14.
@@ -104,7 +104,7 @@ artifact and its digest. Production therefore keeps runtime code generation off.
 - **`netbox-proxbox` 0.0.34.post3 (paired plugin release)** — the NetBox plugin that
   consumes this backend. Source:
   <https://github.com/emersonfelipesp/netbox-proxbox>. The current release
-  pairing is `netbox-proxbox 0.0.34.post3 ... proxbox-api 0.0.36.post1 ... proxmox-sdk 0.0.16.post3 ... netbox-sdk 0.0.13`.
+  pairing is `netbox-proxbox 0.0.34.post3 ... proxbox-api 0.0.37rc1 ... proxmox-sdk 0.0.17 ... netbox-sdk 0.0.15`.
   The reciprocal plugin declaration moves in the netbox-proxbox release that follows this backend release.
   `proxbox-api 0.0.19` ships Proxmox SDN sync collectors, NetBox L2VPN,
   RouteTarget, Prefix reconcile, plugin inventory reconciliation, and
@@ -370,7 +370,7 @@ Key route groups mounted in `proxbox_api/app/factory.py`:
 
 ## Dependencies
 
-- Runtime: `fastapi[standard]==0.168.3`, `proxmox-sdk==0.0.17` (external PyPI package), `netbox-sdk==0.0.15` (external PyPI package), `sqlmodel==0.0.51`, `sqlalchemy[asyncio]>=2.0.48`, `aiosqlite`, `cryptography`, `bcrypt`, `asyncssh>=2.20.0,<3.0.0`. `sqlalchemy[asyncio]` is declared directly because `database.py` imports SQLAlchemy and its asyncio engine; SQLAlchemy 2.1, which SQLModel 0.0.51 permits, no longer installs `greenlet` without the `asyncio` extra. The `fastapi[standard]` pin cannot move independently: `proxmox-sdk==0.0.17` accepts only `fastapi[standard]>=0.168.3,<0.169`, so moving to another FastAPI minor release needs a `proxmox-sdk` release first. FastAPI 0.168 expands `Annotated[<model>, Query()]` dependencies such as `SyncOverwriteFlags` and `SyncBehaviorFlags` into one documented query parameter per field and validates each value; the flat `true`/`false` strings that netbox-proxbox sends are unchanged, and `overwrite_flags_from_query_params()` still treats the raw keys as authoritative. All SQLModel table timestamps are float epoch values, so SQLModel's automatic `UTCDateTime` mapping for `datetime` fields does not apply; use aware datetimes if a `datetime` column is ever added. The `ty` type gate requires `ty>=1.5.0`, which evaluates SQLModel 0.0.51's variadic `select()` typing. The service continues to pass `NETBOX_SCHEMA_VERSION = "4.6"` explicitly because its certified deployment matrix ends at NetBox 4.6.6; the SDK's 4.7 fallback default is therefore not selected.
+- Runtime: `fastapi[standard]==0.168.3`, `proxmox-sdk==0.0.17` (external PyPI package), `netbox-sdk==0.0.15` (external PyPI package), `sqlmodel==0.0.51`, `sqlalchemy[asyncio]>=2.0.48`, `aiosqlite`, `cryptography`, `bcrypt`, `asyncssh>=2.20.0,<3.0.0`. `sqlalchemy[asyncio]` is declared directly because `database.py` imports SQLAlchemy and its asyncio engine; SQLAlchemy 2.1, which SQLModel 0.0.51 permits, no longer installs `greenlet` without the `asyncio` extra. The `fastapi[standard]` pin cannot move independently: `proxmox-sdk==0.0.17` accepts only `fastapi[standard]>=0.168.3,<0.169`, so moving to another FastAPI minor release needs a `proxmox-sdk` release first. FastAPI 0.168 expands `Annotated[<model>, Query()]` dependencies such as `SyncOverwriteFlags` and `SyncBehaviorFlags` into one documented query parameter per field and validates each value; the flat `true`/`false` strings that netbox-proxbox sends are unchanged, and `overwrite_flags_from_query_params()` still treats the raw keys as authoritative. All SQLModel table timestamps are float epoch values, so SQLModel's automatic `UTCDateTime` mapping for `datetime` fields does not apply; use aware datetimes if a `datetime` column is ever added. The `ty` type gate requires `ty>=1.5.0`, which evaluates SQLModel 0.0.51's variadic `select()` typing. The service selects `NETBOX_SCHEMA_VERSION = "4.7"` explicitly.
 - Tests: `pytest`, `httpx`, `playwright`, `pytest-cov`, `pytest-asyncio`, `pytest-xdist`
 - Docs: `mkdocs`, `mkdocs-material`, `mkdocs-static-i18n`
 
@@ -1011,9 +1011,13 @@ rendering use bundled schemas only; the user-generated directory may receive
 only the derived route cache. Refresh a bundled tag, including `latest`, solely
 by installing a replacement package that bundles the updated schema.
 
+## Cluster metrics export
+
+Set `PROXBOX_OTEL_METRICS_HOST` to a trusted collector DNS name on the server. The typed `PUT /proxmox/metrics/otel/servers/proxbox-otel` operation requires operator identity, write permission, explicit cluster and endpoint confirmation, and quorum. It creates or verifies the fixed HTTPS exporter without overwriting conflicts. Keep collector selection out of client requests.
+
 ## Certified Stack Pairing
 
-Current release pairing: `netbox-proxbox 0.0.34.post3 ... proxbox-api 0.0.36.post1 ... proxmox-sdk 0.0.16.post3 ... netbox-sdk 0.0.13`. The reciprocal plugin declaration moves in the netbox-proxbox release that follows this backend release.
+Current release pairing: `netbox-proxbox 0.0.34.post3 ... proxbox-api 0.0.37rc1 ... proxmox-sdk 0.0.17 ... netbox-sdk 0.0.15`. The reciprocal plugin declaration moves in the netbox-proxbox release that follows this backend release.
 
 Proxmox node Device names use the effective endpoint/global
 `node_device_name_template`. Keep the Proxmox short node name in API paths and
