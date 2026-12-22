@@ -6,6 +6,8 @@ export interface NetBoxEndpoint {
   ip_address: string
   domain: string
   port: number
+  // URL sub-path of NetBox (its BASE_PATH). Empty means the domain root.
+  base_path?: string
   token_version: NetBoxTokenVersion
   token_key?: string | null
   token: string

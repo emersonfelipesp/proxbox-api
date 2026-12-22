@@ -19,6 +19,7 @@ from proxbox_api.database import AsyncDatabaseSessionDep as SessionDep
 from proxbox_api.database import NetBoxEndpoint
 from proxbox_api.dependencies import NetBoxSessionDep
 from proxbox_api.exception import ProxboxException
+from proxbox_api.netbox_base_path import normalize_base_path
 from proxbox_api.netbox_probe import NetBoxProbeResult, probe_netbox_endpoint
 from proxbox_api.session.netbox import invalidate_netbox_api_cache
 from proxbox_api.settings_client import get_settings, invalidate_settings_cache
@@ -33,6 +34,7 @@ class NetBoxEndpointCreate(BaseModel):
     ip_address: str = Field(max_length=45)
     domain: str = Field(default="", max_length=255)
     port: int = Field(default=443, ge=1, le=65535)
+    base_path: str = Field(default="", max_length=255)
     token_version: str = Field(default="v1", max_length=2)
     token_key: str | None = Field(default=None, max_length=1000)
     token: str = Field(max_length=1000)
@@ -45,6 +47,7 @@ class NetBoxEndpointUpdate(BaseModel):
     ip_address: str | None = Field(default=None, max_length=45)
     domain: str | None = Field(default=None, max_length=255)
     port: int | None = Field(default=None, ge=1, le=65535)
+    base_path: str | None = Field(default=None, max_length=255)
     token_version: str | None = Field(default=None, max_length=2)
     token_key: str | None = Field(default=None, max_length=1000)
     token: str | None = Field(default=None, max_length=1000)
@@ -60,6 +63,7 @@ class NetBoxEndpointResponse(BaseModel):
     ip_address: str
     domain: str
     port: int
+    base_path: str = ""
     token_version: str
     verify_ssl: bool
     enabled: bool
@@ -73,6 +77,10 @@ async def _endpoint_response_with_probe(endpoint: NetBoxEndpoint) -> NetBoxEndpo
 
 
 def _normalize_netbox_endpoint_fields(nb: NetBoxEndpoint) -> None:
+    try:
+        nb.base_path = normalize_base_path(nb.base_path)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=f"Invalid base_path: {error}.") from error
     nb.token_version = (nb.token_version or "v1").strip().lower()
     if nb.token_version not in ("v1", "v2"):
         raise HTTPException(
@@ -113,6 +121,7 @@ _CONNECTION_FIELDS = (
     "ip_address",
     "domain",
     "port",
+    "base_path",
     "token_version",
     "verify_ssl",
     "enabled",

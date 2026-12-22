@@ -12,6 +12,7 @@ from proxbox_api.services.sync.cluster_links import (
     ENDPOINT_PATH,
     ClusterBindingError,
     NativeClusterResponse,
+    claim_validation_context,
     resolve_plugin_endpoint_id,
 )
 from proxbox_api.services.sync.guest_uid import fetch_cluster_uid
@@ -36,7 +37,8 @@ async def _dry_run_native_cluster(nb: object, source: object) -> dict[str, objec
     if link is None:
         return None
     native = NativeClusterResponse.model_validate(
-        {"id": link} if type(link) is int else to_mapping(link)
+        {"id": link} if type(link) is int else to_mapping(link),
+        context=claim_validation_context(nb),
     )
     clusters = await rest_list_async(nb, CLUSTER_PATH, query={"id": native.id, "limit": 2})
     return _one_exact_read(clusters, native.id)

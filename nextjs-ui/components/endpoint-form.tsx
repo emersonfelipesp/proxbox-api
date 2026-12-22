@@ -46,6 +46,7 @@ export function NetBoxEndpointForm({ mode, initial, submitting = false, onSubmit
   const [ipAddress, setIpAddress] = useState(initial?.ip_address ?? "")
   const [domain, setDomain] = useState(initial?.domain ?? "")
   const [port, setPort] = useState(initial?.port ?? 443)
+  const [basePath, setBasePath] = useState(initial?.base_path ?? "")
   const [tokenVersion, setTokenVersion] = useState(initial?.token_version ?? "v1")
   const [tokenKey, setTokenKey] = useState(initial?.token_key ?? "")
   const [token, setToken] = useState(initial?.token ?? "")
@@ -85,6 +86,7 @@ export function NetBoxEndpointForm({ mode, initial, submitting = false, onSubmit
       ip_address: ipAddress.trim(),
       domain: domain.trim(),
       port,
+      base_path: basePath.trim(),
       token_version: tokenVersion,
       token_key: tokenVersion === "v2" ? tokenKey.trim() : null,
       token: token.trim(),
@@ -111,6 +113,10 @@ export function NetBoxEndpointForm({ mode, initial, submitting = false, onSubmit
         <label className="space-y-1">
           <span className={labelClass}>Port</span>
           <input className={inputClass} type="number" min={1} max={65535} value={port} onChange={(e) => setPort(Number(e.target.value) || 443)} />
+        </label>
+        <label className="space-y-1">
+          <span className={labelClass}>Base path</span>
+          <input className={inputClass} value={basePath} onChange={(e) => setBasePath(e.target.value)} placeholder="Leave empty when NetBox is at the domain root" />
         </label>
       </div>
       <div className="space-y-2">

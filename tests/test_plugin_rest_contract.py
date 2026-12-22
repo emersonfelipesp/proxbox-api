@@ -1420,7 +1420,7 @@ ROUTE_CONSTANT_BINDINGS: dict[str, tuple[OperationKey, ...]] = {
         "rest_reconcile_async",
         "/api/plugins/proxbox/vm-cloudinit/",
     ),
-    "proxbox_api/services/sync/cluster_links.py:30": (
+    "proxbox_api/services/sync/cluster_links.py:38": (
         (
             "proxbox_api/services/sync/cluster_links.py",
             "rest_list_async",
@@ -1428,7 +1428,7 @@ ROUTE_CONSTANT_BINDINGS: dict[str, tuple[OperationKey, ...]] = {
             "GET",
         ),
     ),
-    "proxbox_api/services/sync/cluster_links.py:32": (
+    "proxbox_api/services/sync/cluster_links.py:40": (
         (
             "proxbox_api/services/sync/cluster_links.py",
             "_fresh_page",

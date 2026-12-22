@@ -141,7 +141,7 @@ do consumidor. Planejamento e preflight somente leitura nao sao afetados.
 
 ### `NetBoxEndpoint`
 
-- Campos: `name`, `ip_address`, `domain`, `port`, `token_version`, `token_key`, `token`, `verify_ssl`
+- Campos: `name`, `ip_address`, `domain`, `port`, `base_path`, `token_version`, `token_key`, `token`, `verify_ssl`
 - Suporta token NetBox v1 e v2.
 - Inclui propriedade computada `url` para criar sessao NetBox.
 - O comportamento singleton e aplicado na logica do endpoint de criacao.

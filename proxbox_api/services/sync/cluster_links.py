@@ -13,9 +13,17 @@ from ipaddress import ip_interface
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    ValidationInfo,
+    model_validator,
+)
 
 from proxbox_api.logger import logger
+from proxbox_api.netbox_base_path import base_path_for_api
 from proxbox_api.netbox_rest import (
     RestRecord,
     rest_create_async,
@@ -45,6 +53,11 @@ class ClusterBindingError(RuntimeError):
     """The endpoint identity or atomic ownership response could not be verified."""
 
 
+def claim_validation_context(nb: object) -> dict[str, str]:
+    """Give the identity validator the exact URL prefix of this NetBox session."""
+    return {"base_path": base_path_for_api(nb)}
+
+
 class NativeClusterResponse(BaseModel):
     """Require a native primary key and reject conflicting detail identity."""
 
@@ -53,11 +66,12 @@ class NativeClusterResponse(BaseModel):
     url: str | None = None
 
     @model_validator(mode="after")
-    def validate_detail_identity(self) -> NativeClusterResponse:
+    def validate_detail_identity(self, info: ValidationInfo) -> NativeClusterResponse:
         if self.url is not None:
+            base_path = (info.context or {}).get("base_path", "")
             parsed = urlsplit(self.url)
             if (
-                parsed.path != f"{CLUSTER_PATH}{self.id}/"
+                parsed.path != f"{base_path}{CLUSTER_PATH}{self.id}/"
                 or parsed.query
                 or parsed.fragment
                 or parsed.scheme not in {"", "http", "https"}
@@ -312,7 +326,7 @@ async def _fresh_native_cluster(nb: object, cluster_id: int, cluster_name: str) 
     """Read the native cluster uncached and rebuild its record from the validated ID."""
     body = to_mapping(await _fresh_json(nb, f"{CLUSTER_PATH}{cluster_id}/"))
     try:
-        native = NativeClusterResponse.model_validate(body)
+        native = NativeClusterResponse.model_validate(body, context=claim_validation_context(nb))
     except ValueError as error:
         raise ClusterBindingError(_LEGACY_ADOPTION_REFUSED) from error
     if native.id != cluster_id or body.get("name") != cluster_name:
@@ -385,7 +399,9 @@ async def claim_endpoint_cluster(
     response = await rest_create_async(
         nb, f"{ENDPOINT_PATH}{endpoint_id}/{CLAIM_ACTION}/", request.model_dump(exclude_none=True)
     )
-    validated = ClusterClaimResponse.model_validate(to_mapping(response))
+    validated = ClusterClaimResponse.model_validate(
+        to_mapping(response), context=claim_validation_context(nb)
+    )
     native = validated.cluster.model_dump()
     native["url"] = f"{CLUSTER_PATH}{validated.cluster.id}/"
     await _write_cluster_uid_if_supported(

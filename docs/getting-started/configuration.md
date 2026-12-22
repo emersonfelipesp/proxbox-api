@@ -71,6 +71,7 @@ The stored model now includes:
 - `token_key`: required for token v2, ignored for token v1
 - `token`: the token secret
 - `verify_ssl`: controls TLS certificate verification for all outbound NetBox HTTPS calls, including `ProxboxPluginSettings` runtime-settings fetches. Set this to `false` only for lab or private deployments that use self-signed certificates.
+- `base_path`: the URL sub-path of NetBox, equal to its `BASE_PATH` setting. The default is empty, which means that NetBox is at the domain root. Most installations keep the default.
 
 ### NetBox token v1 example
 
@@ -100,6 +101,30 @@ The stored model now includes:
   "verify_ssl": true
 }
 ```
+
+### NetBox under a URL sub-path
+
+Set `base_path` when NetBox shares a domain with another application, for
+example `https://example.com/netbox/`. Use the same value as `BASE_PATH` in the
+NetBox configuration:
+
+```json
+{
+  "name": "netbox-primary",
+  "ip_address": "10.0.0.20",
+  "domain": "example.com",
+  "port": 443,
+  "base_path": "netbox",
+  "token_version": "v1",
+  "token": "<NETBOX_API_TOKEN>",
+  "verify_ssl": true
+}
+```
+
+`netbox`, `netbox/`, and `/netbox/` are equivalent and are stored as `/netbox`.
+The backend sends every request to `<base_path>/api/...`. Pagination links and
+cluster URLs that NetBox returns must have the same prefix, or the backend
+rejects them.
 
 ## Proxmox Endpoints
 

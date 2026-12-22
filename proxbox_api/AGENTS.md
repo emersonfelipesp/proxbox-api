@@ -179,3 +179,13 @@ the extractor from lifespan, startup, request dependencies or managed handlers.
   resolves env > plugin settings > default with a 5-minute cache. See
   [top-level `CLAUDE.md` → Environment Variables → Adding a new tunable](../CLAUDE.md)
   for the full policy and `.env` keep-list.
+
+## NetBox base path
+
+`NetBoxEndpoint.base_path` is the URL sub-path of NetBox (`""` or `/segment`).
+`proxbox_api/netbox_base_path.py` owns all conversions. NetBox returns URLs that
+contain the prefix, and the SDK client adds the base URL again. Always pass a
+path taken from a NetBox URL through `strip_base_path()`. Compare a returned URL
+with `f"{base_path_for_api(nb)}/api/..."`, never with a root-relative literal.
+New fields that change the connection must also be in `_CONNECTION_FIELDS` in
+`routes/netbox`, or an update is classified as unchanged and is not stored.

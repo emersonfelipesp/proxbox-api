@@ -20,6 +20,7 @@ from pydantic import BaseModel
 
 from proxbox_api.exception import ProxboxException
 from proxbox_api.logger import logger
+from proxbox_api.netbox_base_path import base_path_for_api, strip_base_path
 from proxbox_api.netbox_sdk_helpers import to_dict
 from proxbox_api.schemas.netbox.extras import TagSchema
 from proxbox_api.utils.retry import (
@@ -630,7 +631,9 @@ def _invalidate_get_cache_for_record(
     if isinstance(record_url, str):
         parsed = urlsplit(record_url)
         if parsed.path:
-            _invalidate_get_cache_for_path(api, parsed.path)
+            _invalidate_get_cache_for_path(
+                api, strip_base_path(parsed.path, base_path_for_api(api))
+            )
     record_id = record.get("id")
     if record_id is not None:
         _invalidate_get_cache_for_path(api, _detail_path(list_path, record_id))
@@ -943,7 +946,7 @@ class RestRecord:
         if self.url:
             parsed = urlsplit(self.url)
             if parsed.path:
-                return _normalize_path(parsed.path)
+                return _normalize_path(strip_base_path(parsed.path, base_path_for_api(self._api)))
         if self.id is None:
             raise ProxboxException(message="Cannot resolve detail path for unsaved NetBox record")
         return _detail_path(self._list_path, self.id)
@@ -1194,7 +1197,7 @@ def _validated_next_page(
     path: str,
     nxt: tuple[str, dict[str, object]],
     *,
-    normalized_path: str,
+    expected_path: str,
     invariant_query: object,
     expected_next_offset: int,
     max_offset: int | None,
@@ -1204,7 +1207,7 @@ def _validated_next_page(
 ) -> tuple[dict[str, object], int]:
     """Validate the ``next`` link of a non-final page; return its query and offset."""
     next_path, next_query = nxt
-    if _normalize_path(next_path) != normalized_path:
+    if _normalize_path(next_path) != expected_path:
         raise _pagination_protocol_error(
             path,
             f"Pagination next link changed resource path to {next_path}",
@@ -1465,7 +1468,7 @@ async def _rest_list_traverse_async(
         next_query, next_offset = _validated_next_page(
             path,
             nxt,
-            normalized_path=normalized_path,
+            expected_path=f"{base_path_for_api(api)}{normalized_path}",
             invariant_query=invariant_query,
             expected_next_offset=current_offset + len(page_results),
             max_offset=max_offset,

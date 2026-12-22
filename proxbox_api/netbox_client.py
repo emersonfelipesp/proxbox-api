@@ -6,6 +6,7 @@ from typing import Any
 from netbox_sdk.client import ApiResponse, NetBoxApiClient
 
 from proxbox_api.constants import NETBOX_SCHEMA_FLOOR
+from proxbox_api.netbox_base_path import base_path_from_url, strip_base_path
 from proxbox_api.netbox_version import parse_netbox_version
 
 
@@ -38,4 +39,7 @@ class SupportedNetBoxClient(NetBoxApiClient):
                 payload.get("netbox-version") if isinstance(payload, dict) else None
             )
             self._version_verified = True
+        # NetBox returns URLs that already contain its base path. The SDK adds the
+        # base URL again, so a path taken from such a URL must lose the prefix here.
+        path = strip_base_path(path, base_path_from_url(self.config.base_url))
         return await super()._request_impl(method, path, **kwargs)

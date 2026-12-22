@@ -1053,6 +1053,8 @@ class NetBoxEndpoint(SQLModel, table=True):
     ip_address: str = Field(index=True)
     domain: str = Field(index=True)
     port: int = Field(default=443)
+    # URL sub-path of NetBox (its BASE_PATH). Empty means the domain root.
+    base_path: str = Field(default="")
     token_version: str = Field(default="v1")
     token_key: str | None = Field(default=None)
     token: str = Field()
@@ -1063,7 +1065,7 @@ class NetBoxEndpoint(SQLModel, table=True):
     def url(self) -> str:
         protocol = "https" if self.port == 443 or self.verify_ssl else "http"
         host = self.domain if self.domain else self.ip_address.split("/")[0]
-        return f"{protocol}://{host}:{self.port}"
+        return f"{protocol}://{host}:{self.port}{self.base_path or ''}"
 
     def get_decrypted_token(self) -> str:
         return decrypt_value(self.token) or ""
@@ -2179,6 +2181,8 @@ def _migrate_netbox_endpoint_columns() -> None:
         stmts.append(f"ALTER TABLE {table} ADD COLUMN enabled BOOLEAN NOT NULL DEFAULT 1")
     if "verify_ssl" not in existing:
         stmts.append(f"ALTER TABLE {table} ADD COLUMN verify_ssl BOOLEAN NOT NULL DEFAULT 1")
+    if "base_path" not in existing:
+        stmts.append(f"ALTER TABLE {table} ADD COLUMN base_path VARCHAR NOT NULL DEFAULT ''")
     if not stmts:
         return
     with target_engine.begin() as conn:

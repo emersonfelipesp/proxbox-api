@@ -70,6 +70,7 @@ O modelo armazenado agora inclui:
 - `token_key`: necessario para token v2, ignorado no token v1
 - `token`: o segredo do token
 - `verify_ssl`: controla a verificacao do certificado TLS em todas as chamadas HTTPS ao NetBox, incluindo buscas de runtime settings em `ProxboxPluginSettings`. Use `false` apenas em labs ou ambientes privados com certificados self-signed.
+- `base_path`: o subcaminho de URL do NetBox, igual a configuracao `BASE_PATH`. O padrao e vazio, ou seja, o NetBox esta na raiz do dominio. A maioria das instalacoes mantem o padrao. Exemplo para `https://example.com/netbox/`: `netbox`.
 
 ### Exemplo de token NetBox v1
 

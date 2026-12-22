@@ -197,7 +197,7 @@ previous role and previous snapshot before the VM is reported failed.
 
 ### `NetBoxEndpoint`
 
-- Fields: `name`, `ip_address`, `domain`, `port`, `token_version`, `token_key`, `token`, `verify_ssl`
+- Fields: `name`, `ip_address`, `domain`, `port`, `base_path`, `token_version`, `token_key`, `token`, `verify_ssl`
 - Supports both NetBox token v1 and v2 shapes.
 - Includes computed `url` property for NetBox session creation.
 - API-level singleton behavior is enforced by create endpoint logic.

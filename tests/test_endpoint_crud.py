@@ -855,3 +855,32 @@ class TestProxmoxEndpointCRUD:
             json={"access_methods": "ssh"},
         )
         assert bad.status_code == 422, bad.text
+
+
+def test_netbox_endpoint_base_path_round_trip(auth_test_client) -> None:
+    payload = {
+        "name": "nb-sub-path",
+        "ip_address": "192.0.2.40",
+        "port": 443,
+        "token_version": "v1",
+        "token": "a" * 40,
+        "verify_ssl": True,
+    }
+    created = auth_test_client.post("/netbox/endpoint", json=payload)
+    assert created.status_code == 200, created.text
+    # An older plugin does not send the field: NetBox is then at the domain root.
+    assert created.json()["base_path"] == ""
+    url = f"/netbox/endpoint/{created.json()['id']}"
+
+    # Only the base path changes, so the update must not be classified as unchanged.
+    updated = auth_test_client.put(url, json={**payload, "base_path": "netbox/"})
+    assert updated.status_code == 200, updated.text
+    assert auth_test_client.get(url).json()["base_path"] == "/netbox"
+
+    rejected = auth_test_client.put(url, json={"base_path": "@evil.example"})
+    assert rejected.status_code == 400
+    assert auth_test_client.get(url).json()["base_path"] == "/netbox"
+
+    cleared = auth_test_client.put(url, json={"base_path": ""})
+    assert cleared.status_code == 200, cleared.text
+    assert auth_test_client.get(url).json()["base_path"] == ""
