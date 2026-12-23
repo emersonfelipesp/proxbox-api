@@ -265,7 +265,7 @@ async def test_individual_ip_foreign_address_creates_scoped_record(
     calls = await _run_individual_ip_path(monkeypatch, [_foreign_vm_ip()])
 
     assert len(calls) == 1
-    assert calls[0]["lookup"] == {"address": _ADDR, "vminterface_id": 111}
+    assert calls[0]["lookup"] == {"address": _ADDR, "vminterface_id": 111, "vrf_id": "null"}
     assert calls[0]["kwargs"].get("strict_lookup") is True
     assert calls[0]["payload"]["assigned_object_id"] == 111
 
@@ -339,7 +339,7 @@ async def test_node_interface_ip_foreign_address_creates_scoped_record(
 
     assert result["ip_id"] == 702
     assert len(calls) == 1
-    assert calls[0]["lookup"] == {"address": _ADDR, "interface_id": 222}
+    assert calls[0]["lookup"] == {"address": _ADDR, "interface_id": 222, "vrf_id": "null"}
     assert calls[0]["kwargs"].get("strict_lookup") is True
     assert calls[0]["payload"]["assigned_object_type"] == "dcim.interface"
     assert calls[0]["payload"]["assigned_object_id"] == 222

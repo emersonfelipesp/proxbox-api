@@ -415,8 +415,9 @@ async def sync_node_interface_and_ip(
                 interface_lookup_field="interface_id",
                 overwrite_flags=overwrite_flags,
             )
-            result["ip_id"] = ip_id
-            result["ip_address"] = node_cidr
+            if ip_id != "shared":
+                result["ip_id"] = ip_id
+                result["ip_address"] = node_cidr
         except Exception as ip_exc:
             logger.warning(
                 "Failed to create IP %s for node interface %s: %s",
@@ -637,6 +638,8 @@ async def _sync_node_interface_addresses(
                 interface_lookup_field="interface_id",
                 overwrite_flags=overwrite_flags,
             )
+            if ip_id == "shared":
+                continue
             if ip_id is None:
                 raise ProxboxException(
                     message="IP address reconciliation returned no persisted record",
@@ -1646,7 +1649,7 @@ async def _resolve_vm_interface_ips(  # noqa: C901
             interface_name=interface_name,
             overwrite_flags=overwrite_flags,
         )
-        if ip_id is not None:
+        if isinstance(ip_id, int):
             results.append((ip_id, ip_addr))
 
     if results:
