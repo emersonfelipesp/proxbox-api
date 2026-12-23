@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 from datetime import datetime
 
 from proxbox_api.logger import logger
@@ -69,7 +70,29 @@ def _host_address(ip_addr: str) -> str:
     stored mask — e.g. an operator-seeded ``/32`` — instead of failing to create
     a duplicate under ENFORCE_GLOBAL_UNIQUE.
     """
-    return ip_addr.split("/", 1)[0]
+    host = ip_addr.strip().split("/", 1)[0].split("%", 1)[0]
+    try:
+        return ipaddress.ip_address(host).compressed
+    except ValueError:
+        return host
+
+
+_SHARED_IP_ROLES = frozenset({"anycast", "vip", "vrrp", "carp", "hsrp", "glbp"})
+
+
+def is_shared_ip(record: object) -> bool:
+    """NetBox controls floating addresses even when a guest currently owns one."""
+    role = _record_field(record, "role")
+    if isinstance(role, dict):
+        role = role.get("value")
+    return _record_field(record, "assigned_object_type") == "ipam.fhrpgroup" or (
+        isinstance(role, str) and role in _SHARED_IP_ROLES
+    )
+
+
+def is_global_ip(record: object) -> bool:
+    """Proxmox reports addresses without a NetBox VRF."""
+    return _record_field(record, "vrf") is None
 
 
 async def _reconcile_interface_ip(
