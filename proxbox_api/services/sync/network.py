@@ -1459,6 +1459,7 @@ async def bulk_reconcile_vm_interface_ips(
 
     known_dns = [payload for payload in unique_payloads if payload.get("dns_name") is not None]
     unknown_dns = [payload for payload in unique_payloads if payload.get("dns_name") is None]
+    ip_scope = {"assigned_object_type": "virtualization.vminterface", "vrf_id": "null"}
     records: list = []
     for payload_group, allowed_fields in (
         (known_dns, patchable_fields),
@@ -1475,7 +1476,10 @@ async def bulk_reconcile_vm_interface_ips(
                 schema=NetBoxIpAddressSyncState,
                 current_normalizer=_ip_address_current_normalizer,
                 patchable_fields=frozenset(allowed_fields),
-                base_query={"assigned_object_type": "virtualization.vminterface"},
+                base_query=ip_scope,
+                fallback_lookup_filters=ip_scope,
+                lookup_query_field_map={"assigned_object_id": "vminterface_id"},
+                strict_lookup=True,
             )
             records.extend(result.records if result and hasattr(result, "records") else [])
         except Exception as e:
