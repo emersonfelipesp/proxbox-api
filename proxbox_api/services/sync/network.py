@@ -1666,7 +1666,7 @@ async def _resolve_vm_interface_ips(  # noqa: C901
         elif ip_id != "shared":
             results.append((ip_id, ip_addr))
 
-    if complete and results:
+    if complete and current_ip_set:
         try:
             await cleanup_stale_ips_for_interface(
                 nb, interface_id, current_ip_set, tag_slug=tag_slug

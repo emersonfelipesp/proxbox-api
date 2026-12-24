@@ -127,6 +127,64 @@ async def test_cleanup_only_deletes_stale_ordinary_global_ips(monkeypatch):
     delete.assert_awaited_once_with(None, "/api/ipam/ip-addresses/", [24])
 
 
+@pytest.mark.parametrize("with_other_vm", [False, True], ids=["alone", "mixed"])
+async def test_bulk_vip_only_cleanup_is_independent_of_other_vms(monkeypatch, with_other_vm):
+    reported = [(f"{HOST}/24", 11)]
+    if with_other_vm:
+        reported.append(("192.0.2.99/24", 12))
+    context = SimpleNamespace(
+        nb=None,
+        all_ip_info=dict.fromkeys(reported),
+        all_ip_payloads=[
+            {"address": address, "assigned_object_id": iface} for address, iface in reported
+        ],
+        vms_with_first_ips=[],
+        overwrite_flags=None,
+        use_websocket=False,
+    )
+    monkeypatch.setattr(netbox_rest, "rest_list_async", AsyncMock(return_value=[VIP]))
+    ordinary = {"address": "192.0.2.99/24", "assigned_object_id": 12}
+    write = AsyncMock(return_value=[{"id": 23, **ordinary}])
+    monkeypatch.setattr(network, "bulk_reconcile_vm_interface_ips", write)
+    cleanup = AsyncMock()
+    monkeypatch.setattr(network, "cleanup_stale_ips_for_interface", cleanup)
+
+    await sync_vm._exclude_shared_vm_ips(context)
+    results, error = await sync_vm._bulk_reconcile_vm_ips(context)
+
+    assert error is None
+    cleanup.assert_any_await(None, 11, {f"{HOST}/24"})
+    if with_other_vm:
+        write.assert_awaited_once_with(None, [ordinary], overwrite_flags=None)
+        assert results == [{"ip_id": 23, "address": ordinary["address"]}]
+    else:
+        write.assert_not_awaited()
+        assert results == []
+
+
+async def test_vip_only_interface_cleans_up_stale_ordinary_ip(monkeypatch):
+    monkeypatch.setattr(ip_ownership, "rest_list_async", AsyncMock(return_value=[VIP]))
+    stale = {"id": 22, "address": "192.0.2.2/24"}
+    monkeypatch.setattr(network, "rest_list_async", AsyncMock(return_value=[VIP, stale]))
+    delete = AsyncMock(return_value=1)
+    monkeypatch.setattr(network, "rest_bulk_delete_async", delete)
+    guest = {"ip_addresses": [{"ip_address": HOST, "prefix": 24, "ip_address_type": "ipv4"}]}
+
+    result = await network._resolve_vm_interface_ips(
+        None,
+        {},
+        guest,
+        [],
+        interface_id=11,
+        interface_name="ens18",
+        now=datetime.now(timezone.utc),
+        create_ip=True,
+    )
+
+    assert result == []
+    delete.assert_awaited_once_with(None, "/api/ipam/ip-addresses/", [22])
+
+
 async def test_incomplete_ownership_lookup_cannot_trigger_cleanup(monkeypatch):
     monkeypatch.setattr(
         ip_ownership, "rest_list_async", AsyncMock(side_effect=[[], TimeoutError()])

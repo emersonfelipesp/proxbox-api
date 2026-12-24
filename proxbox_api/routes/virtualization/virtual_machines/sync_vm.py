@@ -7100,6 +7100,8 @@ async def _bulk_reconcile_vm_ips(
     kept, so the stage never reports an empty success for a failed write.
     """
     if not context.all_ip_payloads:
+        # A guest reporting only shared IPs still supplied a current inventory.
+        await _cleanup_stale_vm_interface_ips(context)
         return [], None
     results: list[dict] | None = None
     try:
