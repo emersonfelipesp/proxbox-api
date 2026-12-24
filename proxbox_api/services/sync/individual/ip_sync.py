@@ -16,7 +16,6 @@ from proxbox_api.services.proxmox_helpers import (
 )
 from proxbox_api.services.sync.individual.base import BaseIndividualSyncService
 from proxbox_api.services.sync.individual.helpers import (
-    build_ip_lookup_key,
     build_sync_response,
     ensure_vm_record,
     extract_net_interface_config,
@@ -25,8 +24,11 @@ from proxbox_api.services.sync.individual.helpers import (
     resolve_guest_interface_by_ip,
 )
 from proxbox_api.services.sync.ip_ownership import (
+    _host_address,
     _reconcile_interface_ip,
     ip_address_patchable_fields,
+    is_global_ip,
+    is_shared_ip,
 )
 from proxbox_api.services.sync.vm_helpers import (
     build_guest_mac_index,
@@ -223,6 +225,21 @@ async def _resolve_interface_id(
     return None
 
 
+def _ip_without_record(
+    proxmox_resource: dict[str, object], *, error: str | None = None
+) -> dict[str, object]:
+    """Report a deliberate skip or a failure without claiming any IP write."""
+    return build_sync_response(
+        object_type="ip_address",
+        action="skipped" if error is None else "error",
+        proxmox_resource=proxmox_resource,
+        netbox_object=None,
+        dry_run=False,
+        dependencies_synced=[],
+        error=error,
+    )
+
+
 async def sync_ip_individual(
     nb: object,
     px: object,
@@ -283,11 +300,12 @@ async def sync_ip_individual(
         "proxmox_last_updated": now.isoformat(),
     }
 
+    lookup = {"address": _host_address(ip_address), "vrf_id": "null"}
     if dry_run:
         netbox_object = await get_serialized_first_record(
             nb,
             "/api/ipam/ip-addresses/",
-            query={"address": ip_address.split("/")[0]},
+            query=lookup,
         )
         dependencies = [
             {
@@ -321,6 +339,14 @@ async def sync_ip_individual(
         )
 
     try:
+        existing_ips = await rest_list_async(
+            nb,
+            "/api/ipam/ip-addresses/",
+            query=lookup,
+        )
+        if any(is_global_ip(record) and is_shared_ip(record) for record in existing_ips):
+            return _ip_without_record(proxmox_resource)
+
         vm_record, vm_error = await ensure_vm_record(
             nb,
             px,
@@ -330,27 +356,10 @@ async def sync_ip_individual(
             vm_type=vm_type,
             auto_create_vm=auto_create_vm,
         )
-        if vm_error:
-            return build_sync_response(
-                object_type="ip_address",
-                action="error",
-                proxmox_resource=proxmox_resource,
-                netbox_object=None,
-                dry_run=False,
-                dependencies_synced=[],
-                error=vm_error,
-            )
-
         vm_id = record_id(vm_record)
-        if vm_id is None:
-            return build_sync_response(
-                object_type="ip_address",
-                action="error",
-                proxmox_resource=proxmox_resource,
-                netbox_object=None,
-                dry_run=False,
-                dependencies_synced=[],
-                error=f"Could not resolve VM ID for vmid={vmid}",
+        if vm_error or vm_id is None:
+            return _ip_without_record(
+                proxmox_resource, error=vm_error or f"Could not resolve VM ID for vmid={vmid}"
             )
 
         interface_id = await _resolve_interface_id(
@@ -366,11 +375,6 @@ async def sync_ip_individual(
             overwrite_flags=overwrite_flags,
         )
 
-        existing_ips = await rest_list_async(
-            nb,
-            "/api/ipam/ip-addresses/",
-            query={"address": ip_address.split("/")[0]},
-        )
         if interface_id:
             ip_id = await _reconcile_interface_ip(
                 nb,
@@ -382,14 +386,16 @@ async def sync_ip_individual(
                 interface_name=resolved_interface or "",
                 overwrite_flags=overwrite_flags,
             )
-            ip_record = (
-                await rest_first_async(
-                    nb,
-                    "/api/ipam/ip-addresses/",
-                    query={"id": ip_id, "limit": 1},
+            if not isinstance(ip_id, int):
+                # Ownership can change after the initial lookup while resolving the VM.
+                return _ip_without_record(
+                    proxmox_resource,
+                    error=None
+                    if ip_id == "shared"
+                    else f"Could not reconcile IP {ip_address} on interface {interface_id}",
                 )
-                if ip_id is not None
-                else None
+            ip_record = await rest_first_async(
+                nb, "/api/ipam/ip-addresses/", query={"id": ip_id, "limit": 1}
             )
         else:
             ip_payload: dict[str, object] = {
@@ -401,7 +407,8 @@ async def sync_ip_individual(
             ip_record = await rest_reconcile_async(
                 nb,
                 "/api/ipam/ip-addresses/",
-                lookup=build_ip_lookup_key(ip_address),
+                lookup=lookup,
+                strict_lookup=True,
                 payload=ip_payload,
                 schema=NetBoxIpAddressSyncState,
                 current_normalizer=lambda record: {
@@ -461,12 +468,4 @@ async def sync_ip_individual(
         )
 
     except Exception as error:
-        return build_sync_response(
-            object_type="ip_address",
-            action="error",
-            proxmox_resource=proxmox_resource,
-            netbox_object=None,
-            dry_run=False,
-            dependencies_synced=[],
-            error=str(error),
-        )
+        return _ip_without_record(proxmox_resource, error=str(error))

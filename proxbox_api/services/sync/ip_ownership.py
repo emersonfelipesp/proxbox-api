@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ipaddress
 from datetime import datetime
+from typing import Literal
 
 from proxbox_api.logger import logger
 from proxbox_api.netbox_rest import rest_list_async, rest_reconcile_async
@@ -69,7 +71,29 @@ def _host_address(ip_addr: str) -> str:
     stored mask — e.g. an operator-seeded ``/32`` — instead of failing to create
     a duplicate under ENFORCE_GLOBAL_UNIQUE.
     """
-    return ip_addr.split("/", 1)[0]
+    host = ip_addr.strip().split("/", 1)[0].split("%", 1)[0]
+    try:
+        return ipaddress.ip_address(host).compressed
+    except ValueError:
+        return host
+
+
+_SHARED_IP_ROLES = frozenset({"anycast", "vip", "vrrp", "carp", "hsrp", "glbp"})
+
+
+def is_shared_ip(record: object) -> bool:
+    """NetBox controls floating addresses even when a guest currently owns one."""
+    role = _record_field(record, "role")
+    if isinstance(role, dict):
+        role = role.get("value")
+    return _record_field(record, "assigned_object_type") == "ipam.fhrpgroup" or (
+        isinstance(role, str) and role in _SHARED_IP_ROLES
+    )
+
+
+def is_global_ip(record: object) -> bool:
+    """Proxmox reports addresses without a NetBox VRF."""
+    return _record_field(record, "vrf") is None
 
 
 async def _reconcile_interface_ip(
@@ -84,7 +108,7 @@ async def _reconcile_interface_ip(
     assigned_object_type: str = "virtualization.vminterface",
     interface_lookup_field: str = "vminterface_id",
     overwrite_flags: SyncOverwriteFlags | None = None,
-) -> int | None:
+) -> int | Literal["shared"] | None:
     """Reconcile a single interface IP without stealing another object's address.
 
     Ownership is resolved before any write:
@@ -94,6 +118,7 @@ async def _reconcile_interface_ip(
     * create a new record scoped to this interface.
 
     A record assigned to a different object is never reused or reassigned.
+    Return the persisted ID, "shared" for an intentional skip, or None on failure.
     """
     interface_id = int(interface_id)
     payload = {
@@ -109,22 +134,19 @@ async def _reconcile_interface_ip(
         existing = await rest_list_async(
             nb,
             "/api/ipam/ip-addresses/",
-            query={"address": _host_address(ip_addr), "limit": 50},
+            query={"address": _host_address(ip_addr), "vrf_id": "null", "limit": 50},
         )
     except Exception as list_exc:
-        # If ownership cannot be resolved, fall back to the interface-scoped
-        # create path below (which still never matches a foreign address)
-        # rather than aborting the whole IP sync.
-        logger.debug(
-            "Ownership lookup for IP %s failed (%s); using interface-scoped create",
-            ip_addr,
-            list_exc,
-        )
-        existing = []
+        logger.warning("Skipping IP %s: ownership lookup failed: %s", ip_addr, list_exc)
+        return None
+
+    existing = [record for record in existing or [] if is_global_ip(record)]
+    if any(is_shared_ip(record) for record in existing):
+        return "shared"
 
     own_record: object | None = None
     adoptable_record: object | None = None
-    for record in existing or []:
+    for record in existing:
         assigned_type = _record_field(record, "assigned_object_type")
         assigned_id = _relation_id_or_none(_record_field(record, "assigned_object_id"))
         if assigned_type == assigned_object_type and assigned_id == interface_id:
@@ -167,7 +189,7 @@ async def _reconcile_interface_ip(
             reconciled = await rest_reconcile_async(
                 nb,
                 "/api/ipam/ip-addresses/",
-                lookup={"address": ip_addr, interface_lookup_field: interface_id},
+                lookup={"address": ip_addr, interface_lookup_field: interface_id, "vrf_id": "null"},
                 payload=payload,
                 schema=NetBoxIpAddressSyncState,
                 current_normalizer=_ip_address_current_normalizer,

@@ -35,6 +35,8 @@ from proxbox_api.services.sync.ip_ownership import (
     _ip_address_current_normalizer,
     _reconcile_interface_ip,
     ip_address_patchable_fields,
+    is_global_ip,
+    is_shared_ip,
 )
 from proxbox_api.services.sync.stage_result import attach_skips_to_list
 from proxbox_api.services.sync.sync_state_writer import write_vm_interface_sync_state
@@ -415,8 +417,9 @@ async def sync_node_interface_and_ip(
                 interface_lookup_field="interface_id",
                 overwrite_flags=overwrite_flags,
             )
-            result["ip_id"] = ip_id
-            result["ip_address"] = node_cidr
+            if ip_id != "shared":
+                result["ip_id"] = ip_id
+                result["ip_address"] = node_cidr
         except Exception as ip_exc:
             logger.warning(
                 "Failed to create IP %s for node interface %s: %s",
@@ -637,6 +640,8 @@ async def _sync_node_interface_addresses(
                 interface_lookup_field="interface_id",
                 overwrite_flags=overwrite_flags,
             )
+            if ip_id == "shared":
+                continue
             if ip_id is None:
                 raise ProxboxException(
                     message="IP address reconciliation returned no persisted record",
@@ -1454,6 +1459,7 @@ async def bulk_reconcile_vm_interface_ips(
 
     known_dns = [payload for payload in unique_payloads if payload.get("dns_name") is not None]
     unknown_dns = [payload for payload in unique_payloads if payload.get("dns_name") is None]
+    ip_scope = {"assigned_object_type": "virtualization.vminterface", "vrf_id": "null"}
     records: list = []
     for payload_group, allowed_fields in (
         (known_dns, patchable_fields),
@@ -1470,7 +1476,10 @@ async def bulk_reconcile_vm_interface_ips(
                 schema=NetBoxIpAddressSyncState,
                 current_normalizer=_ip_address_current_normalizer,
                 patchable_fields=frozenset(allowed_fields),
-                base_query={"assigned_object_type": "virtualization.vminterface"},
+                base_query=ip_scope,
+                fallback_lookup_filters=ip_scope,
+                lookup_query_field_map={"assigned_object_id": "vminterface_id"},
+                strict_lookup=True,
             )
             records.extend(result.records if result and hasattr(result, "records") else [])
         except Exception as e:
@@ -1501,6 +1510,7 @@ async def cleanup_stale_ips_for_interface(
         query={
             "vminterface_id": interface_id,
             "tag": tag_slug,
+            "vrf_id": "null",
             "limit": 500,
         },
     )
@@ -1525,7 +1535,7 @@ async def cleanup_stale_ips_for_interface(
         record_id = (
             ip_record.get("id") if isinstance(ip_record, dict) else getattr(ip_record, "id", None)
         )
-        if record_id is None:
+        if record_id is None or not is_global_ip(ip_record) or is_shared_ip(ip_record):
             continue
         # Normalize the stored address for comparison
         try:
@@ -1628,6 +1638,8 @@ async def _resolve_vm_interface_ips(  # noqa: C901
         return []
 
     results: list[tuple[int | None, str]] = []
+    current_ip_set: set[str] = set()
+    complete = True
     for ip_addr in all_ips:
         if ip_addr == "dhcp":
             continue
@@ -1646,11 +1658,15 @@ async def _resolve_vm_interface_ips(  # noqa: C901
             interface_name=interface_name,
             overwrite_flags=overwrite_flags,
         )
-        if ip_id is not None:
+        # A failed lookup does not mean the IP disappeared. Keep shared hosts
+        # in the guest inventory, but never offer them as primary candidates.
+        current_ip_set.add(ip_addr)
+        if ip_id is None:
+            complete = False
+        elif ip_id != "shared":
             results.append((ip_id, ip_addr))
 
-    if results:
-        current_ip_set = {ip_addr for _, ip_addr in results}
+    if complete and current_ip_set:
         try:
             await cleanup_stale_ips_for_interface(
                 nb, interface_id, current_ip_set, tag_slug=tag_slug

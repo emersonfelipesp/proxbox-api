@@ -85,7 +85,7 @@ def test_resolve_does_not_reassign_foreign_ip(monkeypatch):
     # Exactly one reconcile: an interface-scoped create for this interface.
     assert len(reconcile_calls) == 1
     create_call = reconcile_calls[0]
-    assert create_call["lookup"] == {"address": _ADDR, "vminterface_id": 111}
+    assert create_call["lookup"] == {"address": _ADDR, "vminterface_id": 111, "vrf_id": "null"}
     assert create_call["kwargs"].get("strict_lookup") is True
     assert create_call["payload"]["assigned_object_id"] == 111
     # The interface still gets an IP id back (its own record, id=123).
@@ -133,6 +133,6 @@ def test_resolve_creates_when_no_existing_record(monkeypatch):
 
     assert len(reconcile_calls) == 1
     call = reconcile_calls[0]
-    assert call["lookup"] == {"address": _ADDR, "vminterface_id": 111}
+    assert call["lookup"] == {"address": _ADDR, "vminterface_id": 111, "vrf_id": "null"}
     assert call["kwargs"].get("strict_lookup") is True
     assert results == [(123, _ADDR)]
